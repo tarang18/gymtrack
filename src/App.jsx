@@ -42,6 +42,11 @@ export default function App() {
     return DEFAULT_DATABASE.nutritionToday;
   });
 
+  const [nutritionLogs, setNutritionLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_nutrition_logs');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.nutritionLogs || []);
+  });
+
   const [weightLogs, setWeightLogs] = useState(() => {
     const saved = localStorage.getItem('gymtrack_weight_logs');
     return saved ? JSON.parse(saved) : DEFAULT_DATABASE.weightLogs;
@@ -96,6 +101,7 @@ export default function App() {
         if (data.userProfile) setUserProfile(data.userProfile);
         if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
         if (data.nutritionToday) setNutritionToday(data.nutritionToday);
+        if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
         if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
         if (data.weightLogs) setWeightLogs(data.weightLogs);
         if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
@@ -112,6 +118,7 @@ export default function App() {
     localStorage.setItem('gymtrack_profile', JSON.stringify(userProfile));
     localStorage.setItem('gymtrack_weekly_split', JSON.stringify(weeklySplit));
     localStorage.setItem('gymtrack_nutrition', JSON.stringify(nutritionToday));
+    localStorage.setItem('gymtrack_nutrition_logs', JSON.stringify(nutritionLogs));
     localStorage.setItem('gymtrack_ai_suggestion', JSON.stringify(aiSuggestion));
     localStorage.setItem('gymtrack_weight_logs', JSON.stringify(weightLogs));
     localStorage.setItem('gymtrack_workout_logs', JSON.stringify(workoutLogs));
@@ -126,6 +133,7 @@ export default function App() {
         userProfile,
         weeklySplit,
         nutritionToday,
+        nutritionLogs,
         aiSuggestion,
         weightLogs,
         workoutLogs,
@@ -134,7 +142,7 @@ export default function App() {
         photos
       });
     }, 1500);
-  }, [userProfile, weeklySplit, nutritionToday, aiSuggestion, weightLogs, workoutLogs, personalRecords, measurements, photos]);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, measurements, photos]);
 
   // Start Workout helper
   const handleStartPushWorkout = () => {
@@ -264,6 +272,8 @@ export default function App() {
             <NutritionTrackerView
               nutritionToday={nutritionToday}
               setNutritionToday={setNutritionToday}
+              nutritionLogs={nutritionLogs}
+              setNutritionLogs={setNutritionLogs}
               userProfile={userProfile}
               setUserProfile={setUserProfile}
             />

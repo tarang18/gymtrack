@@ -40,6 +40,7 @@ export default function WorkoutTrackerView({
   const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
   const [newPRNotification, setNewPRNotification] = useState(null);
   const [selectedTutorialExercise, setSelectedTutorialExercise] = useState(null);
+  const [expandedWorkoutId, setExpandedWorkoutId] = useState(null);
 
   // Switch to active tab automatically if workout begins
   useEffect(() => {
@@ -807,14 +808,44 @@ export default function WorkoutTrackerView({
                     </div>
                   </div>
 
-                  {/* Exercises summary pills */}
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {log.exercises.map((ex, i) => (
-                      <span key={i} className="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300">
-                        {ex.exerciseName} ({ex.sets.filter(s => s.completed).length} sets)
-                      </span>
-                    ))}
+                  {/* Exercises summary pills & Expand button */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {log.exercises.map((ex, i) => (
+                        <span key={i} className="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300">
+                          {ex.exerciseName} ({ex.sets.filter(s => s.completed).length || ex.sets.length} sets)
+                        </span>
+                      ))}
+                    </div>
+
+                    <button
+                      onClick={() => setExpandedWorkoutId(expandedWorkoutId === log.id ? null : log.id)}
+                      className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1 transition-colors"
+                    >
+                      {expandedWorkoutId === log.id ? 'Hide Details' : 'View Sets & Weights'}
+                    </button>
                   </div>
+
+                  {/* Detailed Expandable Sets Breakdown */}
+                  {expandedWorkoutId === log.id && (
+                    <div className="mt-4 pt-3 border-t border-slate-800 space-y-3 animate-fade-in">
+                      {log.exercises.map((ex, i) => (
+                        <div key={i} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+                          <h4 className="font-extrabold text-xs text-white mb-2">{ex.exerciseName}</h4>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            {ex.sets.map((s, sIdx) => (
+                              <div key={sIdx} className="p-2 rounded-lg bg-slate-900 border border-slate-800/80 flex items-center justify-between font-mono">
+                                <span className="text-slate-400 text-[11px]">Set {s.setNum || sIdx + 1}</span>
+                                <span className="text-emerald-400 font-bold">
+                                  {isMetric ? s.weightKg : kgToLbs(s.weightKg)}{unitLabel} × {s.reps}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}

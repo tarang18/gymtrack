@@ -15,7 +15,14 @@ import {
   ArrowRight,
   Info,
   ChevronDown,
-  CheckCircle2
+  CheckCircle2,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  History,
+  Clock,
+  X,
+  RotateCcw
 } from 'lucide-react';
 import { 
   parseFoodSentenceWithAI, 
@@ -26,9 +33,21 @@ import {
 export default function NutritionTrackerView({
   nutritionToday,
   setNutritionToday,
+  nutritionLogs,
+  setNutritionLogs,
   userProfile,
   setUserProfile
 }) {
+  const todayDateStr = new Date().toISOString().split('T')[0];
+  const [selectedDate, setSelectedDate] = useState(todayDateStr);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+
+  // Active day log resolution (lookup from nutritionLogs or fallback to nutritionToday/empty)
+  const activeDayLog = (nutritionLogs && nutritionLogs.find(l => l.date === selectedDate)) || 
+    (selectedDate === todayDateStr 
+      ? (nutritionToday || { date: todayDateStr, waterGlasses: 8, meals: [] }) 
+      : { date: selectedDate, waterGlasses: 0, meals: [] });
+
   // AI Input state
   const [naturalInput, setNaturalInput] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -56,28 +75,74 @@ export default function NutritionTrackerView({
   const [showAdvisor, setShowAdvisor] = useState(false);
   const [advisorGoal, setAdvisorGoal] = useState('cut'); // 'cut', 'bulk', 'maintain'
 
-  // Macro Totals
-  const totalCals = nutritionToday.meals.reduce((sum, m) => sum + (m.calories || 0), 0);
-  const totalProtein = Math.round(nutritionToday.meals.reduce((sum, m) => sum + (m.protein || 0), 0));
-  const totalCarbs = Math.round(nutritionToday.meals.reduce((sum, m) => sum + (m.carbs || 0), 0));
-  const totalFat = Math.round(nutritionToday.meals.reduce((sum, m) => sum + (m.fat || 0), 0));
+  // Macro Totals for the active day
+  const mealsList = activeDayLog.meals || [];
+  const totalCals = mealsList.reduce((sum, m) => sum + (m.calories || 0), 0);
+  const totalProtein = Math.round(mealsList.reduce((sum, m) => sum + (m.protein || 0), 0));
+  const totalCarbs = Math.round(mealsList.reduce((sum, m) => sum + (m.carbs || 0), 0));
+  const totalFat = Math.round(mealsList.reduce((sum, m) => sum + (m.fat || 0), 0));
 
-  const calGoal = userProfile.dailyCalorieGoal || 2350;
-  const proteinGoal = userProfile.dailyProteinGoal || 165;
-  const carbsGoal = userProfile.dailyCarbsGoal || 240;
-  const fatGoal = userProfile.dailyFatGoal || 65;
+  const calGoal = userProfile.dailyCalorieGoal || 2800;
+  const proteinGoal = userProfile.dailyProteinGoal || 160;
+  const carbsGoal = userProfile.dailyCarbsGoal || 320;
+  const fatGoal = userProfile.dailyFatGoal || 90;
 
   const calPct = Math.min(100, Math.round((totalCals / calGoal) * 100));
   const proteinPct = Math.min(100, Math.round((totalProtein / proteinGoal) * 100));
   const carbsPct = Math.min(100, Math.round((totalCarbs / carbsGoal) * 100));
   const fatPct = Math.min(100, Math.round((totalFat / fatGoal) * 100));
 
-  // Water tracking
-  const waterGlasses = nutritionToday.waterGlasses || 0;
+  // Water tracking for active day
+  const waterGlasses = activeDayLog.waterGlasses || 0;
   const glassVolumeMl = 250;
   const totalWaterMl = waterGlasses * glassVolumeMl;
   const waterGoalMl = userProfile.dailyWaterGoalMl || 3500;
   const totalGlassesGoal = Math.ceil(waterGoalMl / glassVolumeMl);
+
+  // Master updater for the active day's log (persists to nutritionLogs and syncs to backend)
+  const updateNutritionState = (newMeals, newWater = waterGlasses) => {
+    const updatedDay = {
+      date: selectedDate,
+      waterGlasses: newWater,
+      meals: newMeals
+    };
+
+    const currentLogs = nutritionLogs || [];
+    const exists = currentLogs.some(l => l.date === selectedDate);
+    const updatedLogs = exists
+      ? currentLogs.map(l => l.date === selectedDate ? updatedDay : l)
+      : [...currentLogs, updatedDay];
+    updatedLogs.sort((a, b) => b.date.localeCompare(a.date));
+
+    if (setNutritionLogs) setNutritionLogs(updatedLogs);
+    if (selectedDate === todayDateStr && setNutritionToday) {
+      setNutritionToday(updatedDay);
+    }
+  };
+
+  // Date Navigation Helpers
+  const handlePrevDay = () => {
+    const d = new Date(selectedDate + 'T00:00:00');
+    d.setDate(d.getDate() - 1);
+    setSelectedDate(d.toISOString().split('T')[0]);
+  };
+
+  const handleNextDay = () => {
+    const d = new Date(selectedDate + 'T00:00:00');
+    d.setDate(d.getDate() + 1);
+    const nextStr = d.toISOString().split('T')[0];
+    if (nextStr <= todayDateStr) {
+      setSelectedDate(nextStr);
+    }
+  };
+
+  const formatDateLabel = (dStr) => {
+    if (dStr === todayDateStr) return 'Today';
+    const yDay = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+    if (dStr === yDay) return 'Yesterday';
+    const d = new Date(dStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', weekday: 'short' });
+  };
 
   // Example prompts for quick clicks
   const examplePrompts = [
@@ -164,10 +229,7 @@ export default function NutritionTrackerView({
       fat: item.fat
     }));
 
-    setNutritionToday({
-      ...nutritionToday,
-      meals: [...nutritionToday.meals, ...newMeals]
-    });
+    updateNutritionState([...mealsList, ...newMeals]);
 
     // Reset AI panel
     setParsedPreviewItems(null);
@@ -183,10 +245,8 @@ export default function NutritionTrackerView({
 
   // Water handlers
   const handleAddWater = (delta = 1) => {
-    setNutritionToday({
-      ...nutritionToday,
-      waterGlasses: Math.max(0, waterGlasses + delta)
-    });
+    const nextWater = Math.max(0, waterGlasses + delta);
+    updateNutritionState(mealsList, nextWater);
   };
 
   // Manual meal add
@@ -204,10 +264,7 @@ export default function NutritionTrackerView({
       fat: parseInt(mealFat || 0, 10)
     };
 
-    setNutritionToday({
-      ...nutritionToday,
-      meals: [...nutritionToday.meals, newMeal]
-    });
+    updateNutritionState([...mealsList, newMeal]);
 
     setMealName('');
     setMealCals('');
@@ -218,10 +275,8 @@ export default function NutritionTrackerView({
   };
 
   const handleDeleteMeal = (id) => {
-    setNutritionToday({
-      ...nutritionToday,
-      meals: nutritionToday.meals.filter(m => m.id !== id)
-    });
+    const nextMeals = mealsList.filter(m => m.id !== id);
+    updateNutritionState(nextMeals);
   };
 
   // Calculate metabolic targets
@@ -281,6 +336,89 @@ export default function NutritionTrackerView({
           </button>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* INTERACTIVE DATE NAVIGATOR & PAST LOGS ACCESS */}
+      {/* ========================================================================= */}
+      <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800/90 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center justify-between sm:justify-start gap-2">
+          <button
+            onClick={handlePrevDay}
+            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+            title="Previous Day"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="relative flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <Calendar className="w-4 h-4 text-purple-400" />
+            <span className="text-xs sm:text-sm font-black text-white">
+              {formatDateLabel(selectedDate)}
+            </span>
+            <span className="text-[11px] font-mono text-slate-400">
+              ({selectedDate})
+            </span>
+            <input
+              type="date"
+              max={todayDateStr}
+              value={selectedDate}
+              onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+              className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+              title="Pick date from calendar"
+            />
+          </div>
+
+          <button
+            onClick={handleNextDay}
+            disabled={selectedDate >= todayDateStr}
+            className={`p-2 rounded-xl transition-colors ${
+              selectedDate >= todayDateStr
+                ? 'opacity-30 cursor-not-allowed bg-slate-800/50 text-slate-600'
+                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white'
+            }`}
+            title="Next Day"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          {selectedDate !== todayDateStr && (
+            <button
+              onClick={() => setSelectedDate(todayDateStr)}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 text-xs font-bold transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" /> Jump to Today
+            </button>
+          )}
+
+          <button
+            onClick={() => setShowHistoryModal(true)}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-bold transition-all shadow-sm"
+          >
+            <History className="w-3.5 h-3.5 text-purple-400" />
+            <span>Past Days Logbook</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Historical Log Indicator Banner */}
+      {selectedDate !== todayDateStr && (
+        <div className="p-3 rounded-2xl bg-purple-950/40 border border-purple-500/40 flex items-center justify-between gap-2 text-xs animate-fade-in">
+          <div className="flex items-center gap-2 text-purple-200">
+            <Clock className="w-4 h-4 text-purple-400 shrink-0" />
+            <span>
+              Viewing historical log for <strong>{selectedDate}</strong>. Any meal additions, edits, or water logs will be permanently saved to this date.
+            </span>
+          </div>
+          <button
+            onClick={() => setSelectedDate(todayDateStr)}
+            className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-[11px] shrink-0"
+          >
+            Back to Today
+          </button>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* AI SMART FOOD PARSER CARD */}
@@ -837,6 +975,128 @@ export default function NutritionTrackerView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* HISTORICAL DAYS NUTRITION LOGBOOK MODAL */}
+      {/* ========================================================================= */}
+      {showHistoryModal && (
+        <div 
+          onClick={() => setShowHistoryModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-[#0e111a] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col animate-scale-up"
+          >
+            {/* Modal Header */}
+            <div className="p-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase text-purple-400 tracking-wider">
+                  Calorie & Macro Archive
+                </span>
+                <h3 className="text-lg font-black text-white italic">
+                  Daily Nutrition History
+                </h3>
+              </div>
+              <button 
+                onClick={() => setShowHistoryModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Days List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {(!nutritionLogs || nutritionLogs.length === 0) ? (
+                <div className="p-8 text-center text-slate-400 text-sm">
+                  No previous day logs saved yet. Log today's meals to begin building your nutritional archive!
+                </div>
+              ) : (
+                nutritionLogs.map((log) => {
+                  const dayCals = log.meals.reduce((s, m) => s + (m.calories || 0), 0);
+                  const dayP = Math.round(log.meals.reduce((s, m) => s + (m.protein || 0), 0));
+                  const dayC = Math.round(log.meals.reduce((s, m) => s + (m.carbs || 0), 0));
+                  const dayF = Math.round(log.meals.reduce((s, m) => s + (m.fat || 0), 0));
+                  const isCurrent = log.date === selectedDate;
+                  const isToday = log.date === todayDateStr;
+
+                  return (
+                    <div 
+                      key={log.date}
+                      onClick={() => {
+                        setSelectedDate(log.date);
+                        setShowHistoryModal(false);
+                      }}
+                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer group ${
+                        isCurrent 
+                          ? 'bg-purple-950/40 border-purple-500/60 shadow-lg' 
+                          : 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono font-bold text-white">
+                            {log.date}
+                          </span>
+                          {isToday && (
+                            <span className="px-2 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-black uppercase">
+                              Today
+                            </span>
+                          )}
+                          {isCurrent && !isToday && (
+                            <span className="px-2 py-0.5 rounded-full bg-slate-800 text-purple-300 text-[10px] font-bold">
+                              Viewing
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="text-right">
+                          <span className="font-mono font-black text-sm text-white">
+                            {dayCals.toLocaleString()}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-bold ml-1">
+                            / {calGoal} kcal
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/80">
+                        <div className="flex items-center gap-3 font-medium">
+                          <span className="text-purple-300 font-semibold">{dayP}g P</span>
+                          <span>•</span>
+                          <span className="text-sky-300 font-semibold">{dayC}g C</span>
+                          <span>•</span>
+                          <span className="text-emerald-300 font-semibold">{dayF}g F</span>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-slate-400">
+                          <span>{log.meals.length} meals</span>
+                          <span>•</span>
+                          <span className="text-cyan-400 font-semibold">{log.waterGlasses || 0} gls</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between">
+              <span className="text-xs text-slate-400">
+                {nutritionLogs?.length || 0} Daily Records Saved
+              </span>
+              <button
+                onClick={() => setShowHistoryModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

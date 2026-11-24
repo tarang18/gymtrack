@@ -45,6 +45,48 @@ export const DEFAULT_DATABASE = {
       { id: 'm4', name: 'Salmon Bowl with Roasted Sweet Potato', category: 'Dinner', calories: 570, protein: 44, carbs: 54, fat: 18 }
     ]
   },
+  nutritionLogs: [
+    {
+      date: '2026-11-21',
+      waterGlasses: 9,
+      meals: [
+        { id: 'm_21_1', name: 'Oatmeal with Whey & Berries', category: 'Breakfast', calories: 550, protein: 36, carbs: 75, fat: 12 },
+        { id: 'm_21_2', name: 'Chicken Breast (250g) with Rice & Avocado', category: 'Lunch', calories: 850, protein: 68, carbs: 90, fat: 22 },
+        { id: 'm_21_3', name: 'Greek Yogurt with Honey & Almonds', category: 'Snacks', calories: 340, protein: 26, carbs: 32, fat: 10 },
+        { id: 'm_21_4', name: 'Steak with Baked Potato & Asparagus', category: 'Dinner', calories: 820, protein: 55, carbs: 62, fat: 34 }
+      ]
+    },
+    {
+      date: '2026-11-22',
+      waterGlasses: 10,
+      meals: [
+        { id: 'm_22_1', name: '4 Whole Eggs + 2 Toast with Butter', category: 'Breakfast', calories: 620, protein: 34, carbs: 48, fat: 32 },
+        { id: 'm_22_2', name: 'Turkey Sub with Provolone & Greens', category: 'Lunch', calories: 760, protein: 52, carbs: 84, fat: 24 },
+        { id: 'm_22_3', name: 'Protein Bar & Banana', category: 'Snacks', calories: 320, protein: 22, carbs: 44, fat: 8 },
+        { id: 'm_22_4', name: 'Grilled Salmon with Quinoa & Steamed Veggies', category: 'Dinner', calories: 690, protein: 48, carbs: 65, fat: 25 }
+      ]
+    },
+    {
+      date: '2026-11-23',
+      waterGlasses: 8,
+      meals: [
+        { id: 'm_23_1', name: 'Protein Pancakes with Maple Syrup & Eggs', category: 'Breakfast', calories: 640, protein: 42, carbs: 80, fat: 16 },
+        { id: 'm_23_2', name: 'Chicken Fried Rice with Peas & Carrots', category: 'Lunch', calories: 820, protein: 58, carbs: 95, fat: 22 },
+        { id: 'm_23_3', name: 'Whey Protein Shake + Peanut Butter Rice Cakes', category: 'Snacks', calories: 410, protein: 35, carbs: 45, fat: 12 },
+        { id: 'm_23_4', name: 'Ground Beef (90/10) with Jasmine Rice', category: 'Dinner', calories: 740, protein: 52, carbs: 78, fat: 24 }
+      ]
+    },
+    {
+      date: '2026-11-24',
+      waterGlasses: 8,
+      meals: [
+        { id: 'm1', name: 'Scrambled Eggs (4 whole) with Sourdough', category: 'Breakfast', calories: 580, protein: 32, carbs: 46, fat: 28 },
+        { id: 'm2', name: 'Grilled Chicken (200g) with White Rice & Olive Oil', category: 'Lunch', calories: 780, protein: 58, carbs: 88, fat: 22 },
+        { id: 'm3', name: 'Whey Protein Shake (1 scoop) with Banana & Milk', category: 'Snacks', calories: 380, protein: 34, carbs: 42, fat: 6 },
+        { id: 'm4', name: 'Salmon Bowl with Roasted Sweet Potato', category: 'Dinner', calories: 570, protein: 44, carbs: 54, fat: 18 }
+      ]
+    }
+  ],
   weightLogs: [
     { id: 'w1', date: '2026-11-03', weightKg: 59.8, muscleMassKg: 53.2, bodyFatPercent: 15.0, notes: 'Starting 4-week bulk phase' },
     { id: 'w2', date: '2026-11-10', weightKg: 60.2, muscleMassKg: 53.8, bodyFatPercent: 14.8, notes: 'Strength increasing nicely' },

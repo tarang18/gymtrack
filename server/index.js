@@ -110,15 +110,19 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // 6. Nutrition & Meals
+    // 6. Nutrition & Daily Food Logs
     if (pathname === '/api/nutrition') {
       if (req.method === 'GET') {
-        return sendJSON(res, 200, db.nutritionToday);
+        return sendJSON(res, 200, {
+          today: db.nutritionToday,
+          logs: db.nutritionLogs || DEFAULT_DATABASE.nutritionLogs
+        });
       }
     }
 
     if (pathname === '/api/nutrition/meal' && req.method === 'POST') {
       const body = await parseBody(req);
+      const targetDate = body.date || new Date().toISOString().split('T')[0];
       const newMeal = {
         id: `m_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
         name: body.name,
@@ -128,17 +132,70 @@ const server = http.createServer(async (req, res) => {
         carbs: parseFloat(body.carbs || 0),
         fat: parseFloat(body.fat || 0)
       };
-      db.nutritionToday.meals = [...db.nutritionToday.meals, newMeal];
+
+      // Ensure nutritionLogs exists
+      if (!Array.isArray(db.nutritionLogs)) {
+        db.nutritionLogs = DEFAULT_DATABASE.nutritionLogs ? [...DEFAULT_DATABASE.nutritionLogs] : [];
+      }
+
+      let dayLog = db.nutritionLogs.find(l => l.date === targetDate);
+      if (!dayLog) {
+        dayLog = { date: targetDate, waterGlasses: 8, meals: [] };
+        db.nutritionLogs.push(dayLog);
+      }
+      dayLog.meals.push(newMeal);
+
+      // If logging for today, also update nutritionToday
+      const today = new Date().toISOString().split('T')[0];
+      if (targetDate === today) {
+        if (!db.nutritionToday) db.nutritionToday = { date: today, waterGlasses: 8, meals: [] };
+        db.nutritionToday.meals = dayLog.meals;
+      }
+
       saveDatabase(db);
-      return sendJSON(res, 201, newMeal);
+      return sendJSON(res, 201, { meal: newMeal, dayLog });
+    }
+
+    if (pathname === '/api/nutrition/meal/delete' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const { mealId, date } = body;
+      const targetDate = date || new Date().toISOString().split('T')[0];
+      if (Array.isArray(db.nutritionLogs)) {
+        const dayLog = db.nutritionLogs.find(l => l.date === targetDate);
+        if (dayLog) {
+          dayLog.meals = dayLog.meals.filter(m => m.id !== mealId);
+        }
+      }
+      if (db.nutritionToday && db.nutritionToday.date === targetDate) {
+        db.nutritionToday.meals = db.nutritionToday.meals.filter(m => m.id !== mealId);
+      }
+      saveDatabase(db);
+      return sendJSON(res, 200, { success: true });
     }
 
     if (pathname === '/api/nutrition/water' && req.method === 'POST') {
       const body = await parseBody(req);
       const delta = body.delta || 1;
-      db.nutritionToday.waterGlasses = Math.max(0, (db.nutritionToday.waterGlasses || 0) + delta);
+      const targetDate = body.date || new Date().toISOString().split('T')[0];
+
+      if (!Array.isArray(db.nutritionLogs)) {
+        db.nutritionLogs = DEFAULT_DATABASE.nutritionLogs ? [...DEFAULT_DATABASE.nutritionLogs] : [];
+      }
+
+      let dayLog = db.nutritionLogs.find(l => l.date === targetDate);
+      if (!dayLog) {
+        dayLog = { date: targetDate, waterGlasses: 8, meals: [] };
+        db.nutritionLogs.push(dayLog);
+      }
+      dayLog.waterGlasses = Math.max(0, (dayLog.waterGlasses || 0) + delta);
+
+      const today = new Date().toISOString().split('T')[0];
+      if (targetDate === today) {
+        db.nutritionToday.waterGlasses = dayLog.waterGlasses;
+      }
+
       saveDatabase(db);
-      return sendJSON(res, 200, { waterGlasses: db.nutritionToday.waterGlasses });
+      return sendJSON(res, 200, { waterGlasses: dayLog.waterGlasses, date: targetDate });
     }
 
     // 7. AI Food Natural Language Parser Endpoint
