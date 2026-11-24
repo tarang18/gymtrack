@@ -12,9 +12,8 @@ import {
   ChevronRight, 
   Bell, 
   Droplets,
-  ArrowUpRight,
+  ArrowRight,
   TrendingUp,
-  TrendingDown,
   Eye,
   X,
   Check,
@@ -74,8 +73,8 @@ export default function GymTrackHome({
     effectiveSplit?.find(s => s.isToday) || 
     effectiveSplit?.[0] || { 
       day: realTodayKey, 
-      focus: 'Pull', 
-      muscleGroup: 'Back · Biceps · Rear Delts' 
+      focus: 'Push', 
+      muscleGroup: 'Chest · Shoulders · Triceps' 
     };
 
   const isViewingToday = (selectedDay === realTodayKey);
@@ -86,699 +85,368 @@ export default function GymTrackHome({
   }, [weeklySplit]);
 
   // Current Nutrition totals
-  const totalCals = nutritionToday?.meals?.reduce((s, m) => s + (m.calories || 0), 0) || 2310;
-  const totalProtein = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.protein || 0), 0)) || 138;
-  const totalCarbs = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.carbs || 0), 0)) || 260;
-  const totalFat = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.fat || 0), 0)) || 70;
+  const totalCals = nutritionToday?.meals?.reduce((s, m) => s + (m.calories || 0), 0) || 2640;
+  const totalProtein = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.protein || 0), 0)) || 118;
+  const totalCarbs = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.carbs || 0), 0)) || 342;
+  const totalFat = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.fat || 0), 0)) || 78;
 
-  const calGoal = userProfile?.dailyCalorieGoal || 2800;
-  const proteinGoal = userProfile?.dailyProteinGoal || 160;
-  const carbsGoal = userProfile?.dailyCarbsGoal || 320;
-  const fatGoal = userProfile?.dailyFatGoal || 90;
+  const calGoal = userProfile?.dailyCalorieGoal || 2850;
+  const proteinGoal = userProfile?.dailyProteinGoal || 125;
+  const carbsGoal = userProfile?.dailyCarbsGoal || 380;
+  const fatGoal = userProfile?.dailyFatGoal || 85;
 
-  // Calorie ring progress
-  const calPercent = Math.min(100, Math.round((totalCals / calGoal) * 100));
-  const strokeDashoffset = 283 - (283 * calPercent) / 100;
-
-  const todaySplit = activeDaySplit;
+  const currentWeight = userProfile?.currentWeightKg || 61.4;
 
   return (
-    <div className="space-y-5 pb-24 animate-fade-in select-none">
+    <div className="space-y-4 pb-24 animate-fade-in select-none text-slate-100 font-sans">
       
       {/* ========================================================================= */}
-      {/* TOP HEADER: BRAND & NOTIFICATION */}
+      {/* TOP HEADER: BRAND LOGO (77 TRIBE) & NOTIFICATION BELL */}
       {/* ========================================================================= */}
       <div className="flex items-center justify-between pt-1">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-violet-400 flex items-center justify-center shadow-lg shadow-purple-500/20">
-            <Dumbbell className="w-4 h-4 text-white -rotate-45" />
+          {/* Stylized Neon Lime 77 / Chevron Glyph */}
+          <div className="flex items-center gap-1.5">
+            <svg className="w-6 h-6 text-[#ccff00]" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4 4h16l-7 16h-4l5-12H4V4z" />
+            </svg>
+            <span className="text-xl font-black tracking-widest text-white uppercase">
+              TRIBE
+            </span>
           </div>
-          <span className="text-xl font-black tracking-tight text-white">
-            Gym<span className="text-purple-400">Track</span>
-          </span>
         </div>
 
         <button 
           onClick={onOpenActivityFeed}
-          className="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-white transition-colors relative group"
+          className="w-10 h-10 rounded-full bg-[#13161f] border border-[#232733] flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
           title="Activity Log & Audit Trail"
         >
-          <Bell className="w-4 h-4 text-purple-400 group-hover:scale-110 transition-transform" />
-          <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 ring-2 ring-slate-900"></span>
+          <Bell className="w-4 h-4 text-slate-300" />
+          <span className="absolute top-2 right-2 flex h-2 w-2">
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ccff00]"></span>
           </span>
         </button>
       </div>
 
       {/* ========================================================================= */}
-      {/* GREETING & STREAK BADGE */}
+      {/* DATE & ATHLETE WEIGHT SUBHEADING */}
       {/* ========================================================================= */}
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-1.5">
-            Welcome back, {userProfile?.name || 'Tarang'} <span className="text-xl">👋</span>
-          </h1>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <span className="text-xs font-semibold text-purple-300 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-purple-400" />
-              {getFormattedDate(clock)}
-            </span>
-            <span className="text-slate-600 hidden sm:inline">•</span>
-            <span className="text-[11px] font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              {getFormattedTime(clock, true)}
-            </span>
-          </div>
+      <div className="pt-1">
+        <div className="text-[11px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 font-mono">
+          <span>{getFormattedDate(clock, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase().replace(',', ' ·')}</span>
         </div>
-
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950/60 border border-purple-500/40 text-purple-300 text-xs font-bold shadow-md shadow-purple-950/50 shrink-0">
-          <Flame className="w-4 h-4 text-purple-400 fill-purple-400 animate-bounce-short" />
-          <span>{userProfile?.streak || 12} Day Streak</span>
+        <div className="text-3xl sm:text-4xl font-black text-white tracking-tight mt-0.5 flex items-baseline gap-2">
+          <span>{currentWeight.toFixed(1)} KG</span>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* HERO CARD: TODAY'S WORKOUT */}
+      {/* HERO SECTION: TODAY'S SESSION (ATHLETE + NEON LIME ACCENT) */}
       {/* ========================================================================= */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-purple-950/70 border border-purple-500/30 p-5 shadow-2xl">
-        {/* Ambient background dumbbell image / lighting */}
-        <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-25 pointer-events-none bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-purple-500 via-transparent to-transparent"></div>
-        <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-purple-600/20 blur-2xl pointer-events-none"></div>
+      <div className="relative overflow-hidden rounded-3xl bg-[#0f1117] border border-[#232733] min-h-[350px] flex flex-col justify-between p-6 shadow-2xl">
+        {/* Cinematic dark gym athlete background */}
+        <div 
+          className="absolute inset-0 bg-cover bg-right sm:bg-center opacity-45 pointer-events-none mix-blend-luminosity transition-all duration-700"
+          style={{
+            backgroundImage: `url('https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=1200&auto=format&fit=crop&q=80')`
+          }}
+        />
+        {/* Vignette gradients */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#090a0d] via-[#090a0d]/65 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#090a0d] via-[#090a0d]/50 to-transparent pointer-events-none" />
 
-        <div className="relative z-10">
-          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>{isViewingToday ? "Today's Workout" : `${activeDaySplit.day}'s Workout`}</span>
-            {isViewingToday ? (
-              <span className="text-[10px] text-purple-300 bg-purple-950/90 border border-purple-500/40 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Scheduled for Today ({activeDaySplit.day})
-              </span>
-            ) : (
-              <button 
-                onClick={() => setSelectedDay(realTodayKey)}
-                className="text-[10px] text-purple-400 hover:underline font-bold"
-              >
-                ← Back to Today ({realTodayKey})
-              </button>
-            )}
+        {/* Big Bold Headline */}
+        <div className="relative z-10 pt-1">
+          <div className="text-4xl sm:text-5xl font-black text-white tracking-tighter uppercase leading-[0.92]">
+            TODAY'S<br />
+            SESSION<br />
+            <span className="text-[#ccff00] drop-shadow-[0_0_25px_rgba(204,255,0,0.45)]">
+              {activeDaySplit.focus}
+            </span>
           </div>
-          <h2 className="text-2xl font-black text-white italic tracking-tight">
-            {activeDaySplit.focus} Day
-          </h2>
-          <p className="text-xs text-slate-300 mt-0.5 mb-4">
-            {activeDaySplit.muscleGroup || 'Chest · Shoulders · Triceps'}
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest pt-2">
+            {activeDaySplit.muscleGroup || 'CHEST · SHOULDERS · TRICEPS'}
           </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={() => onStartWorkout(activeDaySplit)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30 transition-all hover:scale-[1.02] active:scale-95"
-            >
-              <Play className="w-3.5 h-3.5 fill-white" />
-              <span>Start Workout</span>
-            </button>
+        {/* Big Neon Lime Start Workout Button */}
+        <div className="relative z-10 pt-6 space-y-2">
+          <button
+            onClick={() => onStartWorkout(activeDaySplit)}
+            className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-black text-sm tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
+          >
+            <span>START WORKOUT</span>
+            <ArrowRight className="w-4 h-4 stroke-[3] group-hover:translate-x-1 transition-transform" />
+          </button>
 
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 px-1 pt-1">
             <button
               onClick={() => setShowRoutinePreview(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs font-bold transition-all hover:scale-[1.02] active:scale-95"
-              title="Preview exercises, photos & video tutorials"
+              className="hover:text-[#ccff00] transition-colors flex items-center gap-1"
             >
-              <Eye className="w-3.5 h-3.5 text-purple-400" />
-              <span>Exercises & Videos</span>
+              <Eye className="w-3.5 h-3.5" />
+              <span>Preview 7 Exercises & Videos</span>
+            </button>
+            <span className="text-slate-600">•</span>
+            <button
+              onClick={() => {
+                setTempSplit(weeklySplit || []);
+                setShowSplitEditor(true);
+              }}
+              className="hover:text-[#ccff00] transition-colors flex items-center gap-1"
+            >
+              <Edit2 className="w-3 h-3" />
+              <span>Edit Split</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* 4 QUICK ACTION TILES */}
+      {/* WEEKLY SPLIT TAB STRIP */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-4 gap-2.5">
-        
-        {/* Progress */}
-        <button
-          onClick={() => onNavigateTab('progress')}
-          className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800/80 hover:border-purple-500/40 flex flex-col items-center justify-center text-center transition-all group active:scale-95"
-        >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 group-hover:text-purple-400 group-hover:scale-110 transition-transform">
-            <BarChart2 className="w-5 h-5" />
-          </div>
-          <span className="text-[11px] font-bold text-slate-300 mt-1">Progress</span>
-        </button>
-
-        {/* My Plan */}
-        <button
-          onClick={() => onNavigateTab('workouts')}
-          className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800/80 hover:border-purple-500/40 flex flex-col items-center justify-center text-center transition-all group active:scale-95"
-        >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 group-hover:text-purple-400 group-hover:scale-110 transition-transform">
-            <Calendar className="w-5 h-5" />
-          </div>
-          <span className="text-[11px] font-bold text-slate-300 mt-1">My Plan</span>
-        </button>
-
-        {/* Nutrition */}
-        <button
-          onClick={() => onNavigateTab('nutrition')}
-          className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800/80 hover:border-purple-500/40 flex flex-col items-center justify-center text-center transition-all group active:scale-95"
-        >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 group-hover:text-purple-400 group-hover:scale-110 transition-transform">
-            <Utensils className="w-5 h-5" />
-          </div>
-          <span className="text-[11px] font-bold text-slate-300 mt-1">Nutrition</span>
-        </button>
-
-        {/* AI Suggest */}
-        <button
-          onClick={() => onNavigateTab('nutrition')}
-          className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800/80 hover:border-purple-500/40 flex flex-col items-center justify-center text-center transition-all group active:scale-95"
-        >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
-            <Sparkles className="w-5 h-5 fill-purple-400/20" />
-          </div>
-          <span className="text-[11px] font-bold text-slate-300 mt-1">AI Suggest</span>
-        </button>
-
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        {effectiveSplit?.map((item, idx) => {
+          const isSelected = item.day === selectedDay;
+          const isCompleted = item.status === 'completed' || item.day === 'Mon' || (item.day === 'Tue' && isViewingToday);
+          return (
+            <button
+              key={idx}
+              onClick={() => setSelectedDay(item.day)}
+              className={`flex-1 min-w-[62px] py-2.5 px-1 rounded-xl flex flex-col items-center justify-center text-center transition-all relative ${
+                isSelected
+                  ? 'bg-[#181b24] border-t-2 border-[#ccff00] text-white shadow-lg'
+                  : 'bg-[#101217] border border-[#1e222d] text-slate-400 hover:text-white'
+              }`}
+            >
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                {item.day}
+              </span>
+              <span className="text-[11px] font-black uppercase mt-0.5 flex items-center gap-1 text-white">
+                {item.focus}
+                {isCompleted && (
+                  <Check className="w-3 h-3 text-[#ccff00] stroke-[3]" />
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ========================================================================= */}
-      {/* DAILY OVERVIEW (CALORIE RING & MACROS) */}
+      {/* NUTRITION & MACROS CARD */}
       {/* ========================================================================= */}
-      <div className="p-5 rounded-3xl bg-slate-900/90 border border-slate-800/80 shadow-xl">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-extrabold text-white text-base">Daily Overview</h3>
-          <button 
-            onClick={() => onNavigateTab('nutrition')}
-            className="text-xs font-bold text-slate-400 hover:text-purple-400 flex items-center gap-0.5 transition-colors"
-          >
-            See Details <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-5">
-          {/* Circular Glowing Calorie Ring */}
-          <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-              {/* Background track */}
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                stroke="#1f263d"
-                strokeWidth="7"
-                fill="none"
-              />
-              {/* Animated Progress Ring */}
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                stroke="#a855f7"
-                strokeWidth="7"
-                strokeLinecap="round"
-                fill="none"
-                strokeDasharray="264"
-                strokeDashoffset={264 - (264 * Math.min(100, (totalCals / calGoal) * 100)) / 100}
-                className="transition-all duration-700"
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-xl font-black text-white font-mono leading-none">
-                {totalCals.toLocaleString()}
-              </span>
-              <span className="text-[10px] font-bold text-slate-400 mt-0.5">
-                / {calGoal.toLocaleString()} kcal
-              </span>
+      <div className="p-5 rounded-3xl bg-[#12141a] border border-[#232733] shadow-xl">
+        <div className="grid grid-cols-12 gap-4 items-center">
+          
+          {/* Left: KCAL Summary */}
+          <div className="col-span-5 border-r border-[#232733] pr-3">
+            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+              TODAY
+            </div>
+            <div className="text-3xl font-black text-white tracking-tight font-sans mt-0.5">
+              {totalCals.toLocaleString()}
+            </div>
+            <div className="text-[11px] font-black text-white uppercase tracking-wider">
+              KCAL
+            </div>
+            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">
+              TARGET {calGoal.toLocaleString()}
             </div>
           </div>
 
-          {/* 3 Macro Bars */}
-          <div className="flex-1 space-y-3">
+          {/* Right: 3 Neon Lime Macro Progress Bars */}
+          <div className="col-span-7 space-y-2.5 pl-1">
             {/* Protein */}
             <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-purple-500"></span> Protein
-                </span>
-                <span className="font-mono font-bold text-slate-300 text-[11px]">
-                  {totalProtein} / {proteinGoal} g
-                </span>
+              <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase mb-1">
+                <span className="text-white font-mono">{totalProtein} / {proteinGoal} G</span>
+                <span className="text-slate-400">PROTEIN</span>
               </div>
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#1e2330] overflow-hidden">
                 <div 
-                  className="bg-purple-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, (totalProtein / proteinGoal) * 100)}%` }}
-                ></div>
+                  className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, Math.round((totalProtein / proteinGoal) * 100))}%` }}
+                />
               </div>
             </div>
 
             {/* Carbs */}
             <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-sky-400"></span> Carbs
-                </span>
-                <span className="font-mono font-bold text-slate-300 text-[11px]">
-                  {totalCarbs} / {carbsGoal} g
-                </span>
+              <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase mb-1">
+                <span className="text-white font-mono">{totalCarbs} / {carbsGoal} G</span>
+                <span className="text-slate-400">CARBS</span>
               </div>
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#1e2330] overflow-hidden">
                 <div 
-                  className="bg-sky-400 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, (totalCarbs / carbsGoal) * 100)}%` }}
-                ></div>
+                  className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, Math.round((totalCarbs / carbsGoal) * 100))}%` }}
+                />
               </div>
             </div>
 
             {/* Fats */}
             <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Fats
-                </span>
-                <span className="font-mono font-bold text-slate-300 text-[11px]">
-                  {totalFat} / {fatGoal} g
-                </span>
+              <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase mb-1">
+                <span className="text-white font-mono">{totalFat} / {fatGoal} G</span>
+                <span className="text-slate-400">FATS</span>
               </div>
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#1e2330] overflow-hidden">
                 <div 
-                  className="bg-emerald-400 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, (totalFat / fatGoal) * 100)}%` }}
-                ></div>
+                  className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, Math.round((totalFat / fatGoal) * 100))}%` }}
+                />
               </div>
             </div>
           </div>
+
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* YOUR PROGRESS (3 METRIC CARDS) */}
+      {/* FOOD LOG SECTION (WITH DISH THUMBNAILS) */}
       {/* ========================================================================= */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-extrabold text-white text-base">Your Progress</h3>
-          <span className="text-xs font-semibold text-slate-400 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 flex items-center gap-1">
-            Last 4 Weeks <ChevronRight className="w-3 h-3 rotate-90" />
-          </span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          {/* Weight */}
-          <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800/80 flex flex-col justify-between">
-            <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-slate-300 mb-2">
-              <Scale className="w-3.5 h-3.5" />
-            </div>
-            <div>
-              <div className="text-base font-black text-white font-mono leading-none">
-                {userProfile?.currentWeightKg || 61.0} kg
-              </div>
-              <div className="text-[10px] font-bold text-emerald-400 mt-1 flex items-center">
-                +{userProfile?.weightChangeKg || 1.2} kg
-              </div>
-            </div>
-          </div>
-
-          {/* Muscle Mass */}
-          <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800/80 flex flex-col justify-between">
-            <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-slate-300 mb-2">
-              <Dumbbell className="w-3.5 h-3.5" />
-            </div>
-            <div>
-              <div className="text-base font-black text-white font-mono leading-none">
-                {userProfile?.muscleMassKg || 54.5} kg
-              </div>
-              <div className="text-[10px] font-bold text-slate-400 mt-1">
-                Muscle Mass
-              </div>
-            </div>
-          </div>
-
-          {/* Body Fat */}
-          <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800/80 flex flex-col justify-between">
-            <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-slate-300 mb-2">
-              <Percent className="w-3.5 h-3.5" />
-            </div>
-            <div>
-              <div className="text-base font-black text-white font-mono leading-none">
-                {userProfile?.bodyFatPercent || 14.2} %
-              </div>
-              <div className="text-[10px] font-bold text-emerald-400 mt-1 flex items-center">
-                {userProfile?.bodyFatChangePercent || -0.8} %
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* WEEKLY SPLIT */}
-      {/* ========================================================================= */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-extrabold text-white text-base">Weekly Split</h3>
-          <button 
-            onClick={() => {
-              setTempSplit(weeklySplit || []);
-              setShowSplitEditor(true);
-            }}
-            className="text-xs font-bold text-slate-400 hover:text-purple-400 flex items-center gap-1 transition-colors"
+      <div className="space-y-3 pt-1">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-black uppercase tracking-widest text-white">
+            FOOD LOG
+          </h3>
+          <button
+            onClick={() => onNavigateTab('nutrition')}
+            className="text-[11px] font-black uppercase tracking-wider text-slate-400 hover:text-[#ccff00] flex items-center gap-1 transition-colors"
           >
-            <Edit2 className="w-3 h-3" />
-            <span>Edit</span>
+            <span>VIEW ALL</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5">
-          {effectiveSplit?.map((item, idx) => {
-            const isRealToday = item.day === realTodayKey;
-            const isSelected = item.day === selectedDay;
+        {/* Meal cards with visual photos */}
+        <div className="space-y-2.5">
+          {nutritionToday?.meals?.slice(0, 3).map((meal) => {
+            const defaultThumb = meal.category === 'Breakfast'
+              ? 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&auto=format&fit=crop&q=80'
+              : 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=600&auto=format&fit=crop&q=80';
+            const subtitle = meal.subtitle || (meal.category === 'Breakfast' ? 'Milk · Oats · Banana' : 'Roti · Dal · Paneer · Curd');
+
             return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setSelectedDay(item.day)}
-                className={`py-2.5 rounded-2xl flex flex-col items-center justify-center text-center transition-all relative cursor-pointer active:scale-95 ${
-                  isSelected
-                    ? 'bg-purple-600 text-white font-black shadow-lg shadow-purple-600/40 ring-2 ring-purple-400'
-                    : isRealToday
-                    ? 'bg-purple-950/70 border border-purple-500/50 text-purple-200'
-                    : 'bg-slate-900/90 border border-slate-800/80 text-slate-300 hover:border-slate-700'
-                }`}
-                title={`Click to preview ${item.day}'s ${item.focus} Day routine`}
+              <div 
+                key={meal.id}
+                onClick={() => onNavigateTab('nutrition')}
+                className="p-3.5 rounded-2xl bg-[#12141a] border border-[#232733] hover:border-[#ccff00]/40 flex items-center justify-between gap-3 cursor-pointer transition-all group"
               >
-                {isRealToday && (
-                  <span className="absolute -top-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900 animate-pulse"></span>
-                )}
-                <span className={`text-[10px] font-medium ${isSelected ? 'text-purple-200' : isRealToday ? 'text-purple-400 font-bold' : 'text-slate-500'}`}>
-                  {item.day}
-                </span>
-                <span className="text-[11px] font-bold mt-0.5">
-                  {item.focus}
-                </span>
-              </button>
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1c202a] shrink-0 border border-[#232733]">
+                    <img 
+                      src={meal.imageUrl || defaultThumb}
+                      alt={meal.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-black text-white uppercase tracking-wider">
+                      {meal.name}
+                    </h4>
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                      {subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <span className="text-xs font-black text-white font-mono">
+                    {meal.calories} <span className="text-[10px] text-slate-400">KCAL</span>
+                  </span>
+                </div>
+              </div>
             );
           })}
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* AI SUGGESTION CARD */}
-      {/* ========================================================================= */}
-      <div>
-        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 mb-2">
-          <Sparkles className="w-3.5 h-3.5 text-purple-400 fill-purple-400" />
-          <span>AI Suggestion</span>
-        </div>
-
-        <div 
-          onClick={() => {
-            const ex = EXERCISE_LIBRARY.find(e => e.id === 'incline_db_press') || EXERCISE_LIBRARY[1];
-            setSelectedTutorial(ex);
-          }}
-          className="p-4 rounded-3xl bg-gradient-to-r from-purple-950/60 via-purple-900/30 to-slate-900 border border-purple-500/30 shadow-lg flex items-center justify-between gap-3 cursor-pointer hover:border-purple-400/50 transition-all active:scale-[0.99] group"
-        >
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-              <Dumbbell className="w-4 h-4 -rotate-45" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-extrabold text-white text-sm">
-                  {aiSuggestion?.title || 'Add Incline Dumbbell Press'}
-                </h4>
-                <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold">
-                  Tutorial
-                </span>
-              </div>
-              <p className="text-xs text-slate-300 mt-0.5 leading-snug">
-                {aiSuggestion?.description || 'Based on your last 3 sessions, this can improve your upper chest activation by ~12%.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1 text-xs font-bold text-purple-400 shrink-0">
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* TODAY'S ROUTINE EXERCISES & VIDEO PREVIEW MODAL */}
+      {/* EXERCISES & VIDEO PREVIEW MODAL */}
       {/* ========================================================================= */}
       {showRoutinePreview && (
         <div 
           onClick={() => setShowRoutinePreview(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[#0e111a] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+            className="w-full max-w-lg bg-[#0e1015] border border-[#232733] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
           >
-            {/* Modal Header */}
-            <div className="p-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
+            <div className="p-4 bg-[#141720] border-b border-[#232733] flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-extrabold uppercase text-purple-400 tracking-wider">
-                  Workout Preview & Tutorials
+                <span className="text-[10px] font-black uppercase text-[#ccff00] tracking-wider">
+                  Workout Tutorials & Biomechanics
                 </span>
-                <h3 className="text-lg font-black text-white italic">
-                  {todaySplit.focus} Day Routine
+                <h3 className="text-lg font-black text-white uppercase tracking-tight">
+                  {activeDaySplit.focus} Day Routine
                 </h3>
               </div>
               <button 
                 onClick={() => setShowRoutinePreview(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-full bg-[#1f2430] hover:bg-[#282e3d] text-slate-300 hover:text-white flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Exercises List with Visual Thumbnails */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <p className="text-xs text-slate-400">
-                Tap on any exercise to watch the HD form demonstration video and biomechanical cues:
-              </p>
-
-              {(todaySplit.focus === 'Push' 
-                ? ['bench_press', 'incline_db_press', 'overhead_press', 'lateral_raises', 'tricep_rope_pushdown']
-                : todaySplit.focus === 'Pull'
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {(activeDaySplit.focus === 'Pull'
                 ? ['deadlift', 'lat_pulldown', 'barbell_row', 'pullups', 'barbell_curl']
-                : todaySplit.focus === 'Legs'
+                : activeDaySplit.focus === 'Legs'
                 ? ['barbell_squat', 'romanian_deadlift', 'leg_press', 'leg_extension', 'standing_calf_raise']
-                : ['bench_press', 'lat_pulldown', 'barbell_squat', 'overhead_press', 'hanging_leg_raise']
+                : ['bench_press', 'incline_db_press', 'overhead_press', 'lateral_raises', 'tricep_rope_pushdown']
               ).map((exId, idx) => {
                 const ex = EXERCISE_LIBRARY.find(e => e.id === exId) || { name: exId, muscle: 'Muscle' };
                 return (
                   <div 
                     key={exId}
                     onClick={() => setSelectedTutorial(ex)}
-                    className="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-purple-500/40 flex items-center justify-between gap-3 cursor-pointer group transition-all"
+                    className="p-3 rounded-2xl bg-[#141720] border border-[#232733] hover:border-[#ccff00]/40 flex items-center justify-between gap-3 cursor-pointer group transition-all"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-950 shrink-0">
+                      <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-950 shrink-0">
                         <img 
                           src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
                           alt={ex.name} 
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 opacity-80" 
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform" 
                         />
-                        <div className="absolute inset-0 bg-black/30 group-hover:bg-purple-900/40 flex items-center justify-center transition-colors">
-                          <Play className="w-4 h-4 text-white fill-white ml-0.5" />
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                          <Play className="w-3.5 h-3.5 text-white fill-white ml-0.5" />
                         </div>
                       </div>
-
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="w-4 h-4 rounded-full bg-slate-800 text-[10px] font-mono font-bold text-slate-400 flex items-center justify-center">
-                            {idx + 1}
-                          </span>
-                          <h4 className="text-xs sm:text-sm font-extrabold text-white group-hover:text-purple-300 transition-colors">
-                            {ex.name}
-                          </h4>
-                        </div>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                          <span className="text-purple-400 font-semibold">{ex.muscle}</span>
-                          <span>•</span>
-                          <span>{ex.equipment}</span>
-                        </div>
+                        <h4 className="text-xs font-black text-white group-hover:text-[#ccff00] transition-colors uppercase">
+                          {ex.name}
+                        </h4>
+                        <span className="text-[10px] text-slate-400 font-bold uppercase">{ex.muscle} • {ex.equipment}</span>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-1 text-xs font-bold text-purple-400 shrink-0 px-2.5 py-1 rounded-xl bg-purple-500/10 border border-purple-500/20 group-hover:bg-purple-500/20">
-                      <Play className="w-3 h-3 fill-current" />
-                      <span className="hidden sm:inline">Watch</span>
-                    </div>
+                    <span className="text-[10px] font-black uppercase text-[#ccff00] bg-[#ccff00]/10 border border-[#ccff00]/20 px-2 py-0.5 rounded-full">
+                      Watch Video
+                    </span>
                   </div>
                 );
               })}
             </div>
 
-            {/* Modal Footer */}
-            <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between gap-3">
+            <div className="p-4 bg-[#141720] border-t border-[#232733] flex items-center justify-between">
               <button
                 onClick={() => setShowRoutinePreview(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
               >
                 Close
               </button>
               <button
                 onClick={() => {
                   setShowRoutinePreview(false);
-                  onStartWorkout();
+                  onStartWorkout(activeDaySplit);
                 }}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30"
+                className="px-5 py-2.5 rounded-xl bg-[#ccff00] text-black font-black text-xs uppercase"
               >
-                <Play className="w-4 h-4 fill-white" /> Start Workout Now
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* WEEKLY SPLIT INTERACTIVE EDITOR MODAL */}
-      {/* ========================================================================= */}
-      {showSplitEditor && (
-        <div 
-          onClick={() => setShowSplitEditor(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
-        >
-          <div 
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[#0e111a] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
-          >
-            {/* Header */}
-            <div className="p-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase text-purple-400 tracking-wider">
-                  Schedule Configuration
-                </span>
-                <h3 className="text-lg font-black text-white italic">
-                  Customize Weekly Split
-                </h3>
-              </div>
-              <button 
-                onClick={() => setShowSplitEditor(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Split Day Rows */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <p className="text-xs text-slate-400 mb-2">
-                Configure your training split for each day of the week and select which day is active today:
-              </p>
-
-              {tempSplit.map((item, idx) => (
-                <div 
-                  key={item.day || idx}
-                  className={`p-3 rounded-2xl border transition-all ${
-                    item.isToday 
-                      ? 'bg-purple-950/40 border-purple-500/50' 
-                      : 'bg-slate-900 border-slate-800'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-black text-white font-mono">
-                        {item.day}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const updated = tempSplit.map((d, i) => ({
-                            ...d,
-                            isToday: i === idx
-                          }));
-                          setTempSplit(updated);
-                        }}
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full transition-colors ${
-                          item.isToday
-                            ? 'bg-purple-600 text-white'
-                            : 'bg-slate-800 text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {item.isToday ? '● Today' : 'Set Today'}
-                      </button>
-                    </div>
-
-                    <select
-                      value={item.focus}
-                      onChange={(e) => {
-                        const newFocus = e.target.value;
-                        const defaultMuscles = {
-                          Push: 'Chest · Shoulders · Triceps',
-                          Pull: 'Back · Biceps · Rear Delts',
-                          Legs: 'Quads · Hamstrings · Calves',
-                          Rest: 'Active Recovery · Mobility',
-                          Upper: 'Upper Body Power',
-                          Lower: 'Lower Body Strength',
-                          Core: 'Abdominals · Core Stability',
-                          'Full Body': 'Total Body Compound Lifts'
-                        };
-                        const updated = tempSplit.map((d, i) => {
-                          if (i !== idx) return d;
-                          return {
-                            ...d,
-                            focus: newFocus,
-                            muscleGroup: defaultMuscles[newFocus] || d.muscleGroup
-                          };
-                        });
-                        setTempSplit(updated);
-                      }}
-                      className="px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white font-bold focus:border-purple-500 focus:outline-none"
-                    >
-                      {['Push', 'Pull', 'Legs', 'Rest', 'Upper', 'Lower', 'Core', 'Full Body'].map(f => (
-                        <option key={f} value={f}>{f}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <input
-                    type="text"
-                    value={item.muscleGroup || ''}
-                    placeholder="Muscles focused (e.g. Chest · Delts)"
-                    onChange={(e) => {
-                      const updated = tempSplit.map((d, i) => {
-                        if (i !== idx) return d;
-                        return { ...d, muscleGroup: e.target.value };
-                      });
-                      setTempSplit(updated);
-                    }}
-                    className="w-full px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-200 focus:border-purple-500 focus:outline-none"
-                  />
-                </div>
-              ))}
-            </div>
-
-            {/* Modal Actions */}
-            <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between gap-3">
-              <button
-                onClick={() => setShowSplitEditor(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={async () => {
-                  if (setWeeklySplit) setWeeklySplit(tempSplit);
-                  setShowSplitEditor(false);
-                  try {
-                    await fetch('/api/weekly-split', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ weeklySplit: tempSplit })
-                    });
-                  } catch (e) {
-                    console.log('Local save only:', e);
-                  }
-                }}
-                className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30"
-              >
-                <Check className="w-4 h-4" /> Save Split
+                Start This Workout →
               </button>
             </div>
           </div>
@@ -790,8 +458,78 @@ export default function GymTrackHome({
         <ExerciseTutorialModal
           exercise={selectedTutorial}
           onClose={() => setSelectedTutorial(null)}
-          onAddToWorkout={onStartWorkout}
         />
+      )}
+
+      {/* Split Editor Modal */}
+      {showSplitEditor && (
+        <div 
+          onClick={() => setShowSplitEditor(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-[#0e1015] border border-[#232733] rounded-3xl p-5 shadow-2xl animate-scale-up space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#232733]">
+              <h3 className="font-black text-white text-base uppercase">Customize Weekly Training Split</h3>
+              <button 
+                onClick={() => setShowSplitEditor(false)}
+                className="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+              {tempSplit.map((item, idx) => (
+                <div key={idx} className="p-3 rounded-2xl bg-[#141720] border border-[#232733] flex items-center justify-between gap-3">
+                  <span className="font-black text-sm text-white font-mono w-12">{item.day}</span>
+                  <input
+                    type="text"
+                    value={item.focus}
+                    onChange={(e) => {
+                      const updated = [...tempSplit];
+                      updated[idx].focus = e.target.value;
+                      setTempSplit(updated);
+                    }}
+                    className="flex-1 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold focus:border-[#ccff00] focus:outline-none"
+                    placeholder="Focus (e.g. Push, Pull, Legs)"
+                  />
+                  <input
+                    type="text"
+                    value={item.muscleGroup}
+                    onChange={(e) => {
+                      const updated = [...tempSplit];
+                      updated[idx].muscleGroup = e.target.value;
+                      setTempSplit(updated);
+                    }}
+                    className="flex-1 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-[#ccff00] focus:outline-none"
+                    placeholder="Muscle groups"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setShowSplitEditor(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setWeeklySplit(tempSplit);
+                  setShowSplitEditor(false);
+                }}
+                className="px-5 py-2 rounded-xl bg-[#ccff00] text-black font-black text-xs uppercase"
+              >
+                Save Split
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

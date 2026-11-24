@@ -240,22 +240,107 @@ export default function App() {
         {
           exerciseId: 'bench_press',
           exerciseName: 'Barbell Bench Press',
-          muscle: 'Chest',
+          displayName: 'BENCH PRESS',
+          categorySubtitle: 'CHEST · COMPOUND',
+          muscle: 'Chest · Compound',
           defaultRest: 90,
+          previousSets: ['50 × 8', '50 × 8', '45 × 10'],
+          imageUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1000&auto=format&fit=crop&q=80',
           sets: [
-            { setNum: 1, weightKg: 60, reps: 10, rpe: 7, type: 'warmup', completed: false },
-            { setNum: 2, weightKg: 75, reps: 8, rpe: 8, type: 'normal', completed: false },
-            { setNum: 3, weightKg: 85, reps: 6, rpe: 9, type: 'normal', completed: false }
+            { setNum: 1, weightKg: 50, reps: 10, rpe: 8, type: 'normal', completed: true },
+            { setNum: 2, weightKg: 50, reps: 9, rpe: 8.5, type: 'normal', completed: true },
+            { setNum: 3, weightKg: 45, reps: 12, rpe: 9, type: 'normal', completed: true }
           ]
         },
         {
           exerciseId: 'incline_db_press',
-          exerciseName: 'Incline Dumbbell Press (AI Recommended)',
+          exerciseName: 'Incline Dumbbell Press',
+          displayName: 'INCLINE DUMBBELL PRESS',
+          categorySubtitle: 'UPPER CHEST · COMPOUND',
           muscle: 'Upper Chest',
           defaultRest: 75,
+          previousSets: ['26 × 10', '28 × 8', '28 × 8'],
+          imageUrl: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=1000&auto=format&fit=crop&q=80',
           sets: [
             { setNum: 1, weightKg: 28, reps: 10, rpe: 8, type: 'normal', completed: false },
-            { setNum: 2, weightKg: 30, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+            { setNum: 2, weightKg: 30, reps: 8, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 30, reps: 8, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'overhead_press',
+          exerciseName: 'Overhead Barbell Press',
+          displayName: 'OVERHEAD PRESS',
+          categorySubtitle: 'SHOULDERS · COMPOUND',
+          muscle: 'Shoulders',
+          defaultRest: 90,
+          previousSets: ['40 × 10', '45 × 8', '45 × 6'],
+          imageUrl: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 45, reps: 8, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 45, reps: 8, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 40, reps: 10, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'lateral_raises',
+          exerciseName: 'Dumbbell Lateral Raises',
+          displayName: 'LATERAL RAISES',
+          categorySubtitle: 'SHOULDERS · ISOLATION',
+          muscle: 'Shoulders',
+          defaultRest: 60,
+          previousSets: ['12 × 15', '12 × 12', '10 × 15'],
+          imageUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 12, reps: 15, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 12, reps: 12, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 10, reps: 15, rpe: 9, type: 'normal', completed: false },
+            { setNum: 4, weightKg: 10, reps: 15, rpe: 9.5, type: 'failure', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'tricep_rope_pushdown',
+          exerciseName: 'Tricep Rope Pushdowns',
+          displayName: 'TRICEP PUSHDOWN',
+          categorySubtitle: 'TRICEPS · ISOLATION',
+          muscle: 'Arms',
+          defaultRest: 60,
+          previousSets: ['25 × 12', '27.5 × 10', '25 × 12'],
+          imageUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 25, reps: 12, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 27.5, reps: 10, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 25, reps: 12, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'dips_chest',
+          exerciseName: 'Chest Dips',
+          displayName: 'CHEST DIPS',
+          categorySubtitle: 'CHEST & TRICEPS · COMPOUND',
+          muscle: 'Chest',
+          defaultRest: 75,
+          previousSets: ['BW × 12', '+10 × 8', '+10 × 8'],
+          imageUrl: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 0, reps: 12, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 10, reps: 8, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 10, reps: 8, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'cable_crossover',
+          exerciseName: 'Cable Chest Flyes',
+          displayName: 'CABLE CHEST FLYES',
+          categorySubtitle: 'CHEST · ISOLATION',
+          muscle: 'Chest',
+          defaultRest: 60,
+          previousSets: ['15 × 15', '17.5 × 12', '17.5 × 10'],
+          imageUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 15, reps: 15, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 17.5, reps: 12, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 17.5, reps: 10, rpe: 9, type: 'normal', completed: false }
           ]
         }
       ];
@@ -263,7 +348,8 @@ export default function App() {
 
     const customWorkout = {
       id: `workout_${Date.now()}`,
-      name: `${focus} Day (${muscleGroup})`,
+      name: focus.toUpperCase(),
+      fullTitle: `${focus} Day (${muscleGroup})`,
       startTime: new Date().toISOString(),
       exercises
     };
@@ -330,15 +416,17 @@ export default function App() {
         {/* TAB 2: WORKOUT */}
         {currentTab === 'workouts' && (
           <div className="space-y-4 animate-fade-in pb-20">
-            <div className="flex items-center justify-between pt-1 mb-2">
-              <button 
-                onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-purple-400 flex items-center gap-1"
-              >
-                ← Back to Home
-              </button>
-              <span className="text-xs font-mono font-bold text-slate-400">Push Day Session</span>
-            </div>
+            {!activeWorkout && (
+              <div className="flex items-center justify-between pt-1 mb-2">
+                <button 
+                  onClick={() => setCurrentTab('home')}
+                  className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+                >
+                  ← Back to Home
+                </button>
+                <span className="text-xs font-mono font-bold text-slate-400">Workout Routines</span>
+              </div>
+            )}
 
             <WorkoutTrackerView
               activeWorkout={activeWorkout}

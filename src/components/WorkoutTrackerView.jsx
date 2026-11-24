@@ -13,9 +13,12 @@ import {
   X, 
   Sparkles, 
   ChevronRight,
+  ChevronLeft,
   Flame,
   ArrowRight,
-  CheckCircle2
+  CheckCircle2,
+  Layers,
+  Eye
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
@@ -35,6 +38,9 @@ export default function WorkoutTrackerView({
   const unitLabel = isMetric ? 'kg' : 'lbs';
 
   const [subTab, setSubTab] = useState(activeWorkout ? 'active' : 'routines'); // 'active', 'routines', 'exercises', 'history', 'prs'
+  const [activeViewMode, setActiveViewMode] = useState('focus'); // 'focus' (Screenshot style) or 'list' (Full routine)
+  const [focusedExIdx, setFocusedExIdx] = useState(0);
+  const [showExerciseDrawer, setShowExerciseDrawer] = useState(false);
   const [exerciseFilterMuscle, setExerciseFilterMuscle] = useState('All');
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
@@ -297,66 +303,68 @@ export default function WorkoutTrackerView({
   return (
     <div className="space-y-6 pb-12">
       
-      {/* Top Banner and Sub-tab selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <Dumbbell className="w-8 h-8 text-emerald-400" />
-            Gym Workouts & Active Sessions
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Log live sets with auto-rest timer, progressive overload history, PR detection, and routines.
-          </p>
-        </div>
+      {/* Top Banner and Sub-tab selector (shown only when NOT in active live workout) */}
+      {(!activeWorkout || subTab !== 'active') && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5 uppercase font-['Bebas_Neue',sans-serif]">
+              <Dumbbell className="w-7 h-7 text-[#ccff00]" />
+              Workouts & Routines
+            </h1>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Select a routine, browse exercise tutorials, or track personal records.
+            </p>
+          </div>
 
-        {/* Sub-tab pills */}
-        <div className="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 overflow-x-auto">
-          {activeWorkout && (
+          {/* Sub-tab pills */}
+          <div className="flex items-center gap-1 bg-[#12141c] p-1 rounded-xl border border-[#202433] overflow-x-auto">
+            {activeWorkout && (
+              <button
+                onClick={() => setSubTab('active')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  subTab === 'active'
+                    ? 'bg-[#ccff00] text-black shadow-md'
+                    : 'text-[#ccff00] hover:text-white'
+                }`}
+              >
+                <Play className="w-3.5 h-3.5 fill-current animate-pulse" /> Live Session
+              </button>
+            )}
             <button
-              onClick={() => setSubTab('active')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                subTab === 'active'
-                  ? 'bg-emerald-500 text-black shadow-md'
-                  : 'text-emerald-400 hover:text-white'
+              onClick={() => setSubTab('routines')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                subTab === 'routines' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Play className="w-3.5 h-3.5 fill-current animate-pulse" /> Live Session
+              Routines
             </button>
-          )}
-          <button
-            onClick={() => setSubTab('routines')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              subTab === 'routines' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Routines
-          </button>
-          <button
-            onClick={() => setSubTab('exercises')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              subTab === 'exercises' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Exercises ({EXERCISE_LIBRARY.length})
-          </button>
-          <button
-            onClick={() => setSubTab('history')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              subTab === 'history' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            History ({workoutLogs.length})
-          </button>
-          <button
-            onClick={() => setSubTab('prs')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-              subTab === 'prs' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Trophy className="w-3 h-3 text-amber-400" /> PRs
-          </button>
+            <button
+              onClick={() => setSubTab('exercises')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                subTab === 'exercises' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Exercises ({EXERCISE_LIBRARY.length})
+            </button>
+            <button
+              onClick={() => setSubTab('history')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                subTab === 'history' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              History ({workoutLogs.length})
+            </button>
+            <button
+              onClick={() => setSubTab('prs')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                subTab === 'prs' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Trophy className="w-3 h-3 text-amber-400" /> PRs
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* PR Celebration Banner */}
       {newPRNotification && (
@@ -377,230 +385,364 @@ export default function WorkoutTrackerView({
       )}
 
       {/* ========================================================================= */}
-      {/* SUBTAB: ACTIVE WORKOUT MODE */}
+      {/* SUBTAB: ACTIVE WORKOUT MODE (MATCHING SCREENSHOT RIGHT PHONE) */}
       {/* ========================================================================= */}
       {subTab === 'active' && activeWorkout && (
-        <div className="space-y-6">
-          {/* Active Workout Status Card */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-emerald-500/40 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Live Workout In Progress</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white">{activeWorkout.name}</h2>
-              <div className="flex items-center gap-4 text-xs text-slate-400 mt-2 font-mono">
-                <span className="flex items-center gap-1.5 text-white font-bold">
-                  <Clock className="w-4 h-4 text-emerald-400" /> {formatElapsed(elapsedSeconds)}
-                </span>
-                <span>•</span>
-                <span>{activeWorkout.exercises.length} Exercises Planned</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <button
-                onClick={() => setShowAddExerciseModal(true)}
-                className="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-colors"
-              >
-                <Plus className="w-4 h-4" /> Add Exercise
-              </button>
-              <button
-                onClick={handleCancelWorkout}
-                className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 transition-colors"
-                title="Discard workout"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-              <button
-                onClick={handleFinishWorkout}
-                className="flex-1 md:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02]"
-              >
-                <CheckCircle2 className="w-4 h-4" /> Finish Workout
-              </button>
-            </div>
-          </div>
-
-          {/* Exercises List in Active Workout */}
+        <div className="space-y-4">
           {activeWorkout.exercises.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl bg-slate-900 border border-slate-800">
+            <div className="p-12 text-center rounded-3xl bg-[#0c0d11] border border-[#202433]">
               <Dumbbell className="w-12 h-12 text-slate-600 mx-auto mb-3" />
               <h3 className="text-lg font-bold text-white">No exercises in this workout yet</h3>
               <p className="text-slate-400 text-sm mt-1 mb-4">Click "Add Exercise" to begin adding your lifts and sets.</p>
               <button
                 onClick={() => setShowAddExerciseModal(true)}
-                className="px-4 py-2 bg-emerald-500 text-black font-bold text-sm rounded-xl"
+                className="px-5 py-2.5 bg-[#ccff00] text-black font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-[#ccff00]/25"
               >
                 Choose Exercise
               </button>
             </div>
-          ) : (
-            activeWorkout.exercises.map((ex, exIndex) => {
-              const pr = personalRecords[ex.exerciseId];
-              const exMeta = EXERCISE_LIBRARY.find(e => e.id === ex.exerciseId);
-              const thumbUrl = exMeta?.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80';
-              return (
-                <div key={ex.exerciseId} className="rounded-2xl bg-slate-900/90 border border-slate-800 overflow-hidden shadow-xl">
-                  {/* Exercise Header with Visual Thumbnail & Video Access */}
-                  <div className="p-3.5 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div 
-                        onClick={() => setSelectedTutorialExercise(exMeta || ex)}
-                        className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-900 border border-slate-700/80 shrink-0 cursor-pointer group"
-                        title="Click to watch tutorial video"
-                      >
-                        <img 
-                          src={thumbUrl} 
-                          alt={ex.exerciseName} 
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 opacity-85" 
-                        />
-                        <div className="absolute inset-0 bg-black/30 group-hover:bg-purple-900/40 flex items-center justify-center transition-colors">
-                          <Play className="w-3.5 h-3.5 text-white fill-white ml-0.5 drop-shadow" />
-                        </div>
-                      </div>
+          ) : activeViewMode === 'focus' ? (
+            (() => {
+              const exercisesCount = activeWorkout.exercises.length;
+              const safeIdx = Math.min(focusedExIdx, Math.max(0, exercisesCount - 1));
+              const curEx = activeWorkout.exercises[safeIdx] || activeWorkout.exercises[0];
+              const curExMeta = EXERCISE_LIBRARY.find(e => e.id === curEx?.exerciseId);
+              const bgImage = curEx?.imageUrl || curExMeta?.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1000&auto=format&fit=crop&q=80';
+              const routineDisplay = activeWorkout.name || 'PUSH';
+              const counterDisplay = `${String(safeIdx + 1).padStart(2, '0')} / ${String(exercisesCount).padStart(2, '0')}`;
 
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-extrabold text-white text-sm sm:text-base">{ex.exerciseName}</h3>
-                          <span className="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/20 text-[10px] font-bold text-purple-300 uppercase">
-                            {ex.muscle}
-                          </span>
-                        </div>
-                        {pr && (
-                          <p className="text-xs text-amber-400 mt-0.5 flex items-center gap-1 font-mono font-medium">
-                            <Trophy className="w-3 h-3" /> PR: {isMetric ? pr.weightKg : kgToLbs(pr.weightKg)} {unitLabel} × {pr.reps} reps
-                          </p>
-                        )}
-                      </div>
+              return (
+                <div className="space-y-4 animate-fade-in">
+                  {/* TOP HEADER: PUSH (left) & 01 / 07 (right) */}
+                  <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={handleCancelWorkout}
+                        className="p-1.5 -ml-1.5 text-slate-500 hover:text-rose-400 transition-colors"
+                        title="Discard or Exit workout"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                      <h1 className="text-3xl font-black text-white uppercase tracking-wider font-['Bebas_Neue',sans-serif]">
+                        {routineDisplay}
+                      </h1>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2">
                       <button
-                        onClick={() => setSelectedTutorialExercise(exMeta || ex)}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/40 text-xs font-bold transition-all shadow-sm active:scale-95"
-                        title="Watch Form & Video Tutorial"
+                        onClick={() => setActiveViewMode('list')}
+                        className="text-[11px] font-bold text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-[#14161f] border border-[#222634] transition-colors"
                       >
-                        <Play className="w-3 h-3 fill-current text-purple-400" />
-                        <span className="hidden sm:inline">Form & Video</span>
-                        <span className="sm:hidden">Video</span>
+                        List
                       </button>
                       <button
-                        onClick={() => handleRemoveExercise(exIndex)}
-                        className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition-colors"
-                        title="Remove exercise"
+                        onClick={() => setShowExerciseDrawer(true)}
+                        className="text-xs font-mono font-bold text-slate-300 tracking-wider bg-[#14161f] px-3 py-1 rounded-lg border border-[#222634] hover:border-[#ccff00] hover:text-[#ccff00] transition-all flex items-center gap-1.5"
+                        title="Click to jump to any exercise"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <span>{counterDisplay}</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Sets Table */}
-                  <div className="p-4 overflow-x-auto">
-                    <table className="w-full text-left text-xs font-semibold text-slate-300">
-                      <thead className="text-slate-400 uppercase border-b border-slate-800 pb-2">
-                        <tr>
-                          <th className="py-2 px-2 w-12 text-center">Set</th>
-                          <th className="py-2 px-3">Type</th>
-                          <th className="py-2 px-3">Weight ({unitLabel})</th>
-                          <th className="py-2 px-3">Reps</th>
-                          <th className="py-2 px-3">RPE</th>
-                          <th className="py-2 px-3 text-center">Done</th>
-                          <th className="py-2 px-2 w-10"></th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-800/40">
-                        {ex.sets.map((set, setIdx) => (
-                          <tr key={setIdx} className={`transition-colors ${set.completed ? 'bg-emerald-950/20' : ''}`}>
-                            <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-400">
-                              {set.setNum}
-                            </td>
-                            <td className="py-2.5 px-3">
-                              <select
-                                value={set.type}
-                                onChange={(e) => handleUpdateSet(exIndex, setIdx, 'type', e.target.value)}
-                                className="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-xs text-white"
-                              >
-                                <option value="warmup">Warm-up</option>
-                                <option value="normal">Working</option>
-                                <option value="dropset">Drop Set</option>
-                                <option value="failure">To Failure</option>
-                              </select>
-                            </td>
-                            <td className="py-2.5 px-3">
+                  {/* HERO EXERCISE CARD: Photo Backdrop + Big Bold Title + Video Pill */}
+                  <div className="relative overflow-hidden rounded-3xl bg-[#0c0d11] border border-[#1f2330] min-h-[230px] flex flex-col justify-end p-5 shadow-2xl">
+                    {/* Cinematic dark gym photo backdrop */}
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-luminosity pointer-events-none transition-all duration-500"
+                      style={{ backgroundImage: `url('${bgImage}')` }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d11] via-[#0c0d11]/70 to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#0c0d11] via-transparent to-transparent pointer-events-none" />
+
+                    {/* Video Tutorial Pill Button in top right */}
+                    <button
+                      onClick={() => setSelectedTutorialExercise(curExMeta || curEx)}
+                      className="absolute top-4 right-4 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-[#ccff00]/20 hover:text-[#ccff00] border border-white/10 hover:border-[#ccff00]/40 text-xs font-bold text-slate-200 transition-all backdrop-blur-md"
+                    >
+                      <Play className="w-3 h-3 fill-current text-[#ccff00]" />
+                      <span>Video Tutorial</span>
+                    </button>
+
+                    {/* Title & Subtitle */}
+                    <div className="relative z-10 pt-8">
+                      <h2 className="text-5xl sm:text-6xl font-black text-white uppercase tracking-tight leading-[0.88] font-['Bebas_Neue',sans-serif] drop-shadow-lg">
+                        {curEx.displayName || curEx.exerciseName}
+                      </h2>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-2 font-sans">
+                        {curEx.categorySubtitle || curEx.muscle || 'CHEST · COMPOUND'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* SETS TABLE */}
+                  <div className="bg-[#0c0d11] border border-[#1f2330] rounded-2xl p-4 shadow-xl space-y-3">
+                    {/* Header */}
+                    <div className="grid grid-cols-12 gap-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider px-2">
+                      <div className="col-span-2 text-center">SET</div>
+                      <div className="col-span-4 text-center">KG</div>
+                      <div className="col-span-4 text-center">REPS</div>
+                      <div className="col-span-2 text-center">✓</div>
+                    </div>
+
+                    {/* Set Rows */}
+                    <div className="space-y-2">
+                      {curEx.sets.map((set, setIdx) => {
+                        const isCompleted = set.completed;
+                        return (
+                          <div 
+                            key={setIdx}
+                            className={`grid grid-cols-12 gap-2 items-center p-2 rounded-xl border transition-all ${
+                              isCompleted 
+                                ? 'bg-[#12161f]/80 border-[#ccff00]/40' 
+                                : 'bg-[#12141c] border-[#1f2330]'
+                            }`}
+                          >
+                            {/* Set Number */}
+                            <div className="col-span-2 text-center font-mono font-bold text-slate-400 text-sm">
+                              {String(set.setNum || setIdx + 1).padStart(2, '0')}
+                            </div>
+
+                            {/* KG Input */}
+                            <div className="col-span-4">
                               <input
                                 type="number"
                                 step="0.5"
-                                placeholder="0"
                                 value={set.weightKg}
-                                onChange={(e) => handleUpdateSet(exIndex, setIdx, 'weightKg', e.target.value)}
-                                className="w-20 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 font-mono text-white text-sm font-bold focus:border-emerald-500 focus:outline-none"
+                                onChange={(e) => handleUpdateSet(safeIdx, setIdx, 'weightKg', e.target.value)}
+                                placeholder="0"
+                                className="w-full text-center font-mono font-bold text-white text-base py-2 rounded-xl bg-[#171a24] border border-[#252a3a] focus:border-[#ccff00] focus:outline-none transition-colors"
                               />
-                            </td>
-                            <td className="py-2.5 px-3">
+                            </div>
+
+                            {/* Reps Input */}
+                            <div className="col-span-4">
                               <input
                                 type="number"
-                                placeholder="0"
                                 value={set.reps}
-                                onChange={(e) => handleUpdateSet(exIndex, setIdx, 'reps', e.target.value)}
-                                className="w-16 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 font-mono text-white text-sm font-bold focus:border-emerald-500 focus:outline-none"
+                                onChange={(e) => handleUpdateSet(safeIdx, setIdx, 'reps', e.target.value)}
+                                placeholder="0"
+                                className="w-full text-center font-mono font-bold text-white text-base py-2 rounded-xl bg-[#171a24] border border-[#252a3a] focus:border-[#ccff00] focus:outline-none transition-colors"
                               />
-                            </td>
-                            <td className="py-2.5 px-3">
-                              <select
-                                value={set.rpe}
-                                onChange={(e) => handleUpdateSet(exIndex, setIdx, 'rpe', Number(e.target.value))}
-                                className="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-xs text-white"
-                              >
-                                {[6, 7, 7.5, 8, 8.5, 9, 9.5, 10].map(r => (
-                                  <option key={r} value={r}>RPE {r}</option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="py-2.5 px-3 text-center">
-                              <button
-                                onClick={() => handleToggleSetComplete(exIndex, setIdx)}
-                                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
-                                  set.completed
-                                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20'
-                                    : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700'
-                                }`}
-                                title={set.completed ? "Mark incomplete" : "Complete set & start timer"}
-                              >
-                                <Check className="w-4 h-4 stroke-[3]" />
-                              </button>
-                            </td>
-                            <td className="py-2.5 px-2 text-center">
-                              <button
-                                onClick={() => handleRemoveSet(exIndex, setIdx)}
-                                className="text-slate-500 hover:text-rose-400"
-                                title="Delete set"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                            </div>
 
-                    <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-800/60">
+                            {/* Checkmark Button */}
+                            <div className="col-span-2 flex items-center justify-center">
+                              <button
+                                onClick={() => handleToggleSetComplete(safeIdx, setIdx)}
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+                                  isCompleted
+                                    ? 'bg-[#ccff00] text-black shadow-lg shadow-[#ccff00]/30'
+                                    : 'bg-[#171a24] text-slate-600 hover:text-slate-400 border border-[#262b3b]'
+                                }`}
+                                title={isCompleted ? "Mark incomplete" : "Complete set"}
+                              >
+                                <Check className={`w-5 h-5 ${isCompleted ? 'stroke-[3.5] text-black' : 'stroke-[2]'}`} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* + ADD SET button */}
+                    <button
+                      onClick={() => handleAddSet(safeIdx)}
+                      className="w-full py-3 rounded-xl bg-[#12141c] hover:bg-[#181b24] active:scale-[0.99] border border-[#232734] text-slate-300 hover:text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
+                    >
+                      <Plus className="w-4 h-4 text-[#ccff00]" />
+                      <span>ADD SET</span>
+                    </button>
+                  </div>
+
+                  {/* PREVIOUS PERFORMANCE CHIPS */}
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      PREVIOUS
+                    </div>
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                      {(curEx.previousSets || ['50 × 8', '50 × 8', '45 × 10']).map((chip, idx) => (
+                        <div 
+                          key={idx}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#12141c] border border-[#222533] text-slate-300 font-mono text-xs font-bold shrink-0"
+                        >
+                          {chip}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* BOTTOM ACTION BUTTON: NEXT -> */}
+                  <div className="pt-2 space-y-3">
+                    <button
+                      onClick={() => {
+                        if (safeIdx < exercisesCount - 1) {
+                          setFocusedExIdx(safeIdx + 1);
+                        } else {
+                          handleFinishWorkout();
+                        }
+                      }}
+                      className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bbf000] active:scale-[0.98] text-black font-black text-sm tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
+                    >
+                      <span>
+                        {safeIdx < exercisesCount - 1 ? 'NEXT' : 'FINISH WORKOUT'}
+                      </span>
+                      {safeIdx < exercisesCount - 1 ? (
+                        <ArrowRight className="w-4 h-4 stroke-[3] group-hover:translate-x-1 transition-transform" />
+                      ) : (
+                        <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                      )}
+                    </button>
+
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-1 pt-1">
+                      {safeIdx > 0 ? (
+                        <button
+                          onClick={() => setFocusedExIdx(safeIdx - 1)}
+                          className="hover:text-[#ccff00] transition-colors flex items-center gap-1"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                          <span>Previous Exercise</span>
+                        </button>
+                      ) : (
+                        <span className="text-slate-600 font-mono text-[11px]">
+                          Time: {formatElapsed(elapsedSeconds)}
+                        </span>
+                      )}
+
                       <button
-                        onClick={() => handleAddSet(exIndex)}
-                        className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300"
+                        onClick={() => setShowExerciseDrawer(true)}
+                        className="text-slate-400 hover:text-[#ccff00] transition-colors flex items-center gap-1"
                       >
-                        <Plus className="w-3.5 h-3.5" /> Add Set
-                      </button>
-                      <button
-                        onClick={() => onStartRestTimer(ex.defaultRest || 60)}
-                        className="flex items-center gap-1 text-xs text-slate-400 hover:text-white"
-                      >
-                        <Timer className="w-3.5 h-3.5 text-emerald-400" /> Start Rest ({ex.defaultRest || 60}s)
+                        <span>All Exercises ({exercisesCount})</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
                 </div>
               );
-            })
+            })()
+          ) : (
+            /* LIST VIEW: ALL EXERCISES SCROLLABLE */
+            <div className="space-y-6 animate-fade-in">
+              <div className="p-5 rounded-2xl bg-[#0c0d11] border border-[#202433] shadow-xl flex items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00] animate-ping"></span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#ccff00]">Live Session</span>
+                  </div>
+                  <h2 className="text-2xl font-black uppercase text-white font-['Bebas_Neue',sans-serif]">{activeWorkout.name}</h2>
+                  <div className="text-xs text-slate-400 font-mono">
+                    {formatElapsed(elapsedSeconds)} • {activeWorkout.exercises.length} Exercises
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setActiveViewMode('focus')}
+                    className="px-3 py-1.5 rounded-xl bg-[#14161f] border border-[#202433] text-xs font-bold text-white hover:border-[#ccff00]"
+                  >
+                    Focus Mode
+                  </button>
+                  <button
+                    onClick={handleFinishWorkout}
+                    className="px-4 py-1.5 rounded-xl bg-[#ccff00] text-black font-black text-xs uppercase"
+                  >
+                    Finish
+                  </button>
+                </div>
+              </div>
+
+              {activeWorkout.exercises.map((ex, exIndex) => {
+                const exMeta = EXERCISE_LIBRARY.find(e => e.id === ex.exerciseId);
+                const thumbUrl = ex.imageUrl || exMeta?.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80';
+                return (
+                  <div key={ex.exerciseId || exIndex} className="rounded-2xl bg-[#0c0d11] border border-[#1f2330] overflow-hidden shadow-xl">
+                    <div className="p-3.5 bg-[#12141c] border-b border-[#1f2330] flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div 
+                          onClick={() => setSelectedTutorialExercise(exMeta || ex)}
+                          className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-900 border border-slate-700/80 shrink-0 cursor-pointer group"
+                        >
+                          <img src={thumbUrl} alt={ex.exerciseName} className="w-full h-full object-cover opacity-85" />
+                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                            <Play className="w-3.5 h-3.5 text-[#ccff00] fill-current" />
+                          </div>
+                        </div>
+                        <div>
+                          <h3 className="font-extrabold text-white text-sm">{ex.displayName || ex.exerciseName}</h3>
+                          <span className="text-[10px] text-slate-400 uppercase tracking-wider">{ex.categorySubtitle || ex.muscle}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            setFocusedExIdx(exIndex);
+                            setActiveViewMode('focus');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#181a24] text-[#ccff00] text-xs font-bold border border-[#232734]"
+                        >
+                          Focus
+                        </button>
+                        <button
+                          onClick={() => handleRemoveExercise(exIndex)}
+                          className="p-1.5 rounded-lg bg-[#181a24] text-slate-500 hover:text-rose-400"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-4 space-y-2">
+                      {ex.sets.map((set, setIdx) => (
+                        <div key={setIdx} className="grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-[#141620] border border-[#222533]">
+                          <div className="col-span-2 text-center font-mono font-bold text-slate-400 text-sm">
+                            {String(set.setNum || setIdx + 1).padStart(2, '0')}
+                          </div>
+                          <div className="col-span-4">
+                            <input
+                              type="number"
+                              step="0.5"
+                              value={set.weightKg}
+                              onChange={(e) => handleUpdateSet(exIndex, setIdx, 'weightKg', e.target.value)}
+                              placeholder="0"
+                              className="w-full text-center font-mono font-bold text-white text-sm py-1.5 rounded-lg bg-[#1a1e2b] border border-[#2a3042]"
+                            />
+                          </div>
+                          <div className="col-span-4">
+                            <input
+                              type="number"
+                              value={set.reps}
+                              onChange={(e) => handleUpdateSet(exIndex, setIdx, 'reps', e.target.value)}
+                              placeholder="0"
+                              className="w-full text-center font-mono font-bold text-white text-sm py-1.5 rounded-lg bg-[#1a1e2b] border border-[#2a3042]"
+                            />
+                          </div>
+                          <div className="col-span-2 flex items-center justify-center">
+                            <button
+                              onClick={() => handleToggleSetComplete(exIndex, setIdx)}
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                                set.completed ? 'bg-[#ccff00] text-black' : 'bg-[#1a1e2b] text-slate-500 border border-[#2a3042]'
+                              }`}
+                            >
+                              <Check className="w-4 h-4 stroke-[3]" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      <button
+                        onClick={() => handleAddSet(exIndex)}
+                        className="w-full py-2 rounded-xl bg-[#141620] hover:bg-[#1a1e2b] border border-[#222533] text-xs font-bold text-slate-300 mt-2"
+                      >
+                        + Add Set
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       )}
@@ -914,6 +1056,99 @@ export default function WorkoutTrackerView({
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Exercise Drawer Modal (Jump to any exercise in active routine) */}
+      {showExerciseDrawer && activeWorkout && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+          <div className="bg-[#0c0d11] border border-[#232734] w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-[#1f2330]">
+              <div>
+                <h3 className="text-base font-black uppercase text-white font-['Bebas_Neue',sans-serif] tracking-wider">
+                  {activeWorkout.name} Exercises ({activeWorkout.exercises.length})
+                </h3>
+                <p className="text-[11px] text-slate-400">Tap any exercise to jump directly into it</p>
+              </div>
+              <button 
+                onClick={() => setShowExerciseDrawer(false)}
+                className="p-1.5 rounded-full bg-[#181a24] text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto space-y-2 py-3 flex-1">
+              {activeWorkout.exercises.map((ex, exIdx) => {
+                const isCurrent = exIdx === focusedExIdx;
+                const completedSets = ex.sets.filter(s => s.completed).length;
+                const totalSets = ex.sets.length;
+                const isAllDone = totalSets > 0 && completedSets === totalSets;
+
+                return (
+                  <div
+                    key={ex.exerciseId || exIdx}
+                    onClick={() => {
+                      setFocusedExIdx(exIdx);
+                      setActiveViewMode('focus');
+                      setShowExerciseDrawer(false);
+                    }}
+                    className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                      isCurrent
+                        ? 'bg-[#151924] border-[#ccff00] text-white'
+                        : 'bg-[#10121a] border-[#1e222e] hover:border-slate-700 text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-xs font-bold text-slate-500">
+                        {String(exIdx + 1).padStart(2, '0')}
+                      </span>
+                      <div>
+                        <div className="font-bold text-sm text-white">
+                          {ex.displayName || ex.exerciseName}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {ex.categorySubtitle || ex.muscle} • {completedSets}/{totalSets} Sets
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {isAllDone ? (
+                        <CheckCircle2 className="w-4 h-4 text-[#ccff00]" />
+                      ) : isCurrent ? (
+                        <span className="px-2 py-0.5 rounded bg-[#ccff00]/15 text-[#ccff00] font-bold text-[10px]">
+                          ACTIVE
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-3 border-t border-[#1f2330] flex items-center gap-3">
+              <button
+                onClick={() => {
+                  setShowExerciseDrawer(false);
+                  setShowAddExerciseModal(true);
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-bold text-slate-200 hover:text-white flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#ccff00]" />
+                <span>Add Exercise</span>
+              </button>
+              <button
+                onClick={() => {
+                  setShowExerciseDrawer(false);
+                  handleFinishWorkout();
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-[#ccff00] text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
+              >
+                <span>Finish Workout</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -550,7 +550,9 @@ export const PRESET_ROUTINES = [
       { exerciseId: 'incline_db_press', targetSets: 3, targetReps: '8-10', defaultRest: 75 },
       { exerciseId: 'overhead_press', targetSets: 3, targetReps: '8-10', defaultRest: 75 },
       { exerciseId: 'lateral_raises', targetSets: 4, targetReps: '12-15', defaultRest: 60 },
-      { exerciseId: 'tricep_rope_pushdown', targetSets: 3, targetReps: '10-12', defaultRest: 60 }
+      { exerciseId: 'tricep_rope_pushdown', targetSets: 3, targetReps: '10-12', defaultRest: 60 },
+      { exerciseId: 'dips_chest', targetSets: 3, targetReps: '8-10', defaultRest: 75 },
+      { exerciseId: 'cable_crossover', targetSets: 3, targetReps: '12-15', defaultRest: 60 }
     ]
   },
   {

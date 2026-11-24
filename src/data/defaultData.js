@@ -4,19 +4,19 @@ export const DEFAULT_DATABASE = {
   userProfile: {
     name: 'Tarang',
     streak: 12,
-    currentWeightKg: 61.0,
+    currentWeightKg: 61.4,
     weightChangeKg: 1.2,
-    muscleMassKg: 54.5,
-    bodyFatPercent: 14.2,
+    muscleMassKg: 54.8,
+    bodyFatPercent: 14.1,
     bodyFatChangePercent: -0.8,
     targetWeightKg: 65.0,
     startingWeightKg: 59.8,
     heightCm: 175,
     unitSystem: 'metric',
-    dailyCalorieGoal: 2800,
-    dailyProteinGoal: 160,
-    dailyCarbsGoal: 320,
-    dailyFatGoal: 90,
+    dailyCalorieGoal: 2850,
+    dailyProteinGoal: 125,
+    dailyCarbsGoal: 380,
+    dailyFatGoal: 85,
     dailyWaterGoalMl: 3500
   },
   weeklySplit: [
@@ -39,10 +39,10 @@ export const DEFAULT_DATABASE = {
     date: new Date().toISOString().split('T')[0],
     waterGlasses: 8,
     meals: [
-      { id: 'm1', name: 'Scrambled Eggs (4 whole) with Sourdough', category: 'Breakfast', calories: 580, protein: 32, carbs: 46, fat: 28 },
-      { id: 'm2', name: 'Grilled Chicken (200g) with White Rice & Olive Oil', category: 'Lunch', calories: 780, protein: 58, carbs: 88, fat: 22 },
-      { id: 'm3', name: 'Whey Protein Shake (1 scoop) with Banana & Milk', category: 'Snacks', calories: 380, protein: 34, carbs: 42, fat: 6 },
-      { id: 'm4', name: 'Salmon Bowl with Roasted Sweet Potato', category: 'Dinner', calories: 570, protein: 44, carbs: 54, fat: 18 }
+      { id: 'm_b1', name: 'Breakfast', subtitle: 'Milk · Oats · Banana', category: 'Breakfast', calories: 620, protein: 28, carbs: 88, fat: 16, time: '7:45 AM', imageUrl: 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&auto=format&fit=crop&q=80' },
+      { id: 'm_l1', name: 'Lunch', subtitle: 'Roti · Dal · Paneer · Curd', category: 'Lunch', calories: 710, protein: 38, carbs: 92, fat: 22, time: '1:15 PM', imageUrl: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=600&auto=format&fit=crop&q=80' },
+      { id: 'm_s1', name: 'Snacks', subtitle: 'Greek Yogurt · Honey · Berries', category: 'Snacks', calories: 510, protein: 22, carbs: 64, fat: 18, time: '4:30 PM', imageUrl: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&auto=format&fit=crop&q=80' },
+      { id: 'm_d1', name: 'Dinner', subtitle: 'Grilled Chicken · Quinoa · Greens', category: 'Dinner', calories: 800, protein: 30, carbs: 98, fat: 22, time: '8:30 PM', imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80' }
     ]
   },
   nutritionLogs: [
