@@ -479,8 +479,8 @@ function parseSingleClause(clause) {
     }
   }
 
-  // 2. Look for numeric patterns: "200 g", "150g", "2.5", "1/2"
-  const numRegex = /^(\d+(?:\.\d+)?|\d+\/\d+)\b(?:\s*([a-zA-Z]+)\b)?/;
+  // 2. Look for numeric patterns: "200 g", "200g", "150g", "2.5", "1/2"
+  const numRegex = /^(\d+(?:\.\d+)?|\d+\/\d+)(?:\s*([a-zA-Z]+))?(?:\b|$)/;
   const numMatch = text.match(numRegex);
   if (numMatch) {
     if (quantity === null) {

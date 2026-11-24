@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { loadDatabase, saveDatabase, DEFAULT_DATABASE } from './database.js';
 import { parseFoodSentenceWithAI } from '../src/utils/nutritionAiEngine.js';
+import { EXERCISE_LIBRARY } from '../src/data/initialData.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -188,7 +189,12 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // 10. Reset to default
+    // 10. Exercises with Videos & Form Cues
+    if (pathname === '/api/exercises' && req.method === 'GET') {
+      return sendJSON(res, 200, EXERCISE_LIBRARY);
+    }
+
+    // 11. Reset to default
     if (pathname === '/api/reset' && req.method === 'POST') {
       db = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
       saveDatabase(db);

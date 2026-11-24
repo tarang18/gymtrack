@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Dumbbell, 
   Flame, 
@@ -14,18 +14,35 @@ import {
   Droplets,
   ArrowUpRight,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  Eye,
+  X,
+  Check,
+  Edit2
 } from 'lucide-react';
+import ExerciseTutorialModal from './ExerciseTutorialModal';
+import { EXERCISE_LIBRARY } from '../data/initialData';
 
 export default function GymTrackHome({
   userProfile,
   weeklySplit,
+  setWeeklySplit,
   nutritionToday,
   aiSuggestion,
   onStartWorkout,
   onNavigateTab,
   onOpenQuickAdd
 }) {
+  const [selectedTutorial, setSelectedTutorial] = useState(null);
+  const [showSplitEditor, setShowSplitEditor] = useState(false);
+  const [showRoutinePreview, setShowRoutinePreview] = useState(false);
+  const [tempSplit, setTempSplit] = useState(weeklySplit || []);
+
+  // Sync tempSplit when weeklySplit changes
+  React.useEffect(() => {
+    if (weeklySplit) setTempSplit(weeklySplit);
+  }, [weeklySplit]);
+
   // Current Nutrition totals
   const totalCals = nutritionToday?.meals?.reduce((s, m) => s + (m.calories || 0), 0) || 2310;
   const totalProtein = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.protein || 0), 0)) || 138;
@@ -104,13 +121,24 @@ export default function GymTrackHome({
             {todaySplit.muscleGroup || 'Chest · Shoulders · Triceps'}
           </p>
 
-          <button
-            onClick={onStartWorkout}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30 transition-all hover:scale-[1.02] active:scale-95"
-          >
-            <Play className="w-3.5 h-3.5 fill-white" />
-            <span>Start Workout</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={onStartWorkout}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30 transition-all hover:scale-[1.02] active:scale-95"
+            >
+              <Play className="w-3.5 h-3.5 fill-white" />
+              <span>Start Workout</span>
+            </button>
+
+            <button
+              onClick={() => setShowRoutinePreview(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs font-bold transition-all hover:scale-[1.02] active:scale-95"
+              title="Preview exercises, photos & video tutorials"
+            >
+              <Eye className="w-3.5 h-3.5 text-purple-400" />
+              <span>Exercises & Videos</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -341,10 +369,14 @@ export default function GymTrackHome({
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-extrabold text-white text-base">Weekly Split</h3>
           <button 
-            onClick={() => onNavigateTab('workouts')}
-            className="text-xs font-bold text-slate-400 hover:text-purple-400 transition-colors"
+            onClick={() => {
+              setTempSplit(weeklySplit || []);
+              setShowSplitEditor(true);
+            }}
+            className="text-xs font-bold text-slate-400 hover:text-purple-400 flex items-center gap-1 transition-colors"
           >
-            Edit
+            <Edit2 className="w-3 h-3" />
+            <span>Edit</span>
           </button>
         </div>
 
@@ -382,26 +414,307 @@ export default function GymTrackHome({
         </div>
 
         <div 
-          onClick={() => onNavigateTab('workouts')}
-          className="p-4 rounded-3xl bg-gradient-to-r from-purple-950/60 via-purple-900/30 to-slate-900 border border-purple-500/30 shadow-lg flex items-center justify-between gap-3 cursor-pointer hover:border-purple-400/50 transition-all active:scale-[0.99]"
+          onClick={() => {
+            const ex = EXERCISE_LIBRARY.find(e => e.id === 'incline_db_press') || EXERCISE_LIBRARY[1];
+            setSelectedTutorial(ex);
+          }}
+          className="p-4 rounded-3xl bg-gradient-to-r from-purple-950/60 via-purple-900/30 to-slate-900 border border-purple-500/30 shadow-lg flex items-center justify-between gap-3 cursor-pointer hover:border-purple-400/50 transition-all active:scale-[0.99] group"
         >
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0 mt-0.5">
+            <div className="w-9 h-9 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
               <Dumbbell className="w-4 h-4 -rotate-45" />
             </div>
             <div>
-              <h4 className="font-extrabold text-white text-sm">
-                {aiSuggestion?.title || 'Add Incline Dumbbell Press'}
-              </h4>
+              <div className="flex items-center gap-2">
+                <h4 className="font-extrabold text-white text-sm">
+                  {aiSuggestion?.title || 'Add Incline Dumbbell Press'}
+                </h4>
+                <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold">
+                  Tutorial
+                </span>
+              </div>
               <p className="text-xs text-slate-300 mt-0.5 leading-snug">
                 {aiSuggestion?.description || 'Based on your last 3 sessions, this can improve your upper chest activation by ~12%.'}
               </p>
             </div>
           </div>
 
-          <ChevronRight className="w-5 h-5 text-purple-400 shrink-0" />
+          <div className="flex items-center gap-1 text-xs font-bold text-purple-400 shrink-0">
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <ChevronRight className="w-4 h-4" />
+          </div>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* TODAY'S ROUTINE EXERCISES & VIDEO PREVIEW MODAL */}
+      {/* ========================================================================= */}
+      {showRoutinePreview && (
+        <div 
+          onClick={() => setShowRoutinePreview(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-[#0e111a] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+          >
+            {/* Modal Header */}
+            <div className="p-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase text-purple-400 tracking-wider">
+                  Workout Preview & Tutorials
+                </span>
+                <h3 className="text-lg font-black text-white italic">
+                  {todaySplit.focus} Day Routine
+                </h3>
+              </div>
+              <button 
+                onClick={() => setShowRoutinePreview(false)}
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Exercises List with Visual Thumbnails */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <p className="text-xs text-slate-400">
+                Tap on any exercise to watch the HD form demonstration video and biomechanical cues:
+              </p>
+
+              {(todaySplit.focus === 'Push' 
+                ? ['bench_press', 'incline_db_press', 'overhead_press', 'lateral_raises', 'tricep_rope_pushdown']
+                : todaySplit.focus === 'Pull'
+                ? ['deadlift', 'lat_pulldown', 'barbell_row', 'pullups', 'barbell_curl']
+                : todaySplit.focus === 'Legs'
+                ? ['barbell_squat', 'romanian_deadlift', 'leg_press', 'leg_extension', 'standing_calf_raise']
+                : ['bench_press', 'lat_pulldown', 'barbell_squat', 'overhead_press', 'hanging_leg_raise']
+              ).map((exId, idx) => {
+                const ex = EXERCISE_LIBRARY.find(e => e.id === exId) || { name: exId, muscle: 'Muscle' };
+                return (
+                  <div 
+                    key={exId}
+                    onClick={() => setSelectedTutorial(ex)}
+                    className="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-purple-500/40 flex items-center justify-between gap-3 cursor-pointer group transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-950 shrink-0">
+                        <img 
+                          src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
+                          alt={ex.name} 
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 opacity-80" 
+                        />
+                        <div className="absolute inset-0 bg-black/30 group-hover:bg-purple-900/40 flex items-center justify-center transition-colors">
+                          <Play className="w-4 h-4 text-white fill-white ml-0.5" />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-4 h-4 rounded-full bg-slate-800 text-[10px] font-mono font-bold text-slate-400 flex items-center justify-center">
+                            {idx + 1}
+                          </span>
+                          <h4 className="text-xs sm:text-sm font-extrabold text-white group-hover:text-purple-300 transition-colors">
+                            {ex.name}
+                          </h4>
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                          <span className="text-purple-400 font-semibold">{ex.muscle}</span>
+                          <span>•</span>
+                          <span>{ex.equipment}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 text-xs font-bold text-purple-400 shrink-0 px-2.5 py-1 rounded-xl bg-purple-500/10 border border-purple-500/20 group-hover:bg-purple-500/20">
+                      <Play className="w-3 h-3 fill-current" />
+                      <span className="hidden sm:inline">Watch</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between gap-3">
+              <button
+                onClick={() => setShowRoutinePreview(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => {
+                  setShowRoutinePreview(false);
+                  onStartWorkout();
+                }}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30"
+              >
+                <Play className="w-4 h-4 fill-white" /> Start Workout Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* WEEKLY SPLIT INTERACTIVE EDITOR MODAL */}
+      {/* ========================================================================= */}
+      {showSplitEditor && (
+        <div 
+          onClick={() => setShowSplitEditor(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-[#0e111a] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+          >
+            {/* Header */}
+            <div className="p-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase text-purple-400 tracking-wider">
+                  Schedule Configuration
+                </span>
+                <h3 className="text-lg font-black text-white italic">
+                  Customize Weekly Split
+                </h3>
+              </div>
+              <button 
+                onClick={() => setShowSplitEditor(false)}
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Split Day Rows */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <p className="text-xs text-slate-400 mb-2">
+                Configure your training split for each day of the week and select which day is active today:
+              </p>
+
+              {tempSplit.map((item, idx) => (
+                <div 
+                  key={item.day || idx}
+                  className={`p-3 rounded-2xl border transition-all ${
+                    item.isToday 
+                      ? 'bg-purple-950/40 border-purple-500/50' 
+                      : 'bg-slate-900 border-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-black text-white font-mono">
+                        {item.day}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = tempSplit.map((d, i) => ({
+                            ...d,
+                            isToday: i === idx
+                          }));
+                          setTempSplit(updated);
+                        }}
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full transition-colors ${
+                          item.isToday
+                            ? 'bg-purple-600 text-white'
+                            : 'bg-slate-800 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {item.isToday ? '● Today' : 'Set Today'}
+                      </button>
+                    </div>
+
+                    <select
+                      value={item.focus}
+                      onChange={(e) => {
+                        const newFocus = e.target.value;
+                        const defaultMuscles = {
+                          Push: 'Chest · Shoulders · Triceps',
+                          Pull: 'Back · Biceps · Rear Delts',
+                          Legs: 'Quads · Hamstrings · Calves',
+                          Rest: 'Active Recovery · Mobility',
+                          Upper: 'Upper Body Power',
+                          Lower: 'Lower Body Strength',
+                          Core: 'Abdominals · Core Stability',
+                          'Full Body': 'Total Body Compound Lifts'
+                        };
+                        const updated = tempSplit.map((d, i) => {
+                          if (i !== idx) return d;
+                          return {
+                            ...d,
+                            focus: newFocus,
+                            muscleGroup: defaultMuscles[newFocus] || d.muscleGroup
+                          };
+                        });
+                        setTempSplit(updated);
+                      }}
+                      className="px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white font-bold focus:border-purple-500 focus:outline-none"
+                    >
+                      {['Push', 'Pull', 'Legs', 'Rest', 'Upper', 'Lower', 'Core', 'Full Body'].map(f => (
+                        <option key={f} value={f}>{f}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={item.muscleGroup || ''}
+                    placeholder="Muscles focused (e.g. Chest · Delts)"
+                    onChange={(e) => {
+                      const updated = tempSplit.map((d, i) => {
+                        if (i !== idx) return d;
+                        return { ...d, muscleGroup: e.target.value };
+                      });
+                      setTempSplit(updated);
+                    }}
+                    className="w-full px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-200 focus:border-purple-500 focus:outline-none"
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Modal Actions */}
+            <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between gap-3">
+              <button
+                onClick={() => setShowSplitEditor(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={async () => {
+                  if (setWeeklySplit) setWeeklySplit(tempSplit);
+                  setShowSplitEditor(false);
+                  try {
+                    await fetch('/api/weekly-split', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ weeklySplit: tempSplit })
+                    });
+                  } catch (e) {
+                    console.log('Local save only:', e);
+                  }
+                }}
+                className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30"
+              >
+                <Check className="w-4 h-4" /> Save Split
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tutorial Video Modal */}
+      {selectedTutorial && (
+        <ExerciseTutorialModal
+          exercise={selectedTutorial}
+          onClose={() => setSelectedTutorial(null)}
+          onAddToWorkout={onStartWorkout}
+        />
+      )}
 
     </div>
   );

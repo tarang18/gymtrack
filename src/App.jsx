@@ -213,6 +213,7 @@ export default function App() {
           <GymTrackHome
             userProfile={userProfile}
             weeklySplit={weeklySplit}
+            setWeeklySplit={setWeeklySplit}
             nutritionToday={nutritionToday}
             aiSuggestion={aiSuggestion}
             onStartWorkout={handleStartPushWorkout}

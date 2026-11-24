@@ -2,10 +2,10 @@
   "userProfile": {
     "name": "Tarang",
     "streak": 12,
-    "currentWeightKg": 61,
+    "currentWeightKg": 61.2,
     "weightChangeKg": 1.2,
-    "muscleMassKg": 54.5,
-    "bodyFatPercent": 14.2,
+    "muscleMassKg": 54.7,
+    "bodyFatPercent": 14.1,
     "bodyFatChangePercent": -0.8,
     "targetWeightKg": 65,
     "startingWeightKg": 59.8,
@@ -77,7 +77,7 @@
   },
   "nutritionToday": {
     "date": "2026-11-24",
-    "waterGlasses": 8,
+    "waterGlasses": 9,
     "meals": [
       {
         "id": "m1",
@@ -114,6 +114,15 @@
         "protein": 44,
         "carbs": 54,
         "fat": 18
+      },
+      {
+        "id": "m_1795508770867_05q6",
+        "name": "Whey Isolate Shake",
+        "category": "Snacks",
+        "calories": 140,
+        "protein": 28,
+        "carbs": 2,
+        "fat": 1
       }
     ]
   },
@@ -149,6 +158,14 @@
       "muscleMassKg": 54.5,
       "bodyFatPercent": 14.2,
       "notes": "Up 1.2kg lean muscle mass!"
+    },
+    {
+      "id": "w_1795508780236",
+      "date": "2026-11-25",
+      "weightKg": 61.2,
+      "muscleMassKg": 54.7,
+      "bodyFatPercent": 14.1,
+      "notes": "Morning check-in"
     }
   ],
   "workoutLogs": [

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
+import ExerciseTutorialModal from './ExerciseTutorialModal';
 
 export default function WorkoutTrackerView({
   activeWorkout,
@@ -38,6 +39,7 @@ export default function WorkoutTrackerView({
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
   const [newPRNotification, setNewPRNotification] = useState(null);
+  const [selectedTutorialExercise, setSelectedTutorialExercise] = useState(null);
 
   // Switch to active tab automatically if workout begins
   useEffect(() => {
@@ -426,30 +428,61 @@ export default function WorkoutTrackerView({
           ) : (
             activeWorkout.exercises.map((ex, exIndex) => {
               const pr = personalRecords[ex.exerciseId];
+              const exMeta = EXERCISE_LIBRARY.find(e => e.id === ex.exerciseId);
+              const thumbUrl = exMeta?.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80';
               return (
                 <div key={ex.exerciseId} className="rounded-2xl bg-slate-900/90 border border-slate-800 overflow-hidden shadow-xl">
-                  {/* Exercise Header */}
-                  <div className="p-4 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-white text-base">{ex.exerciseName}</h3>
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-400 uppercase">
-                          {ex.muscle}
-                        </span>
+                  {/* Exercise Header with Visual Thumbnail & Video Access */}
+                  <div className="p-3.5 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div 
+                        onClick={() => setSelectedTutorialExercise(exMeta || ex)}
+                        className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-900 border border-slate-700/80 shrink-0 cursor-pointer group"
+                        title="Click to watch tutorial video"
+                      >
+                        <img 
+                          src={thumbUrl} 
+                          alt={ex.exerciseName} 
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 opacity-85" 
+                        />
+                        <div className="absolute inset-0 bg-black/30 group-hover:bg-purple-900/40 flex items-center justify-center transition-colors">
+                          <Play className="w-3.5 h-3.5 text-white fill-white ml-0.5 drop-shadow" />
+                        </div>
                       </div>
-                      {pr && (
-                        <p className="text-xs text-amber-400 mt-0.5 flex items-center gap-1 font-mono">
-                          <Trophy className="w-3 h-3" /> Current PR: {isMetric ? pr.weightKg : kgToLbs(pr.weightKg)} {unitLabel} × {pr.reps} reps
-                        </p>
-                      )}
+
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-extrabold text-white text-sm sm:text-base">{ex.exerciseName}</h3>
+                          <span className="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/20 text-[10px] font-bold text-purple-300 uppercase">
+                            {ex.muscle}
+                          </span>
+                        </div>
+                        {pr && (
+                          <p className="text-xs text-amber-400 mt-0.5 flex items-center gap-1 font-mono font-medium">
+                            <Trophy className="w-3 h-3" /> PR: {isMetric ? pr.weightKg : kgToLbs(pr.weightKg)} {unitLabel} × {pr.reps} reps
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <button
-                      onClick={() => handleRemoveExercise(exIndex)}
-                      className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
-                      title="Remove exercise"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => setSelectedTutorialExercise(exMeta || ex)}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/40 text-xs font-bold transition-all shadow-sm active:scale-95"
+                        title="Watch Form & Video Tutorial"
+                      >
+                        <Play className="w-3 h-3 fill-current text-purple-400" />
+                        <span className="hidden sm:inline">Form & Video</span>
+                        <span className="sm:hidden">Video</span>
+                      </button>
+                      <button
+                        onClick={() => handleRemoveExercise(exIndex)}
+                        className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition-colors"
+                        title="Remove exercise"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Sets Table */}
@@ -603,9 +636,19 @@ export default function WorkoutTrackerView({
                     {routine.exercises.map(item => {
                       const exMeta = EXERCISE_LIBRARY.find(e => e.id === item.exerciseId);
                       return (
-                        <div key={item.exerciseId} className="flex items-center justify-between text-xs text-slate-300">
-                          <span className="font-medium text-slate-200">{exMeta?.name || item.exerciseId}</span>
-                          <span className="text-slate-500 font-mono">{item.targetSets} sets × {item.targetReps}</span>
+                        <div 
+                          key={item.exerciseId} 
+                          onClick={() => exMeta && setSelectedTutorialExercise(exMeta)}
+                          className="flex items-center justify-between text-xs text-slate-300 hover:text-white p-1 rounded-lg hover:bg-slate-800/60 transition-colors cursor-pointer group"
+                          title="Click to view photo & video tutorial"
+                        >
+                          <span className="font-medium text-slate-200 flex items-center gap-1.5">
+                            <Play className="w-3 h-3 text-purple-400 group-hover:scale-110 transition-transform" />
+                            {exMeta?.name || item.exerciseId}
+                          </span>
+                          <span className="text-slate-500 font-mono text-[11px] group-hover:text-purple-300">
+                            {item.targetSets} sets × {item.targetReps}
+                          </span>
                         </div>
                       );
                     })}
@@ -661,41 +704,71 @@ export default function WorkoutTrackerView({
           </div>
 
           {/* Exercise Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredExercises.map(ex => {
               const pr = personalRecords[ex.id];
               return (
                 <div 
                   key={ex.id}
-                  className="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between"
+                  className="rounded-2xl bg-slate-900 border border-slate-800 hover:border-purple-500/50 transition-all flex flex-col justify-between overflow-hidden shadow-lg group"
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase">
-                        {ex.muscle}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-semibold">{ex.equipment}</span>
-                    </div>
-                    <h3 className="font-extrabold text-white text-sm">{ex.name}</h3>
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Secondary: {ex.secondary?.join(', ') || 'None'}
-                    </p>
-
-                    {pr && (
-                      <div className="mt-2 text-xs font-mono font-bold text-amber-400 flex items-center gap-1">
-                        <Trophy className="w-3.5 h-3.5" /> Best: {isMetric ? pr.weightKg : kgToLbs(pr.weightKg)} {unitLabel} × {pr.reps}
+                  {/* Thumbnail with Play Overlay */}
+                  <div 
+                    onClick={() => setSelectedTutorialExercise(ex)}
+                    className="relative aspect-video w-full bg-slate-950 overflow-hidden cursor-pointer"
+                  >
+                    <img 
+                      src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
+                      alt={ex.name} 
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-80"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-black/30"></div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-purple-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                        <Play className="w-4 h-4 fill-white ml-0.5" />
                       </div>
-                    )}
+                    </div>
+                    <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur-md text-[10px] font-bold text-white">
+                      {ex.equipment}
+                    </span>
                   </div>
 
-                  {activeWorkout && (
-                    <button
-                      onClick={() => handleAddExerciseToActive(ex)}
-                      className="mt-3 w-full py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-500 hover:text-black text-xs font-bold text-slate-300 transition-all flex items-center justify-center gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add to Workout
-                    </button>
-                  )}
+                  <div className="p-3.5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-400 text-[10px] font-bold uppercase">
+                          {ex.muscle}
+                        </span>
+                        {pr && (
+                          <span className="text-[10px] font-mono font-bold text-amber-400 flex items-center gap-1">
+                            <Trophy className="w-3 h-3" /> PR {isMetric ? pr.weightKg : kgToLbs(pr.weightKg)}{unitLabel}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-extrabold text-white text-sm mt-1">{ex.name}</h3>
+                      <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
+                        Secondary: {ex.secondary?.join(', ') || 'None'}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-2 pt-2 border-t border-slate-800/80">
+                      <button
+                        onClick={() => setSelectedTutorialExercise(ex)}
+                        className="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors flex items-center justify-center gap-1"
+                      >
+                        <Play className="w-3 h-3 fill-current text-purple-400" /> Watch Video
+                      </button>
+                      {activeWorkout && (
+                        <button
+                          onClick={() => handleAddExerciseToActive(ex)}
+                          className="p-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition-colors"
+                          title="Add to Workout"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -837,6 +910,15 @@ export default function WorkoutTrackerView({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Exercise Video Tutorial & Biomechanics Form Modal */}
+      {selectedTutorialExercise && (
+        <ExerciseTutorialModal
+          exercise={selectedTutorialExercise}
+          onClose={() => setSelectedTutorialExercise(null)}
+          onAddToWorkout={activeWorkout ? handleAddExerciseToActive : null}
+        />
       )}
 
     </div>

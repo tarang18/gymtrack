@@ -76,5 +76,22 @@ export const DEFAULT_DATABASE = {
     deadlift: { exerciseName: 'Conventional Deadlift', weightKg: 140, reps: 5, estimated1RM: 158, date: '2026-11-20' },
     barbell_squat: { exerciseName: 'Barbell Squat', weightKg: 110, reps: 6, estimated1RM: 128, date: '2026-11-18' }
   },
-  photos: []
+  photos: [
+    {
+      id: 'photo_demo_1',
+      date: '2026-11-03',
+      weightKg: 59.8,
+      pose: 'Front Relaxed',
+      notes: 'Week 1 baseline photo. 59.8kg, 15.0% BF.',
+      imageUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=800&auto=format&fit=crop&q=80'
+    },
+    {
+      id: 'photo_demo_2',
+      date: '2026-11-24',
+      weightKg: 61.0,
+      pose: 'Front Relaxed',
+      notes: 'Week 4 current check-in. Up +1.2kg lean muscle mass, vascularity improving!',
+      imageUrl: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=800&auto=format&fit=crop&q=80'
+    }
+  ]
 };
