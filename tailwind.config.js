@@ -7,6 +7,12 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        condensed: ['"Barlow Condensed"', 'sans-serif'],
+        bebas: ['"Bebas Neue"', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace']
+      },
       colors: {
         gym: {
           bg: '#0a0c14',

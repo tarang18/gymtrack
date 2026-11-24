@@ -135,19 +135,18 @@ export default function GymTrackHome({
       {/* DATE & ATHLETE WEIGHT SUBHEADING */}
       {/* ========================================================================= */}
       <div className="pt-1">
-        <div className="text-[11px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 font-mono">
+        <div className="text-[11px] font-bold text-[#8e95a5] uppercase tracking-widest flex items-center gap-2 font-mono">
           <span>{clock.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase()} · {clock.getDate()} {clock.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}</span>
         </div>
-        <div className="text-3xl sm:text-4xl font-black text-white tracking-tight mt-0.5 flex items-baseline gap-2">
+        <div className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-tight mt-0.5 flex items-baseline gap-2">
           <span>{currentWeight.toFixed(1)} KG</span>
         </div>
-        <div className="w-12 h-0.5 bg-[#ccff00] mt-1.5 rounded-full" />
       </div>
 
       {/* ========================================================================= */}
       {/* HERO SECTION: TODAY'S SESSION (ATHLETE + NEON LIME ACCENT) */}
       {/* ========================================================================= */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#0f1117] border border-[#232733] min-h-[350px] flex flex-col justify-between p-6 shadow-2xl">
+      <div className="relative overflow-hidden rounded-3xl bg-[#0c0d12] border border-[#1a1d26] min-h-[350px] flex flex-col justify-between p-6 shadow-2xl">
         {/* Cinematic dark gym athlete background */}
         <div 
           className="absolute inset-0 bg-cover bg-right sm:bg-center opacity-45 pointer-events-none mix-blend-luminosity transition-all duration-700"
@@ -161,75 +160,57 @@ export default function GymTrackHome({
 
         {/* Big Bold Headline */}
         <div className="relative z-10 pt-1">
-          <div className="text-4xl sm:text-5xl font-black text-white tracking-tighter uppercase leading-[0.92]">
+          <div className="font-condensed text-5xl sm:text-6xl font-black text-white tracking-tight uppercase leading-[0.88]">
             TODAY'S<br />
             SESSION<br />
-            <span className="text-[#ccff00] italic font-black drop-shadow-[0_0_25px_rgba(204,255,0,0.45)]">
+            <span className="text-[#ccff00] italic font-black text-6xl sm:text-7xl drop-shadow-[0_0_35px_rgba(204,255,0,0.45)]">
               {displayFocus.toUpperCase()}
             </span>
           </div>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest pt-2">
+          <p className="font-condensed text-xs font-bold text-[#8e95a5] uppercase tracking-widest pt-2.5">
             {displayMuscle.toUpperCase()}
           </p>
         </div>
 
         {/* Big Neon Lime Start Workout Button */}
-        <div className="relative z-10 pt-6 space-y-2">
+        <div className="relative z-10 pt-6">
           <button
             onClick={() => onStartWorkout(activeDaySplit)}
-            className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-black text-sm tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
+            className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-condensed font-black text-base tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
           >
             <span>{activeWorkout ? 'RESUME WORKOUT' : 'START WORKOUT'}</span>
-            <ArrowRight className="w-4 h-4 stroke-[3] group-hover:translate-x-1 transition-transform" />
+            <ArrowRight className="w-5 h-5 stroke-[3] group-hover:translate-x-1 transition-transform" />
           </button>
-
-          <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 px-1 pt-1">
-            <button
-              onClick={() => setShowRoutinePreview(true)}
-              className="hover:text-[#ccff00] transition-colors flex items-center gap-1"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Preview 7 Exercises & Videos</span>
-            </button>
-            <span className="text-slate-600">•</span>
-            <button
-              onClick={() => {
-                setTempSplit(weeklySplit || []);
-                setShowSplitEditor(true);
-              }}
-              className="hover:text-[#ccff00] transition-colors flex items-center gap-1"
-            >
-              <Edit2 className="w-3 h-3" />
-              <span>Edit Split</span>
-            </button>
-          </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* WEEKLY SPLIT TAB STRIP */}
+      {/* WEEKLY SPLIT TAB STRIP (5 SEGMENTS AS IN MOCKUP) */}
       {/* ========================================================================= */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-        {effectiveSplit?.map((item, idx) => {
+      <div className="grid grid-cols-5 bg-[#0c0d12] border border-[#1a1d26] rounded-2xl overflow-hidden divide-x divide-[#1a1d26] shadow-lg">
+        {effectiveSplit?.slice(0, 5).map((item, idx) => {
           const isSelected = item.day === selectedDay;
           const isCompleted = item.status === 'completed' || item.day === 'Mon' || (item.day === 'Tue' && isViewingToday);
           return (
             <button
               key={idx}
               onClick={() => setSelectedDay(item.day)}
-              className={`flex-1 min-w-[62px] py-2.5 px-1 rounded-xl flex flex-col items-center justify-center text-center transition-all relative ${
+              className={`py-3 px-1 flex flex-col items-center justify-center text-center transition-all relative ${
                 isSelected
-                  ? 'bg-[#181b24] border-t-2 border-[#ccff00] text-white shadow-lg'
-                  : 'bg-[#101217] border border-[#1e222d] text-slate-400 hover:text-white'
+                  ? 'bg-[#151722] text-white'
+                  : 'bg-transparent text-slate-400 hover:text-white'
               }`}
             >
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              {isSelected && (
+                <span className="absolute top-0 left-0 right-0 h-0.5 bg-[#ccff00]" />
+              )}
+              <span className="text-[10px] font-condensed font-black uppercase tracking-wider text-slate-400">
                 {item.day}
               </span>
-              <span className="text-[11px] font-black uppercase mt-0.5 flex items-center gap-1 text-white">
+              <span className="text-[11px] font-condensed font-black uppercase mt-0.5 flex items-center gap-1 text-white">
                 {item.focus}
                 {isCompleted && (
-                  <Check className="w-3 h-3 text-[#ccff00] stroke-[3]" />
+                  <Check className="w-3 h-3 text-[#ccff00] stroke-[3.5]" />
                 )}
               </span>
             </button>
@@ -240,21 +221,21 @@ export default function GymTrackHome({
       {/* ========================================================================= */}
       {/* NUTRITION & MACROS CARD */}
       {/* ========================================================================= */}
-      <div className="p-5 rounded-3xl bg-[#12141a] border border-[#232733] shadow-xl">
+      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
         <div className="grid grid-cols-12 gap-4 items-center">
           
           {/* Left: KCAL Summary */}
-          <div className="col-span-5 border-r border-[#232733] pr-3">
-            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+          <div className="col-span-5 border-r border-[#1a1d26] pr-3">
+            <div className="text-[10px] font-mono font-bold text-[#8e95a5] uppercase tracking-widest">
               TODAY
             </div>
-            <div className="text-3xl font-black text-white tracking-tight font-sans mt-0.5">
+            <div className="text-4xl font-condensed font-black text-white tracking-tight mt-0.5 leading-none">
               {totalCals.toLocaleString()}
             </div>
-            <div className="text-[11px] font-black text-white uppercase tracking-wider">
+            <div className="text-xs font-condensed font-black text-white uppercase tracking-wider mt-0.5">
               KCAL
             </div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">
+            <div className="text-[10px] font-mono font-bold text-slate-500 uppercase mt-1.5">
               TARGET {calGoal.toLocaleString()}
             </div>
           </div>
@@ -263,11 +244,11 @@ export default function GymTrackHome({
           <div className="col-span-7 space-y-2.5 pl-1">
             {/* Protein */}
             <div>
-              <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase mb-1">
-                <span className="text-white font-mono">{totalProtein} / {proteinGoal} G</span>
-                <span className="text-slate-400">PROTEIN</span>
+              <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase mb-1">
+                <span className="text-white font-mono font-bold">{totalProtein} / {proteinGoal} G</span>
+                <span className="text-slate-400 font-condensed font-bold">PROTEIN</span>
               </div>
-              <div className="w-full h-1.5 rounded-full bg-[#1e2330] overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
                 <div 
                   className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.round((totalProtein / proteinGoal) * 100))}%` }}
@@ -277,11 +258,11 @@ export default function GymTrackHome({
 
             {/* Carbs */}
             <div>
-              <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase mb-1">
-                <span className="text-white font-mono">{totalCarbs} / {carbsGoal} G</span>
-                <span className="text-slate-400">CARBS</span>
+              <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase mb-1">
+                <span className="text-white font-mono font-bold">{totalCarbs} / {carbsGoal} G</span>
+                <span className="text-slate-400 font-condensed font-bold">CARBS</span>
               </div>
-              <div className="w-full h-1.5 rounded-full bg-[#1e2330] overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
                 <div 
                   className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.round((totalCarbs / carbsGoal) * 100))}%` }}
@@ -291,11 +272,11 @@ export default function GymTrackHome({
 
             {/* Fats */}
             <div>
-              <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase mb-1">
-                <span className="text-white font-mono">{totalFat} / {fatGoal} G</span>
-                <span className="text-slate-400">FATS</span>
+              <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase mb-1">
+                <span className="text-white font-mono font-bold">{totalFat} / {fatGoal} G</span>
+                <span className="text-slate-400 font-condensed font-bold">FATS</span>
               </div>
-              <div className="w-full h-1.5 rounded-full bg-[#1e2330] overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
                 <div 
                   className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.round((totalFat / fatGoal) * 100))}%` }}
@@ -312,12 +293,12 @@ export default function GymTrackHome({
       {/* ========================================================================= */}
       <div className="space-y-3 pt-1">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-black uppercase tracking-widest text-white">
+          <h3 className="text-xs font-condensed font-black uppercase tracking-widest text-white">
             FOOD LOG
           </h3>
           <button
             onClick={() => onNavigateTab('nutrition')}
-            className="text-[11px] font-black uppercase tracking-wider text-slate-400 hover:text-[#ccff00] flex items-center gap-1 transition-colors"
+            className="text-[11px] font-condensed font-bold uppercase tracking-wider text-slate-400 hover:text-[#ccff00] flex items-center gap-1 transition-colors"
           >
             <span>VIEW ALL</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -336,7 +317,7 @@ export default function GymTrackHome({
               <div 
                 key={meal.id}
                 onClick={() => onNavigateTab('nutrition')}
-                className="p-3.5 rounded-2xl bg-[#12141a] border border-[#232733] hover:border-[#ccff00]/40 flex items-center justify-between gap-3 cursor-pointer transition-all group"
+                className="p-3.5 rounded-2xl bg-[#0c0d12] border border-[#1a1d26] hover:border-[#ccff00]/40 flex items-center justify-between gap-3 cursor-pointer transition-all group"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1c202a] shrink-0 border border-[#232733]">

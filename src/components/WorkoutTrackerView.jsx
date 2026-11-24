@@ -416,92 +416,73 @@ export default function WorkoutTrackerView({
                 <div className="space-y-4 animate-fade-in">
                   {/* TOP HEADER: PUSH (left) & 01 / 07 (right) */}
                   <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => onNavigateTab ? onNavigateTab('home') : handleCancelWorkout()}
-                        className="p-1 -ml-1 text-slate-400 hover:text-white transition-colors"
-                        title="Back to Home"
-                      >
-                        <ChevronLeft className="w-6 h-6" />
-                      </button>
-                      <h1 className="text-3xl font-black text-white uppercase tracking-wider font-['Bebas_Neue',sans-serif]">
+                    <button
+                      onClick={() => onNavigateTab ? onNavigateTab('home') : handleCancelWorkout()}
+                      className="flex items-center gap-2 group text-left"
+                      title="Back to Home"
+                    >
+                      <h1 className="font-condensed text-3xl sm:text-4xl font-black text-white uppercase tracking-wider group-hover:text-[#ccff00] transition-colors">
                         {routineDisplay}
                       </h1>
-                    </div>
+                    </button>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setShowExerciseDrawer(true)}
-                        className="text-xs font-mono font-bold text-slate-300 tracking-wider bg-[#14161f] px-3 py-1 rounded-lg border border-[#222634] hover:border-[#ccff00] hover:text-[#ccff00] transition-all flex items-center gap-1.5"
-                        title="Click to jump to any exercise"
-                      >
-                        <span>{counterDisplay}</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => setShowExerciseDrawer(true)}
+                      className="text-xs font-mono font-bold text-slate-400 tracking-wider hover:text-white transition-colors"
+                      title="Click to switch exercise"
+                    >
+                      <span>{counterDisplay}</span>
+                    </button>
                   </div>
 
-                  {/* HERO EXERCISE CARD: Photo Backdrop + Big Bold Title */}
-                  <div className="relative overflow-hidden rounded-3xl bg-[#0c0d11] border border-[#1f2330] min-h-[230px] flex flex-col justify-end p-5 shadow-2xl">
+                  {/* HERO EXERCISE CARD: Photo Backdrop + Big Bold Condensed Title */}
+                  <div className="relative overflow-hidden rounded-3xl bg-[#0c0d12] border border-[#1a1d26] min-h-[220px] flex flex-col justify-end p-5 shadow-2xl">
                     {/* Cinematic dark gym photo backdrop */}
                     <div 
-                      className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-luminosity pointer-events-none transition-all duration-500"
+                      className="absolute inset-0 bg-cover bg-center opacity-45 mix-blend-luminosity pointer-events-none transition-all duration-500"
                       style={{ backgroundImage: `url('${bgImage}')` }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d11] via-[#0c0d11]/70 to-transparent pointer-events-none" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#0c0d11] via-transparent to-transparent pointer-events-none" />
-
-                    {/* Video Tutorial Pill Button in top right */}
-                    <button
-                      onClick={() => setSelectedTutorialExercise(curExMeta || curEx)}
-                      className="absolute top-4 right-4 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-[#ccff00]/20 hover:text-[#ccff00] border border-white/10 hover:border-[#ccff00]/40 text-xs font-bold text-slate-200 transition-all backdrop-blur-md"
-                    >
-                      <Play className="w-3 h-3 fill-current text-[#ccff00]" />
-                      <span>Video Tutorial</span>
-                    </button>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d12] via-[#0c0d12]/75 to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#0c0d12]/80 via-transparent to-transparent pointer-events-none" />
 
                     {/* Title & Subtitle */}
                     <div className="relative z-10 pt-8">
-                      <h2 className="text-5xl sm:text-6xl font-black text-white uppercase tracking-tight leading-[0.88] font-['Bebas_Neue',sans-serif] drop-shadow-lg">
+                      <h2 className="font-condensed text-5xl sm:text-6xl font-black text-white uppercase tracking-tight leading-[0.88] drop-shadow-xl">
                         {curEx.displayName === 'BENCH PRESS' ? (
                           <>
                             BENCH<br />PRESS
                           </>
                         ) : (
-                          curEx.displayName || curEx.exerciseName
+                          (curEx.displayName || curEx.exerciseName).split(' ').slice(0, 2).join('\n')
                         )}
                       </h2>
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-2 font-sans">
+                      <p className="font-condensed text-xs font-bold text-[#8e95a5] uppercase tracking-widest mt-2">
                         {curEx.categorySubtitle || curEx.muscle || 'CHEST · COMPOUND'}
                       </p>
                     </div>
                   </div>
 
                   {/* SETS TABLE */}
-                  <div className="bg-[#0c0d11] border border-[#1f2330] rounded-2xl p-4 shadow-xl space-y-3">
+                  <div className="bg-[#0c0d12] border border-[#1a1d26] rounded-2xl p-4 shadow-xl space-y-3">
                     {/* Header */}
-                    <div className="grid grid-cols-12 gap-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider px-2">
-                      <div className="col-span-2 text-center">SET</div>
-                      <div className="col-span-4 text-center">KG</div>
-                      <div className="col-span-4 text-center">REPS</div>
-                      <div className="col-span-2 text-center">✓</div>
+                    <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-[#6c7280] uppercase tracking-widest px-2 pb-1 border-b border-[#1a1d26]/60">
+                      <div className="col-span-2 text-center font-condensed">SET</div>
+                      <div className="col-span-4 text-center font-condensed">KG</div>
+                      <div className="col-span-4 text-center font-condensed">REPS</div>
+                      <div className="col-span-2 text-center"></div>
                     </div>
 
                     {/* Set Rows */}
-                    <div className="space-y-2">
+                    <div className="space-y-1">
                       {curEx.sets.map((set, setIdx) => {
                         const isCompleted = set.completed;
                         return (
                           <div 
                             key={setIdx}
-                            className={`grid grid-cols-12 gap-2 items-center p-2 rounded-xl border transition-all ${
-                              isCompleted 
-                                ? 'bg-[#12161f]/80 border-[#ccff00]/40' 
-                                : 'bg-[#12141c] border-[#1f2330]'
-                            }`}
+                            className="grid grid-cols-12 gap-2 items-center py-2 px-2 border-b border-[#1a1d26]/40 last:border-b-0 transition-colors"
                           >
                             {/* Set Number */}
-                            <div className="col-span-2 text-center font-mono font-bold text-slate-400 text-sm">
+                            <div className="col-span-2 text-center font-mono font-bold text-slate-500 text-sm">
                               {String(set.setNum || setIdx + 1).padStart(2, '0')}
                             </div>
 
@@ -513,7 +494,7 @@ export default function WorkoutTrackerView({
                                 value={set.weightKg}
                                 onChange={(e) => handleUpdateSet(safeIdx, setIdx, 'weightKg', e.target.value)}
                                 placeholder="0"
-                                className="w-full text-center font-mono font-bold text-white text-base py-2 rounded-xl bg-[#171a24] border border-[#252a3a] focus:border-[#ccff00] focus:outline-none transition-colors"
+                                className="w-full text-center font-mono font-bold text-white text-base py-1.5 rounded-lg bg-transparent hover:bg-[#14161f] focus:bg-[#14161f] border border-transparent focus:border-[#ccff00]/50 focus:outline-none transition-colors"
                               />
                             </div>
 
@@ -524,7 +505,7 @@ export default function WorkoutTrackerView({
                                 value={set.reps}
                                 onChange={(e) => handleUpdateSet(safeIdx, setIdx, 'reps', e.target.value)}
                                 placeholder="0"
-                                className="w-full text-center font-mono font-bold text-white text-base py-2 rounded-xl bg-[#171a24] border border-[#252a3a] focus:border-[#ccff00] focus:outline-none transition-colors"
+                                className="w-full text-center font-mono font-bold text-white text-base py-1.5 rounded-lg bg-transparent hover:bg-[#14161f] focus:bg-[#14161f] border border-transparent focus:border-[#ccff00]/50 focus:outline-none transition-colors"
                               />
                             </div>
 
@@ -532,14 +513,14 @@ export default function WorkoutTrackerView({
                             <div className="col-span-2 flex items-center justify-center">
                               <button
                                 onClick={() => handleToggleSetComplete(safeIdx, setIdx)}
-                                className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
-                                  isCompleted
-                                    ? 'bg-[#ccff00] text-black shadow-lg shadow-[#ccff00]/30'
-                                    : 'bg-[#171a24] text-slate-600 hover:text-slate-400 border border-[#262b3b]'
-                                }`}
+                                className="p-1 rounded-lg transition-transform active:scale-90"
                                 title={isCompleted ? "Mark incomplete" : "Complete set"}
                               >
-                                <Check className={`w-5 h-5 ${isCompleted ? 'stroke-[3.5] text-black' : 'stroke-[2]'}`} />
+                                <Check className={`w-5 h-5 transition-colors ${
+                                  isCompleted
+                                    ? 'text-[#ccff00] stroke-[3.5]'
+                                    : 'text-slate-600 stroke-[2] hover:text-slate-400'
+                                }`} />
                               </button>
                             </div>
                           </div>
@@ -550,7 +531,7 @@ export default function WorkoutTrackerView({
                     {/* + ADD SET button */}
                     <button
                       onClick={() => handleAddSet(safeIdx)}
-                      className="w-full py-3 rounded-xl bg-[#12141c] hover:bg-[#181b24] active:scale-[0.99] border border-[#232734] text-slate-300 hover:text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-3 rounded-xl bg-[#12141a] hover:bg-[#181b24] active:scale-[0.99] border border-[#1e222d] text-slate-300 hover:text-white font-condensed font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-4 h-4 text-[#ccff00]" />
                       <span>ADD SET</span>
@@ -559,14 +540,14 @@ export default function WorkoutTrackerView({
 
                   {/* PREVIOUS PERFORMANCE CHIPS */}
                   <div className="space-y-2">
-                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <div className="text-[10px] font-mono font-bold text-[#6c7280] uppercase tracking-widest">
                       PREVIOUS
                     </div>
                     <div className="flex items-center gap-2 overflow-x-auto pb-1">
                       {(curEx.previousSets || ['50 × 8', '50 × 8', '45 × 10']).map((chip, idx) => (
                         <div 
                           key={idx}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#12141c] border border-[#222533] text-slate-300 font-mono text-xs font-bold shrink-0"
+                          className="px-3.5 py-1.5 rounded-lg bg-[#12141a] border border-[#1e222d] text-slate-300 font-mono text-xs font-bold shrink-0"
                         >
                           {chip}
                         </div>
@@ -575,7 +556,7 @@ export default function WorkoutTrackerView({
                   </div>
 
                   {/* BOTTOM ACTION BUTTON: NEXT -> */}
-                  <div className="pt-2 space-y-3 pb-8">
+                  <div className="pt-2 pb-6">
                     <button
                       onClick={() => {
                         if (safeIdx < exercisesCount - 1) {
@@ -584,41 +565,17 @@ export default function WorkoutTrackerView({
                           handleFinishWorkout();
                         }
                       }}
-                      className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bbf000] active:scale-[0.98] text-black font-black text-sm tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
+                      className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-condensed font-black text-base tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
                     >
                       <span>
                         {safeIdx < exercisesCount - 1 ? 'NEXT' : 'FINISH WORKOUT'}
                       </span>
                       {safeIdx < exercisesCount - 1 ? (
-                        <ArrowRight className="w-4 h-4 stroke-[3] group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="w-5 h-5 stroke-[3] group-hover:translate-x-1 transition-transform" />
                       ) : (
                         <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
                       )}
                     </button>
-
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-1 pt-1">
-                      {safeIdx > 0 ? (
-                        <button
-                          onClick={() => setFocusedExIdx(safeIdx - 1)}
-                          className="hover:text-[#ccff00] transition-colors flex items-center gap-1"
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                          <span>Previous Exercise</span>
-                        </button>
-                      ) : (
-                        <span className="text-slate-600 font-mono text-[11px]">
-                          Time: {formatElapsed(elapsedSeconds)}
-                        </span>
-                      )}
-
-                      <button
-                        onClick={() => setShowExerciseDrawer(true)}
-                        className="text-slate-400 hover:text-[#ccff00] transition-colors flex items-center gap-1"
-                      >
-                        <span>All Exercises ({exercisesCount})</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
                   </div>
                 </div>
               );
