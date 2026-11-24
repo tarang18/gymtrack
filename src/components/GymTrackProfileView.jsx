@@ -81,10 +81,10 @@ export default function GymTrackProfileView({
       
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2 uppercase font-['Bebas_Neue',sans-serif]">
-          <User className="w-6 h-6 text-[#ccff00]" /> Athlete Profile & Settings
+        <h1 className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-wider uppercase flex items-center gap-2.5">
+          <User className="w-8 h-8 text-[#ccff00]" /> Athlete Profile & Settings
         </h1>
-        <p className="text-xs text-slate-400 mt-0.5">
+        <p className="text-xs text-[#8e95a5] mt-0.5 font-sans">
           Manage your physique goals, daily nutrition targets, and backend synchronization.
         </p>
       </div>
@@ -96,13 +96,13 @@ export default function GymTrackProfileView({
       )}
 
       {/* Athlete Identity Card */}
-      <div className="p-5 rounded-3xl bg-[#0c0d11] border border-[#1f2330] shadow-xl flex items-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-[#ccff00] flex items-center justify-center text-black text-3xl font-black shadow-lg shadow-[#ccff00]/25 shrink-0 font-['Bebas_Neue',sans-serif]">
+      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl flex items-center gap-4">
+        <div className="w-16 h-16 rounded-2xl bg-[#ccff00] flex items-center justify-center text-black text-3xl font-black shadow-lg shadow-[#ccff00]/25 shrink-0 font-condensed font-black">
           {userProfile?.name?.charAt(0) || 'T'}
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-black text-white">{userProfile?.name || 'Tarang'}</h2>
+            <h2 className="text-xl font-condensed font-black text-white uppercase tracking-wider">{userProfile?.name || 'Tarang'}</h2>
             <span className="px-2 py-0.5 rounded-full bg-[#ccff00]/20 border border-[#ccff00]/40 text-[10px] font-black text-[#ccff00] uppercase tracking-wider">
               TRIBE PRO
             </span>
@@ -126,11 +126,11 @@ export default function GymTrackProfileView({
       </div>
 
       {/* Backend Real-Time Persistence Status Card */}
-      <div className="p-5 rounded-3xl bg-[#0c0d11] border border-[#1f2330] shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-[#1f2330]">
+      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
+        <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
           <div className="flex items-center gap-2">
             <Server className="w-4 h-4 text-[#ccff00]" />
-            <h3 className="font-extrabold text-white text-sm">Backend & Storage Status</h3>
+            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">Backend & Storage Status</h3>
           </div>
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[11px] font-bold">
             <span className="w-2 h-2 rounded-full bg-[#ccff00] animate-pulse"></span> Connected to Backend
@@ -152,7 +152,7 @@ export default function GymTrackProfileView({
           </div>
         </div>
 
-        <div className="pt-3 border-t border-[#1f2330] flex items-center justify-between gap-3">
+        <div className="pt-3 border-t border-[#1a1d26] flex items-center justify-between gap-3">
           <button
             onClick={handleForceSync}
             className="flex-1 py-2.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
@@ -191,8 +191,8 @@ export default function GymTrackProfileView({
       </div>
 
       {/* Edit Targets & Profile Form */}
-      <div className="p-5 rounded-3xl bg-[#0c0d11] border border-[#1f2330] shadow-xl">
-        <h3 className="font-extrabold text-white text-sm mb-3">Physique Targets & Goals</h3>
+      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
+        <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base mb-3">Physique Targets & Goals</h3>
 
         <form onSubmit={handleSaveProfile} className="space-y-3.5">
           <div>
@@ -316,7 +316,7 @@ export default function GymTrackProfileView({
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bbf000] active:scale-[0.98] text-black font-black text-sm uppercase tracking-wider shadow-xl shadow-[#ccff00]/25 transition-all"
+              className="w-full py-3.5 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-condensed font-black text-sm uppercase tracking-wider shadow-xl shadow-[#ccff00]/25 transition-all"
             >
               Save & Sync Changes
             </button>

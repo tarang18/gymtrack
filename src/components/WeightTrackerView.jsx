@@ -182,16 +182,16 @@ export default function WeightTrackerView({
   }, [filteredLogs, isMetric, targetWeightKg]);
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-6 pb-12 select-none">
       
       {/* Top Banner & Quick Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <Scale className="w-8 h-8 text-emerald-400" />
+          <h1 className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-wider uppercase flex items-center gap-2.5">
+            <Scale className="w-8 h-8 text-[#ccff00]" />
             Daily Weight & Composition
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-xs text-[#8e95a5] mt-0.5 font-sans">
             Track daily bodyweight, detect true trends with 7-day smoothing, and monitor progress toward your goal.
           </p>
         </div>
@@ -199,13 +199,13 @@ export default function WeightTrackerView({
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00] text-xs font-mono font-bold text-slate-300 hover:text-[#ccff00] transition-colors"
           >
-            <Download className="w-3.5 h-3.5" /> Export CSV
+            <Download className="w-3.5 h-3.5 text-[#ccff00]" /> Export CSV
           </button>
           <button
             onClick={() => setShowLogModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.02]"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ccff00]/25 transition-all hover:scale-[1.02]"
           >
             <Plus className="w-4 h-4 stroke-[3]" /> Log Weigh-In
           </button>
@@ -216,15 +216,15 @@ export default function WeightTrackerView({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         
         {/* Current Weight */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Current Weight</div>
+        <div className="p-4 rounded-2xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl relative overflow-hidden">
+          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">Current Weight</div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-black text-white mono-number">{currentDisplay}</span>
-            <span className="text-xs font-bold text-slate-400">{unitLabel}</span>
+            <span className="text-3xl sm:text-4xl font-condensed font-black text-white">{currentDisplay}</span>
+            <span className="text-xs font-mono font-bold text-[#8e95a5]">{unitLabel}</span>
           </div>
-          <div className="flex items-center gap-1 mt-2 text-xs font-semibold">
+          <div className="flex items-center gap-1 mt-2 text-xs font-mono font-bold">
             {totalChangeKg <= 0 ? (
-              <span className="text-emerald-400 flex items-center">
+              <span className="text-[#ccff00] flex items-center">
                 <TrendingDown className="w-3.5 h-3.5 mr-0.5" /> {totalChangeDisplay} {unitLabel}
               </span>
             ) : (
@@ -232,47 +232,47 @@ export default function WeightTrackerView({
                 <TrendingUp className="w-3.5 h-3.5 mr-0.5" /> +{totalChangeDisplay} {unitLabel}
               </span>
             )}
-            <span className="text-slate-500">since start</span>
+            <span className="text-slate-500 font-normal">since start</span>
           </div>
         </div>
 
         {/* Goal Target */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl relative overflow-hidden">
+          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1 flex items-center justify-between">
             <span>Goal Target</span>
-            <Target className="w-3.5 h-3.5 text-emerald-400" />
+            <Target className="w-3.5 h-3.5 text-[#ccff00]" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-black text-emerald-400 mono-number">{targetDisplay}</span>
-            <span className="text-xs font-bold text-slate-400">{unitLabel}</span>
+            <span className="text-3xl sm:text-4xl font-condensed font-black text-[#ccff00]">{targetDisplay}</span>
+            <span className="text-xs font-mono font-bold text-[#8e95a5]">{unitLabel}</span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-400 font-semibold">
-            <span>{goalDiffDisplay} {unitLabel} remaining</span>
-            <span className="text-emerald-400">{progressPercent}%</span>
+          <div className="mt-2 flex items-center justify-between text-xs text-[#8e95a5] font-mono font-bold">
+            <span>{goalDiffDisplay} {unitLabel} left</span>
+            <span className="text-[#ccff00]">{progressPercent}%</span>
           </div>
-          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5">
-            <div className="bg-emerald-400 h-full rounded-full transition-all" style={{ width: `${progressPercent}%` }}></div>
+          <div className="w-full bg-[#14161f] border border-[#232734]/50 h-1.5 rounded-full overflow-hidden mt-1.5">
+            <div className="bg-[#ccff00] h-full rounded-full transition-all" style={{ width: `${progressPercent}%` }}></div>
           </div>
         </div>
 
         {/* Weekly Trend Rate */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Weekly Pace</div>
+        <div className="p-4 rounded-2xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl relative overflow-hidden">
+          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">Weekly Pace</div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-black text-white mono-number">
+            <span className="text-3xl sm:text-4xl font-condensed font-black text-white">
               {rateWeekly > 0 ? `+${rateWeekly}` : rateWeekly}
             </span>
-            <span className="text-xs font-bold text-slate-400">{unitLabel}/wk</span>
+            <span className="text-xs font-mono font-bold text-[#8e95a5]">{unitLabel}/wk</span>
           </div>
-          <div className="mt-2 text-xs font-medium text-slate-400">
+          <div className="mt-2 text-xs font-mono font-bold">
             {Math.abs(rateWeekly) > 0.3 && Math.abs(rateWeekly) < 1.0 ? (
-              <span className="text-emerald-400 font-bold flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" /> Optimal Healthy Pace
+              <span className="text-[#ccff00] flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" /> Optimal Pace
               </span>
             ) : Math.abs(rateWeekly) >= 1.0 ? (
-              <span className="text-amber-400 font-bold">Aggressive Deficit/Surplus</span>
+              <span className="text-amber-400">Aggressive Pace</span>
             ) : (
-              <span className="text-slate-400">Steady Maintenance</span>
+              <span className="text-slate-400 font-normal">Steady Maintenance</span>
             )}
           </div>
         </div>
@@ -305,18 +305,18 @@ export default function WeightTrackerView({
       </div>
 
       {/* Main Interactive Weight Graph Card */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-3">
+      <div className="p-5 sm:p-6 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#1a1d26] gap-3">
           <div>
-            <h3 className="text-lg font-extrabold text-white flex items-center gap-2">
+            <h3 className="text-lg font-condensed font-black text-white uppercase tracking-wider flex items-center gap-2">
               Weight Progression & 7-Day Trend
             </h3>
-            <div className="flex items-center gap-4 text-xs text-slate-400 mt-1">
+            <div className="flex items-center gap-4 text-xs font-mono text-[#8e95a5] mt-1">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Daily Weigh-In
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00]"></span> Daily Weigh-In
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> 7-Day Smoothed Average
+                <span className="w-2.5 h-2.5 rounded-full bg-white"></span> 7-Day Smoothed
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-0.5 bg-rose-400 border-b border-dashed border-rose-400"></span> Goal Line
@@ -325,15 +325,15 @@ export default function WeightTrackerView({
           </div>
 
           {/* Time range buttons */}
-          <div className="flex items-center bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 self-start sm:self-auto">
+          <div className="flex items-center bg-[#14161f] p-1 rounded-2xl border border-[#232734] self-start sm:self-auto gap-1">
             {['7d', '30d', '90d', 'all'].map((r) => (
               <button
                 key={r}
                 onClick={() => setSelectedRange(r)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold uppercase transition-all ${
+                className={`px-3 py-1 rounded-xl text-xs font-condensed font-black uppercase tracking-wider transition-all ${
                   selectedRange === r 
-                    ? 'bg-emerald-500 text-black shadow-md' 
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#ccff00] text-black shadow-md' 
+                    : 'text-slate-400 hover:text-white hover:bg-[#1a1e2b]'
                 }`}
               >
                 {r}
@@ -352,8 +352,8 @@ export default function WeightTrackerView({
               >
                 <defs>
                   <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#ccff00" stopOpacity="0.20" />
+                    <stop offset="100%" stopColor="#ccff00" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -368,13 +368,13 @@ export default function WeightTrackerView({
                         y1={y} 
                         x2={chartData.width - chartData.padding.right} 
                         y2={y} 
-                        stroke="#1f2937" 
+                        stroke="#1a1d26" 
                         strokeDasharray="4 4" 
                       />
                       <text 
                         x={chartData.padding.left - 10} 
                         y={y + 4} 
-                        fill="#64748b" 
+                        fill="#8e95a5" 
                         fontSize="11" 
                         fontFamily="monospace"
                         textAnchor="end"
@@ -409,21 +409,21 @@ export default function WeightTrackerView({
                 {/* Shaded Area */}
                 <path d={chartData.areaD} fill="url(#weightAreaGrad)" />
 
-                {/* 7-day moving average curve (cyan) */}
+                {/* 7-day moving average curve (white) */}
                 <path 
                   d={chartData.movPathD} 
                   fill="none" 
-                  stroke="#38bdf8" 
+                  stroke="#ffffff" 
                   strokeWidth="2.5" 
                   strokeLinecap="round" 
                   strokeLinejoin="round" 
                 />
 
-                {/* Actual weight line (emerald) */}
+                {/* Actual weight line (neon lime) */}
                 <path 
                   d={chartData.pathD} 
                   fill="none" 
-                  stroke="#10b981" 
+                  stroke="#ccff00" 
                   strokeWidth="3" 
                   strokeLinecap="round" 
                   strokeLinejoin="round" 
@@ -436,8 +436,8 @@ export default function WeightTrackerView({
                     cx={p.x}
                     cy={p.y}
                     r={hoveredPoint === i ? 6 : 3.5}
-                    fill={hoveredPoint === i ? '#ffffff' : '#10b981'}
-                    stroke="#090d16"
+                    fill={hoveredPoint === i ? '#ffffff' : '#ccff00'}
+                    stroke="#0c0d12"
                     strokeWidth="2"
                     className="cursor-pointer transition-all hover:scale-150"
                     onMouseEnter={() => setHoveredPoint(i)}
@@ -451,7 +451,7 @@ export default function WeightTrackerView({
                     key={i}
                     x={p.x}
                     y={chartData.height - 10}
-                    fill="#64748b"
+                    fill="#8e95a5"
                     fontSize="11"
                     fontFamily="monospace"
                     textAnchor="middle"
@@ -464,19 +464,19 @@ export default function WeightTrackerView({
               {/* Tooltip Overlay */}
               {hoveredPoint !== null && chartData.points[hoveredPoint] && (
                 <div 
-                  className="absolute pointer-events-none p-3 rounded-xl bg-slate-950/95 border border-slate-700 shadow-2xl text-xs z-20 space-y-1 backdrop-blur-md"
+                  className="absolute pointer-events-none p-3 rounded-2xl bg-[#0c0d12] border border-[#232734] shadow-2xl text-xs z-20 space-y-1 backdrop-blur-md font-mono"
                   style={{
                     left: `${Math.min(chartData.points[hoveredPoint].x + 10, chartData.width - 160)}px`,
                     top: `${Math.max(10, chartData.points[hoveredPoint].y - 70)}px`
                   }}
                 >
-                  <div className="font-bold text-white border-b border-slate-800 pb-1 flex items-center justify-between gap-3">
+                  <div className="font-bold text-white border-b border-[#232734] pb-1 flex items-center justify-between gap-3">
                     <span>{chartData.points[hoveredPoint].item.date}</span>
-                    <span className="text-emerald-400 font-mono">{chartData.points[hoveredPoint].val} {unitLabel}</span>
+                    <span className="text-[#ccff00] font-condensed font-black text-sm">{chartData.points[hoveredPoint].val} {unitLabel}</span>
                   </div>
                   {chartData.points[hoveredPoint].item.bodyFatPercent && (
-                    <div className="text-slate-400">
-                      Body Fat: <span className="text-white font-semibold">{chartData.points[hoveredPoint].item.bodyFatPercent}%</span>
+                    <div className="text-[#8e95a5]">
+                      Body Fat: <span className="text-white font-bold">{chartData.points[hoveredPoint].item.bodyFatPercent}%</span>
                     </div>
                   )}
                   {chartData.points[hoveredPoint].item.notes && (
@@ -488,7 +488,7 @@ export default function WeightTrackerView({
               )}
             </div>
           ) : (
-            <div className="py-16 text-center text-slate-500">
+            <div className="py-16 text-center text-[#8e95a5]">
               No weight data available for this range. Click "Log Weigh-In" to begin!
             </div>
           )}
@@ -496,18 +496,18 @@ export default function WeightTrackerView({
       </div>
 
       {/* Weight History Table */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-lg">
-        <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
-          <h3 className="font-extrabold text-white text-base flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-emerald-400" />
+      <div className="rounded-3xl bg-[#0c0d12] border border-[#1a1d26] overflow-hidden shadow-xl">
+        <div className="p-4 sm:p-5 border-b border-[#1a1d26] flex items-center justify-between">
+          <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#ccff00]" />
             Weigh-In Log History
           </h3>
-          <span className="text-xs text-slate-400 font-semibold">{sortedLogs.length} Entries Recorded</span>
+          <span className="text-xs text-[#8e95a5] font-mono font-bold">{sortedLogs.length} Entries Recorded</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300">
-            <thead className="bg-slate-950/60 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+            <thead className="bg-[#14161f] text-xs font-mono font-bold text-[#8e95a5] uppercase tracking-wider border-b border-[#1a1d26]">
               <tr>
                 <th className="py-3 px-4">Date</th>
                 <th className="py-3 px-4">Weight ({unitLabel})</th>
@@ -518,24 +518,24 @@ export default function WeightTrackerView({
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#1a1d26]">
               {[...sortedLogs].reverse().map((entry) => {
                 const displayW = isMetric ? entry.weightKg : kgToLbs(entry.weightKg);
                 const displayAvg = entry.movingAvgKg ? (isMetric ? entry.movingAvgKg : kgToLbs(entry.movingAvgKg)) : displayW;
                 return (
-                  <tr key={entry.id} className="hover:bg-slate-800/40 transition-colors">
+                  <tr key={entry.id} className="hover:bg-[#14161f]/50 transition-colors">
                     <td className="py-3 px-4 font-mono text-xs font-bold text-white">{entry.date}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-emerald-400">{displayW}</td>
-                    <td className="py-3 px-4 font-mono text-xs text-cyan-400">{displayAvg}</td>
-                    <td className="py-3 px-4 text-xs">{entry.bodyFatPercent ? `${entry.bodyFatPercent}%` : '-'}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-[#ccff00]">{displayW}</td>
+                    <td className="py-3 px-4 font-mono text-xs text-white">{displayAvg}</td>
+                    <td className="py-3 px-4 text-xs font-mono">{entry.bodyFatPercent ? `${entry.bodyFatPercent}%` : '-'}</td>
                     <td className="py-3 px-4 text-xs">
                       {entry.energyLevel ? '⭐'.repeat(entry.energyLevel) : '-'}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-400 max-w-xs truncate">{entry.notes || '-'}</td>
+                    <td className="py-3 px-4 text-xs text-[#8e95a5] max-w-xs truncate">{entry.notes || '-'}</td>
                     <td className="py-3 px-4 text-right">
                       <button
                         onClick={() => handleDelete(entry.id)}
-                        className="text-slate-500 hover:text-rose-400 p-1 rounded transition-colors"
+                        className="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-[#14161f] transition-colors"
                         title="Delete log"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -551,26 +551,26 @@ export default function WeightTrackerView({
 
       {/* Log Weigh-In Modal */}
       {showLogModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl relative">
-            <h2 className="text-xl font-extrabold text-white mb-4 flex items-center gap-2">
-              <Scale className="w-5 h-5 text-emerald-400" /> Log Daily Weigh-In
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+          <div className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-6 shadow-2xl relative">
+            <h2 className="text-xl font-condensed font-black uppercase text-white tracking-wider mb-4 flex items-center gap-2">
+              <Scale className="w-5 h-5 text-[#ccff00]" /> Log Daily Weigh-In
             </h2>
 
             <form onSubmit={handleSaveLog} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Date</label>
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">Date</label>
                 <input
                   type="date"
                   value={formDate}
                   onChange={(e) => setFormDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">
                   Weight ({unitLabel})
                 </label>
                 <input
@@ -579,14 +579,14 @@ export default function WeightTrackerView({
                   placeholder={isMetric ? "e.g. 78.5" : "e.g. 173.0"}
                   value={formWeight}
                   onChange={(e) => setFormWeight(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-lg font-bold focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xl font-bold focus:border-[#ccff00] focus:outline-none"
                   required
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">
                   Body Fat % (Optional)
                 </label>
                 <input
@@ -595,12 +595,12 @@ export default function WeightTrackerView({
                   placeholder="e.g. 15.2"
                   value={formBodyFat}
                   onChange={(e) => setFormBodyFat(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">
                   Energy & Mood (1 to 5)
                 </label>
                 <div className="flex gap-2">
@@ -609,10 +609,10 @@ export default function WeightTrackerView({
                       type="button"
                       key={lvl}
                       onClick={() => setFormEnergy(lvl)}
-                      className={`flex-1 py-1.5 rounded-lg text-sm font-bold border transition-all ${
+                      className={`flex-1 py-2 rounded-xl text-sm font-bold border transition-all ${
                         formEnergy === lvl 
-                          ? 'bg-emerald-500 text-black border-emerald-400' 
-                          : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                          ? 'bg-[#ccff00] text-black border-[#ccff00]' 
+                          : 'bg-[#14161f] border-[#232734] text-slate-400 hover:text-white hover:bg-[#1a1e2b]'
                       }`}
                     >
                       {lvl}★
@@ -622,7 +622,7 @@ export default function WeightTrackerView({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">
                   Notes / Tags
                 </label>
                 <input
@@ -630,21 +630,21 @@ export default function WeightTrackerView({
                   placeholder="e.g. Fasted weigh-in, high sodium yesterday, feeling lean"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white text-sm focus:border-[#ccff00] focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1a1d26]">
                 <button
                   type="button"
                   onClick={() => setShowLogModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition-colors"
+                  className="px-4 py-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-300 font-semibold text-sm transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black uppercase tracking-wider text-sm shadow-lg shadow-[#ccff00]/25 transition-all"
                 >
                   Save Entry
                 </button>
