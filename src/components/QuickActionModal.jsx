@@ -56,20 +56,20 @@ export default function QuickActionModal({
   return (
     <div 
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[#111420] border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up"
+        className="w-full max-w-md bg-[#0c0d11] border-t sm:border border-[#1f2330] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up"
       >
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <div className="flex items-center justify-between pb-3 border-b border-[#1f2330] mb-3">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
-            <h3 className="font-extrabold text-white text-base">Quick Action Hub</h3>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00]"></span>
+            <h3 className="font-black text-white text-base uppercase font-['Bebas_Neue',sans-serif] tracking-wider">Quick Action Hub</h3>
           </div>
           <button 
             onClick={onClose}
-            className="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            className="p-1.5 rounded-full bg-[#181a24] text-slate-400 hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -85,7 +85,7 @@ export default function QuickActionModal({
                   onSelectAction(act.id);
                   onClose();
                 }}
-                className="w-full p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 flex items-center gap-3.5 transition-all text-left active:scale-[0.98]"
+                className="w-full p-3.5 rounded-2xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#222634] hover:border-[#ccff00]/40 flex items-center gap-3.5 transition-all text-left active:scale-[0.98]"
               >
                 <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${act.color}`}>
                   <Icon className="w-5 h-5" />

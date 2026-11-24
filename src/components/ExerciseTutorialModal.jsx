@@ -27,13 +27,13 @@ export default function ExerciseTutorialModal({
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#0e111a] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-scale-up"
+        className="w-full max-w-lg bg-[#0c0d11] border border-[#1f2330] rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-scale-up"
       >
         
         {/* ========================================================================= */}
         {/* VIDEO / MEDIA PLAYER HEADER */}
         {/* ========================================================================= */}
-        <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
+        <div className="relative aspect-video w-full bg-black overflow-hidden">
           {isPlayingVideo && exercise.videoUrl ? (
             <iframe
               src={`${exercise.videoUrl}?autoplay=1&rel=0`}
@@ -49,30 +49,30 @@ export default function ExerciseTutorialModal({
                 alt={exercise.name}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0e111a] via-black/40 to-black/30"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d11] via-black/40 to-black/30"></div>
 
               {/* Play Video Button Overlay */}
               {exercise.videoUrl && (
                 <button
                   onClick={() => setIsPlayingVideo(true)}
-                  className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-purple-600/90 hover:bg-purple-500 text-white flex items-center justify-center shadow-2xl shadow-purple-600/50 hover:scale-110 active:scale-95 transition-all ring-4 ring-purple-400/30"
+                  className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#ccff00] text-black flex items-center justify-center shadow-2xl shadow-[#ccff00]/50 hover:scale-110 active:scale-95 transition-all ring-4 ring-[#ccff00]/30"
                   title="Play HD Form Demonstration Video"
                 >
-                  <Play className="w-7 h-7 fill-white ml-1" />
+                  <Play className="w-7 h-7 fill-black ml-1 text-black" />
                 </button>
               )}
 
               {/* Title & Badges in Video Header */}
               <div className="absolute bottom-3 left-4 right-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2.5 py-0.5 rounded-full bg-purple-500/80 backdrop-blur-md text-white text-[10px] font-extrabold uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#ccff00]/90 backdrop-blur-md text-black text-[10px] font-black uppercase tracking-wider">
                     {exercise.muscle}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-800/80 backdrop-blur-md text-slate-300 text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#14161f]/90 backdrop-blur-md text-slate-300 text-[10px] font-bold border border-[#232734]">
                     {exercise.equipment}
                   </span>
                 </div>
-                <h3 className="text-xl font-black text-white italic drop-shadow-md">
+                <h3 className="text-2xl font-black text-white uppercase drop-shadow-md font-['Bebas_Neue',sans-serif] tracking-wider">
                   {exercise.name}
                 </h3>
               </div>
@@ -99,7 +99,7 @@ export default function ExerciseTutorialModal({
               <span className="text-slate-400 font-bold text-[11px] uppercase">Secondary Target:</span>
               <div className="flex flex-wrap gap-1.5">
                 {exercise.secondary.map(m => (
-                  <span key={m} className="px-2 py-0.5 rounded-lg bg-slate-800 text-[11px] font-medium text-slate-300">
+                  <span key={m} className="px-2 py-0.5 rounded-lg bg-[#14161f] border border-[#232734] text-[11px] font-medium text-slate-300">
                     {m}
                   </span>
                 ))}
@@ -110,13 +110,13 @@ export default function ExerciseTutorialModal({
           {/* Step-by-Step Execution Guide */}
           <div>
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-              <Dumbbell className="w-3.5 h-3.5 text-purple-400" />
+              <Dumbbell className="w-3.5 h-3.5 text-[#ccff00]" />
               Step-by-Step Form Guide
             </h4>
             <div className="space-y-2">
               {exercise.instructions?.map((step, idx) => (
                 <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
-                  <span className="w-5 h-5 rounded-full bg-purple-600/20 border border-purple-500/40 text-purple-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-[#ccff00]/15 border border-[#ccff00]/40 text-[#ccff00] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
                   <span>{step}</span>
@@ -127,15 +127,15 @@ export default function ExerciseTutorialModal({
 
           {/* Form Tips & Pro Cues */}
           {exercise.formTips && exercise.formTips.length > 0 && (
-            <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800">
-              <h4 className="text-xs font-black uppercase tracking-wider text-emerald-400 mb-2 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+            <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#1f2330]">
+              <h4 className="text-xs font-black uppercase tracking-wider text-[#ccff00] mb-2 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#ccff00]" />
                 Pro Coaching Cues
               </h4>
               <ul className="space-y-1.5 text-xs text-slate-300">
                 {exercise.formTips.map((tip, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <span className="text-emerald-400 font-bold">•</span>
+                    <span className="text-[#ccff00] font-bold">•</span>
                     <span>{tip}</span>
                   </li>
                 ))}
@@ -163,7 +163,7 @@ export default function ExerciseTutorialModal({
 
           {/* Breathing Technique */}
           {exercise.breathing && (
-            <div className="p-3.5 rounded-2xl bg-cyan-950/20 border border-cyan-500/30 flex items-start gap-2.5">
+            <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] flex items-start gap-2.5">
               <Wind className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
               <div>
                 <h4 className="text-xs font-bold text-cyan-400 mb-0.5">Breathing Rhythm</h4>
@@ -175,10 +175,10 @@ export default function ExerciseTutorialModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between gap-3">
+        <div className="p-4 bg-[#12141c] border-t border-[#1f2330] flex items-center justify-between gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+            className="px-4 py-2 rounded-xl bg-[#181a24] hover:bg-[#202433] text-slate-300 font-bold text-xs"
           >
             Close
           </button>
@@ -189,9 +189,9 @@ export default function ExerciseTutorialModal({
                 onAddToWorkout(exercise);
                 onClose();
               }}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-[#ccff00]/25"
             >
-              <Plus className="w-4 h-4" /> Add to Active Workout
+              <Plus className="w-4 h-4 stroke-[3]" /> Add to Active Workout
             </button>
           )}
         </div>

@@ -40,34 +40,34 @@ export default function ActivityFeedModal({
   const getIcon = (type) => {
     switch (type) {
       case 'nutrition':
-        return <Utensils className="w-4 h-4 text-purple-400" />;
+        return <Utensils className="w-4 h-4 text-[#ccff00]" />;
       case 'water':
         return <Droplets className="w-4 h-4 text-cyan-400" />;
       case 'workout':
-        return <Dumbbell className="w-4 h-4 text-purple-400" />;
+        return <Dumbbell className="w-4 h-4 text-[#ccff00]" />;
       case 'pr':
         return <Trophy className="w-4 h-4 text-amber-400" />;
       case 'weight':
-        return <Scale className="w-4 h-4 text-emerald-400" />;
+        return <Scale className="w-4 h-4 text-[#ccff00]" />;
       case 'split':
         return <Calendar className="w-4 h-4 text-indigo-400" />;
       default:
-        return <Sparkles className="w-4 h-4 text-purple-400" />;
+        return <Sparkles className="w-4 h-4 text-[#ccff00]" />;
     }
   };
 
   const getBadgeStyle = (type) => {
     switch (type) {
       case 'nutrition':
-        return 'bg-purple-500/10 border-purple-500/30 text-purple-300';
+        return 'bg-[#ccff00]/10 border-[#ccff00]/30 text-[#ccff00]';
       case 'water':
         return 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300';
       case 'workout':
-        return 'bg-purple-600/15 border-purple-500/30 text-purple-200';
+        return 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]';
       case 'pr':
         return 'bg-amber-500/15 border-amber-500/30 text-amber-300';
       case 'weight':
-        return 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300';
+        return 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]';
       case 'split':
         return 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300';
       default:
@@ -82,23 +82,23 @@ export default function ActivityFeedModal({
   return (
     <div 
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#0e111a] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+        className="w-full max-w-lg bg-[#0c0d11] border border-[#1f2330] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
       >
         {/* Header */}
-        <div className="p-4 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between">
+        <div className="p-4 bg-[#12141c] border-b border-[#1f2330] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
+            <div className="w-9 h-9 rounded-xl bg-[#ccff00]/20 border border-[#ccff00]/30 flex items-center justify-center text-[#ccff00]">
               <Activity className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-white">Activity Audit Trail</h3>
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <h3 className="text-base font-black text-white uppercase font-['Bebas_Neue',sans-serif] tracking-wider">Activity Audit Trail</h3>
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[10px] font-bold text-[#ccff00]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-ping"></span>
                   Live Recording
                 </span>
               </div>
@@ -110,25 +110,25 @@ export default function ActivityFeedModal({
 
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-[#181a24] hover:bg-[#202433] text-slate-300 hover:text-white flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Database Status Banner */}
-        <div className="px-4 py-2.5 bg-purple-950/30 border-b border-purple-500/20 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-purple-300">
-            <Database className="w-3.5 h-3.5 text-purple-400" />
+        <div className="px-4 py-2.5 bg-[#14161f] border-b border-[#1f2330] flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2 text-slate-300">
+            <Database className="w-3.5 h-3.5 text-[#ccff00]" />
             <span>Disk Persistence: <strong className="text-white font-mono">data/database.json</strong></span>
           </div>
-          <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-bold text-[#ccff00] bg-[#ccff00]/10 border border-[#ccff00]/30 px-2 py-0.5 rounded-full">
             Auto-Sync 100%
           </span>
         </div>
 
         {/* Filter Pills */}
-        <div className="p-3 bg-slate-900/60 border-b border-slate-800/80 flex items-center gap-1.5 overflow-x-auto">
+        <div className="p-3 bg-[#0f1118] border-b border-[#1f2330] flex items-center gap-1.5 overflow-x-auto">
           {[
             { id: 'all', label: 'All Events', count: activityLogs.length },
             { id: 'nutrition', label: 'Food & Water', count: activityLogs.filter(a => a.type === 'nutrition' || a.type === 'water').length },
@@ -140,13 +140,13 @@ export default function ActivityFeedModal({
               onClick={() => setFilterType(f.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 filterType === f.id
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
-                  : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#ccff00] text-black font-black shadow-md shadow-[#ccff00]/25'
+                  : 'bg-[#181a24] text-slate-400 hover:text-slate-200'
               }`}
             >
               <span>{f.label}</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                filterType === f.id ? 'bg-purple-800 text-white' : 'bg-slate-700 text-slate-300'
+                filterType === f.id ? 'bg-black text-[#ccff00]' : 'bg-[#222636] text-slate-300'
               }`}>
                 {f.count}
               </span>

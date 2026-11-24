@@ -71,35 +71,35 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
             timeLeft === 0 
               ? 'bg-rose-500 text-white animate-bounce border-rose-400' 
               : isRunning 
-                ? 'bg-slate-900/95 text-emerald-400 border-emerald-500/50 hover:border-emerald-400' 
-                : 'bg-slate-900/95 text-slate-300 border-slate-700'
+                ? 'bg-[#0c0d11]/95 text-[#ccff00] border-[#ccff00]/50 hover:border-[#ccff00]' 
+                : 'bg-[#0c0d11]/95 text-slate-300 border-[#1f2330]'
           }`}
         >
-          <Timer className="w-4 h-4 animate-spin-slow" />
+          <Timer className="w-4 h-4 animate-spin-slow text-[#ccff00]" />
           <span className="font-mono font-bold text-sm">{formattedTime}</span>
           <ChevronUp className="w-4 h-4 text-slate-400" />
         </div>
       ) : (
-        <div className="w-80 rounded-2xl bg-[#0e1626]/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl overflow-hidden p-4">
+        <div className="w-80 rounded-3xl bg-[#0c0d11]/95 backdrop-blur-xl border border-[#1f2330] shadow-2xl overflow-hidden p-4">
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="flex items-center justify-between pb-3 border-b border-[#1f2330]">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                <Timer className="w-4 h-4 text-emerald-400" />
+              <div className="w-7 h-7 rounded-lg bg-[#ccff00]/10 flex items-center justify-center border border-[#ccff00]/20">
+                <Timer className="w-4 h-4 text-[#ccff00]" />
               </div>
               <span className="font-bold text-xs uppercase tracking-wider text-slate-300">Rest Timer</span>
             </div>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setIsMinimized(true)}
-                className="p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition-colors"
+                className="p-1 text-slate-400 hover:text-white rounded hover:bg-[#181a24] transition-colors"
                 title="Minimize"
               >
                 <ChevronDown className="w-4 h-4" />
               </button>
               <button
                 onClick={closeTimer}
-                className="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-slate-800 transition-colors"
+                className="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-[#181a24] transition-colors"
                 title="Close"
               >
                 <X className="w-4 h-4" />
@@ -119,9 +119,9 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
             )}
 
             {/* Progress bar */}
-            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden mt-3">
+            <div className="w-full bg-[#181a24] h-2 rounded-full overflow-hidden mt-3">
               <div 
-                className={`h-full transition-all duration-300 ${timeLeft === 0 ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                className={`h-full transition-all duration-300 ${timeLeft === 0 ? 'bg-rose-500' : 'bg-[#ccff00]'}`}
                 style={{ width: `${progressPercent}%` }}
               ></div>
             </div>
@@ -131,7 +131,7 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
           <div className="flex items-center justify-center gap-3 mb-4">
             <button
               onClick={() => adjustTime(-15)}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+              className="p-2 rounded-xl bg-[#181a24] hover:bg-[#202433] text-slate-300 transition-colors"
               title="-15s"
             >
               <Minus className="w-4 h-4" />
@@ -141,21 +141,21 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm transition-all shadow-md ${
                 isRunning
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30'
-                  : 'bg-emerald-500 text-black hover:bg-emerald-400 shadow-emerald-500/20'
+                  : 'bg-[#ccff00] text-black hover:bg-[#bcf000] shadow-[#ccff00]/20 font-black uppercase text-xs tracking-wider'
               }`}
             >
-              {isRunning ? <><Pause className="w-4 h-4 fill-current" /> Pause</> : <><Play className="w-4 h-4 fill-current" /> Start</>}
+              {isRunning ? <><Pause className="w-4 h-4 fill-current" /> Pause</> : <><Play className="w-4 h-4 fill-current text-black" /> Start</>}
             </button>
             <button
               onClick={resetTimer}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+              className="p-2 rounded-xl bg-[#181a24] hover:bg-[#202433] text-slate-300 transition-colors"
               title="Reset"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
             <button
               onClick={() => adjustTime(15)}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+              className="p-2 rounded-xl bg-[#181a24] hover:bg-[#202433] text-slate-300 transition-colors"
               title="+15s"
             >
               <Plus className="w-4 h-4" />
@@ -163,15 +163,15 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
           </div>
 
           {/* Preset Buttons */}
-          <div className="grid grid-cols-5 gap-1.5 pt-2 border-t border-slate-800/80">
+          <div className="grid grid-cols-5 gap-1.5 pt-2 border-t border-[#1f2330]">
             {[30, 60, 90, 120, 180].map(sec => (
               <button
                 key={sec}
                 onClick={() => setPreset(sec)}
                 className={`py-1 rounded-lg text-xs font-mono font-bold transition-all ${
                   totalTime === sec
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-700/60'
+                    ? 'bg-[#ccff00]/20 text-[#ccff00] border border-[#ccff00]/30'
+                    : 'bg-[#181a24] text-slate-400 hover:text-white hover:bg-[#202433]'
                 }`}
               >
                 {sec < 60 ? `${sec}s` : `${sec / 60}m`}

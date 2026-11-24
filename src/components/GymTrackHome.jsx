@@ -322,7 +322,7 @@ export default function GymTrackHome({
 
         {/* Meal cards with visual photos */}
         <div className="space-y-2.5">
-          {nutritionToday?.meals?.slice(0, 3).map((meal) => {
+          {nutritionToday?.meals?.slice(0, 2).map((meal) => {
             const defaultThumb = meal.category === 'Breakfast'
               ? 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&auto=format&fit=crop&q=80'
               : 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=600&auto=format&fit=crop&q=80';

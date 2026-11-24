@@ -392,7 +392,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0c14] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-screen bg-[#090a0d] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
       
       {/* Mobile-First Centered Container */}
       <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-20">
@@ -447,11 +447,11 @@ export default function App() {
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-purple-400 flex items-center gap-1"
+                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
               >
                 ← Back to Home
               </button>
-              <span className="text-xs font-mono font-bold text-emerald-400">AI Nutrition Hub</span>
+              <span className="text-xs font-mono font-bold text-slate-400">AI Nutrition Hub</span>
             </div>
 
             <NutritionTrackerView
@@ -471,7 +471,7 @@ export default function App() {
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-purple-400 flex items-center gap-1"
+                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
               >
                 ← Back to Home
               </button>
@@ -479,7 +479,7 @@ export default function App() {
             </div>
 
             {/* Sub-tab pills for Progress */}
-            <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800 overflow-x-auto">
+            <div className="flex items-center gap-1 bg-[#12141c] p-1 rounded-2xl border border-[#202433] overflow-x-auto">
               {[
                 { id: 'weight', label: 'Weight' },
                 { id: 'photos', label: 'Photos' },
@@ -491,7 +491,7 @@ export default function App() {
                   onClick={() => setProgressSubTab(st.id)}
                   className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     progressSubTab === st.id 
-                      ? 'bg-purple-600 text-white shadow-md' 
+                      ? 'bg-[#ccff00] text-black font-black shadow-md' 
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -543,7 +543,7 @@ export default function App() {
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-purple-400 flex items-center gap-1"
+                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
               >
                 ← Back to Home
               </button>
