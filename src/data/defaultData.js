@@ -20,8 +20,8 @@ export const DEFAULT_DATABASE = {
     dailyWaterGoalMl: 3500
   },
   weeklySplit: [
-    { day: 'Mon', focus: 'Push', isToday: true, muscleGroup: 'Chest · Shoulders · Triceps', status: 'active' },
-    { day: 'Tue', focus: 'Pull', isToday: false, muscleGroup: 'Back · Biceps · Rear Delts', status: 'upcoming' },
+    { day: 'Mon', focus: 'Push', isToday: false, muscleGroup: 'Chest · Shoulders · Triceps', status: 'completed' },
+    { day: 'Tue', focus: 'Pull', isToday: true, muscleGroup: 'Back · Biceps · Rear Delts', status: 'active' },
     { day: 'Wed', focus: 'Legs', isToday: false, muscleGroup: 'Quads · Hamstrings · Calves', status: 'upcoming' },
     { day: 'Thu', focus: 'Rest', isToday: false, muscleGroup: 'Recovery · Mobility', status: 'rest' },
     { day: 'Fri', focus: 'Upper', isToday: false, muscleGroup: 'Upper Body Power', status: 'upcoming' },

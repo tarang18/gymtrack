@@ -21,16 +21,16 @@
     {
       "day": "Mon",
       "focus": "Push",
-      "isToday": true,
+      "isToday": false,
       "muscleGroup": "Chest · Shoulders · Triceps",
-      "status": "active"
+      "status": "completed"
     },
     {
       "day": "Tue",
       "focus": "Pull",
-      "isToday": false,
+      "isToday": true,
       "muscleGroup": "Back · Biceps · Rear Delts",
-      "status": "upcoming"
+      "status": "active"
     },
     {
       "day": "Wed",

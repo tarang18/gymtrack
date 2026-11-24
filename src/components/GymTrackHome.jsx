@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Dumbbell, 
   Flame, 
@@ -18,10 +18,18 @@ import {
   Eye,
   X,
   Check,
-  Edit2
+  Edit2,
+  Clock
 } from 'lucide-react';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
 import { EXERCISE_LIBRARY } from '../data/initialData';
+import { 
+  getLocalDateString, 
+  getFormattedDate, 
+  getFormattedTime, 
+  getTodayDayKey, 
+  syncWeeklySplitWithRealDate 
+} from '../utils/dateUtils';
 
 export default function GymTrackHome({
   userProfile,
@@ -40,8 +48,40 @@ export default function GymTrackHome({
   const [showRoutinePreview, setShowRoutinePreview] = useState(false);
   const [tempSplit, setTempSplit] = useState(weeklySplit || []);
 
+  // Live real-time clock synced every second
+  const [clock, setClock] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const realTodayKey = getTodayDayKey(clock);
+  const [selectedDay, setSelectedDay] = useState(realTodayKey);
+
+  // Sync selected day whenever real day changes
+  useEffect(() => {
+    setSelectedDay(realTodayKey);
+  }, [realTodayKey]);
+
+  // Synchronize weekly split dynamically with real current day
+  const effectiveSplit = useMemo(() => {
+    return syncWeeklySplitWithRealDate(weeklySplit, clock);
+  }, [weeklySplit, clock]);
+
+  // Active workout focus based on selected day or today's real day
+  const activeDaySplit = effectiveSplit?.find(s => s.day === selectedDay) || 
+    effectiveSplit?.find(s => s.isToday) || 
+    effectiveSplit?.[0] || { 
+      day: realTodayKey, 
+      focus: 'Pull', 
+      muscleGroup: 'Back · Biceps · Rear Delts' 
+    };
+
+  const isViewingToday = (selectedDay === realTodayKey);
+
   // Sync tempSplit when weeklySplit changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (weeklySplit) setTempSplit(weeklySplit);
   }, [weeklySplit]);
 
@@ -60,7 +100,7 @@ export default function GymTrackHome({
   const calPercent = Math.min(100, Math.round((totalCals / calGoal) * 100));
   const strokeDashoffset = 283 - (283 * calPercent) / 100;
 
-  const todaySplit = weeklySplit?.find(s => s.isToday) || weeklySplit?.[0] || { focus: 'Push', muscleGroup: 'Chest · Shoulders · Triceps' };
+  const todaySplit = activeDaySplit;
 
   return (
     <div className="space-y-5 pb-24 animate-fade-in select-none">
@@ -99,7 +139,17 @@ export default function GymTrackHome({
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-1.5">
             Welcome back, {userProfile?.name || 'Tarang'} <span className="text-xl">👋</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">Let's keep the streak going!</p>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <span className="text-xs font-semibold text-purple-300 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-purple-400" />
+              {getFormattedDate(clock)}
+            </span>
+            <span className="text-slate-600 hidden sm:inline">•</span>
+            <span className="text-[11px] font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              {getFormattedTime(clock, true)}
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950/60 border border-purple-500/40 text-purple-300 text-xs font-bold shadow-md shadow-purple-950/50 shrink-0">
@@ -117,19 +167,32 @@ export default function GymTrackHome({
         <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-purple-600/20 blur-2xl pointer-events-none"></div>
 
         <div className="relative z-10">
-          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-            Today's Workout
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-between">
+            <span>{isViewingToday ? "Today's Workout" : `${activeDaySplit.day}'s Workout`}</span>
+            {isViewingToday ? (
+              <span className="text-[10px] text-purple-300 bg-purple-950/90 border border-purple-500/40 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Scheduled for Today ({activeDaySplit.day})
+              </span>
+            ) : (
+              <button 
+                onClick={() => setSelectedDay(realTodayKey)}
+                className="text-[10px] text-purple-400 hover:underline font-bold"
+              >
+                ← Back to Today ({realTodayKey})
+              </button>
+            )}
           </div>
           <h2 className="text-2xl font-black text-white italic tracking-tight">
-            {todaySplit.focus} Day
+            {activeDaySplit.focus} Day
           </h2>
           <p className="text-xs text-slate-300 mt-0.5 mb-4">
-            {todaySplit.muscleGroup || 'Chest · Shoulders · Triceps'}
+            {activeDaySplit.muscleGroup || 'Chest · Shoulders · Triceps'}
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <button
-              onClick={onStartWorkout}
+              onClick={() => onStartWorkout(activeDaySplit)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 text-white font-extrabold text-xs shadow-lg shadow-purple-600/30 transition-all hover:scale-[1.02] active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
@@ -387,24 +450,33 @@ export default function GymTrackHome({
         </div>
 
         <div className="grid grid-cols-7 gap-1.5">
-          {weeklySplit?.map((item, idx) => {
-            const isPushActive = item.isToday || item.day === 'Mon';
+          {effectiveSplit?.map((item, idx) => {
+            const isRealToday = item.day === realTodayKey;
+            const isSelected = item.day === selectedDay;
             return (
-              <div
+              <button
                 key={idx}
-                className={`py-2.5 rounded-2xl flex flex-col items-center justify-center text-center transition-all ${
-                  isPushActive
-                    ? 'bg-purple-600 text-white font-black shadow-lg shadow-purple-600/30'
-                    : 'bg-slate-900/90 border border-slate-800/80 text-slate-300'
+                type="button"
+                onClick={() => setSelectedDay(item.day)}
+                className={`py-2.5 rounded-2xl flex flex-col items-center justify-center text-center transition-all relative cursor-pointer active:scale-95 ${
+                  isSelected
+                    ? 'bg-purple-600 text-white font-black shadow-lg shadow-purple-600/40 ring-2 ring-purple-400'
+                    : isRealToday
+                    ? 'bg-purple-950/70 border border-purple-500/50 text-purple-200'
+                    : 'bg-slate-900/90 border border-slate-800/80 text-slate-300 hover:border-slate-700'
                 }`}
+                title={`Click to preview ${item.day}'s ${item.focus} Day routine`}
               >
-                <span className={`text-[10px] font-medium ${isPushActive ? 'text-purple-200' : 'text-slate-500'}`}>
+                {isRealToday && (
+                  <span className="absolute -top-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900 animate-pulse"></span>
+                )}
+                <span className={`text-[10px] font-medium ${isSelected ? 'text-purple-200' : isRealToday ? 'text-purple-400 font-bold' : 'text-slate-500'}`}>
                   {item.day}
                 </span>
                 <span className="text-[11px] font-bold mt-0.5">
                   {item.focus}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>

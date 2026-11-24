@@ -15,6 +15,7 @@ import {
   Sparkles,
   ArrowRight
 } from 'lucide-react';
+import { formatRelativeTimestamp } from '../utils/dateUtils';
 
 export default function ActivityFeedModal({
   isOpen,
@@ -73,17 +74,7 @@ export default function ActivityFeedModal({
   };
 
   const formatTimestamp = (isoString) => {
-    if (!isoString) return '';
-    try {
-      const d = new Date(isoString);
-      const today = new Date().toISOString().split('T')[0];
-      const isToday = isoString.startsWith(today);
-      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      if (isToday) return `Today at ${timeStr}`;
-      return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${timeStr}`;
-    } catch {
-      return isoString;
-    }
+    return formatRelativeTimestamp(isoString);
   };
 
   return (

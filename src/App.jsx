@@ -170,13 +170,73 @@ export default function App() {
     }, 1500);
   }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos]);
 
-  // Start Workout helper
-  const handleStartPushWorkout = () => {
-    const pushWorkout = {
-      id: `workout_${Date.now()}`,
-      name: 'Push Day (Chest · Shoulders · Triceps)',
-      startTime: new Date().toISOString(),
-      exercises: [
+  // Start Workout helper dynamically synced with today's real routine
+  const handleStartWorkout = (targetSplit) => {
+    const todayKey = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
+    const split = targetSplit || weeklySplit?.find(s => s.day === todayKey) || weeklySplit?.[0] || { focus: 'Pull', muscleGroup: 'Back · Biceps' };
+    const focus = split.focus || 'Push';
+    const muscleGroup = split.muscleGroup || 'Chest · Shoulders · Triceps';
+
+    let exercises = [];
+    if (focus === 'Pull') {
+      exercises = [
+        {
+          exerciseId: 'deadlift',
+          exerciseName: 'Conventional Barbell Deadlift',
+          muscle: 'Back / Hamstrings',
+          defaultRest: 120,
+          sets: [
+            { setNum: 1, weightKg: 80, reps: 8, rpe: 7, type: 'warmup', completed: false },
+            { setNum: 2, weightKg: 100, reps: 6, rpe: 8, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 110, reps: 5, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'lat_pulldown',
+          exerciseName: 'Wide Grip Lat Pulldown',
+          muscle: 'Lats',
+          defaultRest: 75,
+          sets: [
+            { setNum: 1, weightKg: 50, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 55, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'barbell_curl',
+          exerciseName: 'Barbell Bicep Curl',
+          muscle: 'Biceps',
+          defaultRest: 60,
+          sets: [
+            { setNum: 1, weightKg: 25, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 30, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        }
+      ];
+    } else if (focus === 'Legs' || focus === 'Lower') {
+      exercises = [
+        {
+          exerciseId: 'barbell_squat',
+          exerciseName: 'Barbell Back Squat',
+          muscle: 'Quads / Glutes',
+          defaultRest: 120,
+          sets: [
+            { setNum: 1, weightKg: 70, reps: 8, rpe: 7, type: 'warmup', completed: false },
+            { setNum: 2, weightKg: 90, reps: 6, rpe: 8, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'romanian_deadlift',
+          exerciseName: 'Romanian Deadlift',
+          muscle: 'Hamstrings',
+          defaultRest: 90,
+          sets: [
+            { setNum: 1, weightKg: 60, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 70, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        }
+      ];
+    } else {
+      exercises = [
         {
           exerciseId: 'bench_press',
           exerciseName: 'Barbell Bench Press',
@@ -198,9 +258,16 @@ export default function App() {
             { setNum: 2, weightKg: 30, reps: 8, rpe: 8.5, type: 'normal', completed: false }
           ]
         }
-      ]
+      ];
+    }
+
+    const customWorkout = {
+      id: `workout_${Date.now()}`,
+      name: `${focus} Day (${muscleGroup})`,
+      startTime: new Date().toISOString(),
+      exercises
     };
-    setActiveWorkout(pushWorkout);
+    setActiveWorkout(customWorkout);
     setCurrentTab('workouts');
   };
 
@@ -214,7 +281,7 @@ export default function App() {
       setCurrentTab('progress');
       setProgressSubTab('weight');
     } else if (actionId === 'workout') {
-      handleStartPushWorkout();
+      handleStartWorkout();
     } else if (actionId === 'timer') {
       setTimerState({
         visible: true,
@@ -254,7 +321,7 @@ export default function App() {
             aiSuggestion={aiSuggestion}
             activityLogs={activityLogs}
             onOpenActivityFeed={() => setShowActivityFeed(true)}
-            onStartWorkout={handleStartPushWorkout}
+            onStartWorkout={handleStartWorkout}
             onNavigateTab={(tab) => setCurrentTab(tab)}
             onOpenQuickAdd={() => setShowQuickActionModal(true)}
           />

@@ -29,6 +29,11 @@ import {
   calculateAthleteMetabolicTargets,
   USDA_FOOD_DATABASE 
 } from '../utils/nutritionAiEngine';
+import { 
+  getLocalDateString, 
+  getFormattedDate, 
+  getFormattedTime 
+} from '../utils/dateUtils';
 
 export default function NutritionTrackerView({
   nutritionToday,
@@ -38,7 +43,7 @@ export default function NutritionTrackerView({
   userProfile,
   setUserProfile
 }) {
-  const todayDateStr = new Date().toISOString().split('T')[0];
+  const todayDateStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
@@ -226,7 +231,9 @@ export default function NutritionTrackerView({
       calories: item.calories,
       protein: item.protein,
       carbs: item.carbs,
-      fat: item.fat
+      fat: item.fat,
+      time: getFormattedTime(new Date()),
+      timestamp: new Date().toISOString()
     }));
 
     updateNutritionState([...mealsList, ...newMeals]);
@@ -261,7 +268,9 @@ export default function NutritionTrackerView({
       calories: parseInt(mealCals, 10),
       protein: parseInt(mealProtein || 0, 10),
       carbs: parseInt(mealCarbs || 0, 10),
-      fat: parseInt(mealFat || 0, 10)
+      fat: parseInt(mealFat || 0, 10),
+      time: getFormattedTime(new Date()),
+      timestamp: new Date().toISOString()
     };
 
     updateNutritionState([...mealsList, newMeal]);
@@ -758,17 +767,28 @@ export default function NutritionTrackerView({
       {/* ========================================================================= */}
       <div className="rounded-3xl bg-slate-900 border border-slate-800 shadow-xl overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
-          <h3 className="font-extrabold text-white text-base">Today's Meals Log</h3>
-          <span className="text-xs text-slate-400 font-semibold">{nutritionToday.meals.length} Items Logged</span>
+          <div className="flex items-center gap-2">
+            <h3 className="font-extrabold text-white text-base">
+              {selectedDate === todayDateStr ? "Today's Meals Log" : `${selectedDate} Meals Log`}
+            </h3>
+            {selectedDate === todayDateStr && (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold">
+                Live
+              </span>
+            )}
+          </div>
+          <span className="text-xs text-slate-400 font-semibold">{mealsList.length} Items Logged</span>
         </div>
 
-        {nutritionToday.meals.length === 0 ? (
+        {mealsList.length === 0 ? (
           <div className="py-12 text-center text-slate-500 text-sm">
-            No meals logged today yet. Type what you ate above to start tracking!
+            {selectedDate === todayDateStr 
+              ? "No meals logged today yet. Type what you ate above to start tracking!"
+              : `No meals recorded for ${selectedDate}.`}
           </div>
         ) : (
           <div className="divide-y divide-slate-800/60">
-            {nutritionToday.meals.map((meal) => (
+            {mealsList.map((meal) => (
               <div key={meal.id} className="p-4 flex items-center justify-between hover:bg-slate-800/30 transition-colors">
                 <div>
                   <div className="flex items-center gap-2">
@@ -776,6 +796,11 @@ export default function NutritionTrackerView({
                       {meal.category}
                     </span>
                     <h4 className="font-bold text-white text-sm">{meal.name}</h4>
+                    {meal.time && (
+                      <span className="text-[10px] font-mono text-purple-400 bg-purple-950/60 border border-purple-500/30 px-1.5 py-0.5 rounded">
+                        {meal.time}
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-slate-400 mt-1 flex items-center gap-3 font-mono">
                     <span className="text-white font-bold">{meal.calories} kcal</span>

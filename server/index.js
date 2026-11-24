@@ -73,14 +73,42 @@ const server = http.createServer(async (req, res) => {
   const pathname = url.pathname;
 
   try {
-    // 1. Health check
+    // 1. Health check & Live Timing
     if (pathname === '/api/health' && req.method === 'GET') {
-      return sendJSON(res, 200, { status: 'ok', serverTime: new Date().toISOString() });
+      const now = new Date();
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      return sendJSON(res, 200, { 
+        status: 'ok', 
+        serverTime: now.toISOString(),
+        dayOfWeek: days[now.getDay()],
+        date: now.toISOString().split('T')[0]
+      });
+    }
+
+    if (pathname === '/api/time' && req.method === 'GET') {
+      const now = new Date();
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      return sendJSON(res, 200, {
+        iso: now.toISOString(),
+        date: now.toISOString().split('T')[0],
+        dayOfWeek: days[now.getDay()],
+        timeString: now.toLocaleTimeString(),
+        timestamp: now.getTime()
+      });
     }
 
     // 2. Fetch all state (for initial load)
     if (pathname === '/api/data' && req.method === 'GET') {
       db = loadDatabase();
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const todayKey = days[new Date().getDay()];
+      if (Array.isArray(db.weeklySplit)) {
+        db.weeklySplit = db.weeklySplit.map(s => ({
+          ...s,
+          isToday: s.day === todayKey,
+          status: s.day === todayKey ? 'active' : s.focus === 'Rest' ? 'rest' : 'upcoming'
+        }));
+      }
       return sendJSON(res, 200, db);
     }
 
