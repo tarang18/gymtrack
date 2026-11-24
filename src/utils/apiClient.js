@@ -55,6 +55,19 @@ export async function apiLogMeal(meal) {
   }
 }
 
+export async function apiDeleteMeal(mealId, date) {
+  try {
+    const res = await fetch(`${API_BASE}/nutrition/meal/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mealId, date })
+    });
+    return await res.json();
+  } catch (err) {
+    return null;
+  }
+}
+
 export async function apiUpdateWater(delta = 1) {
   try {
     const res = await fetch(`${API_BASE}/nutrition/water`, {

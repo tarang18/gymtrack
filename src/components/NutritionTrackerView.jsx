@@ -34,6 +34,7 @@ import {
   getFormattedDate, 
   getFormattedTime 
 } from '../utils/dateUtils';
+import { apiDeleteMeal } from '../utils/apiClient';
 
 export default function NutritionTrackerView({
   nutritionToday,
@@ -286,6 +287,7 @@ export default function NutritionTrackerView({
   const handleDeleteMeal = (id) => {
     const nextMeals = mealsList.filter(m => m.id !== id);
     updateNutritionState(nextMeals);
+    apiDeleteMeal(id, selectedDate).catch(() => {});
   };
 
   // Calculate metabolic targets

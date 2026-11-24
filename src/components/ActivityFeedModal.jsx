@@ -13,7 +13,8 @@ import {
   Database,
   Flame,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Trash2
 } from 'lucide-react';
 import { formatRelativeTimestamp } from '../utils/dateUtils';
 
@@ -21,6 +22,7 @@ export default function ActivityFeedModal({
   isOpen,
   onClose,
   activityLogs = [],
+  onDeleteActivity,
   onNavigateTab
 }) {
   const [filterType, setFilterType] = useState('all');
@@ -174,10 +176,21 @@ export default function ActivityFeedModal({
                     <h4 className="text-xs font-black text-white group-hover:text-purple-300 transition-colors truncate">
                       {act.title}
                     </h4>
-                    <span className="text-[10px] font-mono text-slate-400 shrink-0 flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-slate-500" />
-                      {formatTimestamp(act.timestamp)}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10px] font-mono text-slate-400 flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-slate-500" />
+                        {formatTimestamp(act.timestamp)}
+                      </span>
+                      {onDeleteActivity && (
+                        <button
+                          onClick={() => onDeleteActivity(act.id)}
+                          className="opacity-60 hover:opacity-100 text-slate-500 hover:text-rose-400 p-0.5 transition-all"
+                          title="Delete activity record"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <p className="text-xs text-slate-300 mt-0.5 font-medium leading-snug">

@@ -481,6 +481,7 @@ export default function App() {
               onOpenActivityFeed={() => setShowActivityFeed(true)}
               onResetDatabase={async () => {
                 if (confirm('Reset database to default state?')) {
+                  localStorage.clear();
                   await fetch('/api/reset', { method: 'POST' });
                   window.location.reload();
                 }
@@ -516,6 +517,7 @@ export default function App() {
         isOpen={showActivityFeed}
         onClose={() => setShowActivityFeed(false)}
         activityLogs={activityLogs}
+        onDeleteActivity={(id) => setActivityLogs(prev => (prev || []).filter(a => a.id !== id))}
         onNavigateTab={setCurrentTab}
       />
 

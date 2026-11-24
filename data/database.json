@@ -1,11 +1,11 @@
 {
   "userProfile": {
     "name": "Tarang",
-    "streak": 12,
-    "currentWeightKg": 63,
+    "streak": 13,
+    "currentWeightKg": 88.8,
     "weightChangeKg": 1.2,
-    "muscleMassKg": 54.7,
-    "bodyFatPercent": 14.1,
+    "muscleMassKg": 65.4,
+    "bodyFatPercent": 11.1,
     "bodyFatChangePercent": -0.8,
     "targetWeightKg": 65,
     "startingWeightKg": 59.8,
@@ -23,7 +23,7 @@
       "focus": "Push",
       "isToday": false,
       "muscleGroup": "Chest · Shoulders · Triceps",
-      "status": "completed"
+      "status": "upcoming"
     },
     {
       "day": "Tue",
@@ -77,7 +77,7 @@
   },
   "nutritionToday": {
     "date": "2026-11-24",
-    "waterGlasses": 7,
+    "waterGlasses": 10,
     "meals": [
       {
         "id": "m1",
@@ -123,6 +123,15 @@
         "protein": 30,
         "carbs": 4,
         "fat": 2
+      },
+      {
+        "id": "m_1795515373837_zwj2",
+        "name": "Garbage Test Protein Mega-Shake 999g",
+        "category": "Snacks",
+        "calories": 999,
+        "protein": 88,
+        "carbs": 66,
+        "fat": 11
       }
     ]
   },
@@ -160,15 +169,35 @@
       "notes": "Morning check-in"
     },
     {
-      "id": "weight_2026-11-24_1795513399712",
+      "id": "w_1795515373870",
       "date": "2026-11-24",
-      "weightKg": 63,
-      "bodyFatPercent": 10,
-      "notes": "Weigh in",
-      "energyLevel": 4
+      "weightKg": 88.8,
+      "muscleMassKg": 65.4,
+      "bodyFatPercent": 11.1,
+      "notes": "Garbage test morning weigh-in"
     }
   ],
   "workoutLogs": [
+    {
+      "id": "wo_1795515373877",
+      "date": "2026-11-24",
+      "routineName": "Garbage Test Titan Leg Blast",
+      "durationMinutes": 62,
+      "totalVolumeKg": 12450,
+      "exercises": [
+        {
+          "exerciseName": "Barbell Squat",
+          "sets": [
+            {
+              "setNum": 1,
+              "weightKg": 140,
+              "reps": 8,
+              "completed": true
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "wo_1",
       "date": "2026-11-22",
@@ -231,7 +260,7 @@
   "nutritionLogs": [
     {
       "date": "2026-11-24",
-      "waterGlasses": 7,
+      "waterGlasses": 10,
       "meals": [
         {
           "id": "m1",
@@ -277,6 +306,15 @@
           "protein": 30,
           "carbs": 4,
           "fat": 2
+        },
+        {
+          "id": "m_1795515373837_zwj2",
+          "name": "Garbage Test Protein Mega-Shake 999g",
+          "category": "Snacks",
+          "calories": 999,
+          "protein": 88,
+          "carbs": 66,
+          "fat": 11
         }
       ]
     },
@@ -408,6 +446,61 @@
     }
   ],
   "activityLogs": [
+    {
+      "id": "act_1795515647829_gbyi",
+      "timestamp": "2026-11-24T10:20:47.829Z",
+      "date": "2026-11-24",
+      "type": "nutrition",
+      "title": "Logged Lunch",
+      "description": "GARBAGE_TEST_TRIPLE_CHEESEBURGER_9999 • 1450 kcal (85g P)",
+      "icon": "Utensils",
+      "badgeColor": "purple",
+      "metadata": {}
+    },
+    {
+      "id": "act_1795515373897_i9ek",
+      "timestamp": "2026-11-24T10:16:13.897Z",
+      "date": "2026-11-24",
+      "type": "workout",
+      "title": "Finished Garbage Test Titan Leg Blast",
+      "description": "62 mins • 12,450 kg volume • 1 exercises completed",
+      "icon": "Dumbbell",
+      "badgeColor": "purple",
+      "metadata": {}
+    },
+    {
+      "id": "act_1795515373870_vr7n",
+      "timestamp": "2026-11-24T10:16:13.870Z",
+      "date": "2026-11-24",
+      "type": "weight",
+      "title": "Recorded Daily Weight",
+      "description": "88.8 kg • 11.1% Body Fat",
+      "icon": "Scale",
+      "badgeColor": "emerald",
+      "metadata": {}
+    },
+    {
+      "id": "act_1795515373863_tooj",
+      "timestamp": "2026-11-24T10:16:13.863Z",
+      "date": "2026-11-24",
+      "type": "water",
+      "title": "Logged Water",
+      "description": "+750 ml (2500 ml total)",
+      "icon": "Droplets",
+      "badgeColor": "cyan",
+      "metadata": {}
+    },
+    {
+      "id": "act_1795515373837_8qv2",
+      "timestamp": "2026-11-24T10:16:13.837Z",
+      "date": "2026-11-24",
+      "type": "nutrition",
+      "title": "Logged Snacks",
+      "description": "Garbage Test Protein Mega-Shake 999g • 999 kcal (88g P)",
+      "icon": "Utensils",
+      "badgeColor": "purple",
+      "metadata": {}
+    },
     {
       "id": "act_1795514310957_nn8u",
       "timestamp": "2026-11-24T09:58:30.957Z",

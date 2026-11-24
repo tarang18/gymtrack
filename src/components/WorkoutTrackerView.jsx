@@ -278,6 +278,14 @@ export default function WorkoutTrackerView({
     }
   };
 
+  // Delete completed workout from history
+  const handleDeleteWorkout = (id) => {
+    if (confirm('Delete this workout session from history?')) {
+      const updated = workoutLogs.filter(w => w.id !== id);
+      setWorkoutLogs(updated);
+    }
+  };
+
   // Filter exercises
   const filteredExercises = EXERCISE_LIBRARY.filter(ex => {
     const matchesMuscle = exerciseFilterMuscle === 'All' || ex.muscle === exerciseFilterMuscle;
@@ -794,7 +802,16 @@ export default function WorkoutTrackerView({
                 <div key={log.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-md">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-800 gap-2">
                     <div>
-                      <span className="text-xs font-mono font-bold text-emerald-400">{log.date}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold text-emerald-400">{log.date}</span>
+                        <button
+                          onClick={() => handleDeleteWorkout(log.id)}
+                          className="p-1 rounded text-slate-500 hover:text-rose-400 transition-colors"
+                          title="Delete workout log"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                       <h3 className="text-base font-black text-white">{log.routineName}</h3>
                     </div>
                     <div className="flex items-center gap-4 text-xs font-bold text-slate-300">
