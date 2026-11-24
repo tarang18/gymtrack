@@ -1,13 +1,13 @@
 @echo off
 echo ========================================================
-echo       Pushing FitPulse Gym Tracker to GitHub
+echo       Pushing GymTrack to GitHub (tarang18)
 echo ========================================================
 echo.
-echo Make sure you have created the repository on GitHub:
+echo Make sure you have created the empty repository on GitHub:
 echo URL: https://github.com/new
-echo Repository Name: fitpulse-gym-tracker
+echo Repository Name: gymtrack
 echo.
-echo Pushing commits to https://github.com/ShauryaKharb2025/fitpulse-gym-tracker.git ...
+echo Pushing commits to https://github.com/tarang18/gymtrack.git ...
 git push -u origin main
 echo.
 pause

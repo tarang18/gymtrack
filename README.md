@@ -79,8 +79,8 @@ Built with **React**, **Vite**, and **Tailwind CSS**.
 ### Quick Start
 ```bash
 # 1. Clone repository
-git clone https://github.com/ShauryaKharb2025/fitpulse-gym-tracker.git
-cd fitpulse-gym-tracker
+git clone https://github.com/tarang18/gymtrack.git
+cd gymtrack
 
 # 2. Install dependencies
 npm install
