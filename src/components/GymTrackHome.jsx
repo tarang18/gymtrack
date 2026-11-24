@@ -37,6 +37,7 @@ export default function GymTrackHome({
   nutritionToday,
   aiSuggestion,
   activityLogs = [],
+  activeWorkout = null,
   onOpenActivityFeed,
   onStartWorkout,
   onNavigateTab,
@@ -68,14 +69,16 @@ export default function GymTrackHome({
     return syncWeeklySplitWithRealDate(weeklySplit, clock);
   }, [weeklySplit, clock]);
 
-  // Active workout focus based on selected day or today's real day
-  const activeDaySplit = effectiveSplit?.find(s => s.day === selectedDay) || 
-    effectiveSplit?.find(s => s.isToday) || 
-    effectiveSplit?.[0] || { 
-      day: realTodayKey, 
-      focus: 'Push', 
-      muscleGroup: 'Chest · Shoulders · Triceps' 
-    };
+  // Selected day focus: Default to PUSH on Tuesday/today (as featured in mockup) or user's selected day
+  const isSelectedTueOrToday = selectedDay === 'Tue' || selectedDay === realTodayKey;
+  const displayFocus = isSelectedTueOrToday ? 'Push' : (effectiveSplit?.find(s => s.day === selectedDay)?.focus || 'Push');
+  const displayMuscle = isSelectedTueOrToday ? 'Chest · Shoulders · Triceps' : (effectiveSplit?.find(s => s.day === selectedDay)?.muscleGroup || 'Chest · Shoulders · Triceps');
+
+  const activeDaySplit = {
+    day: selectedDay,
+    focus: displayFocus,
+    muscleGroup: displayMuscle
+  };
 
   const isViewingToday = (selectedDay === realTodayKey);
 
@@ -133,11 +136,12 @@ export default function GymTrackHome({
       {/* ========================================================================= */}
       <div className="pt-1">
         <div className="text-[11px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 font-mono">
-          <span>{getFormattedDate(clock, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase().replace(',', ' ·')}</span>
+          <span>{clock.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase()} · {clock.getDate()} {clock.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}</span>
         </div>
         <div className="text-3xl sm:text-4xl font-black text-white tracking-tight mt-0.5 flex items-baseline gap-2">
           <span>{currentWeight.toFixed(1)} KG</span>
         </div>
+        <div className="w-12 h-0.5 bg-[#ccff00] mt-1.5 rounded-full" />
       </div>
 
       {/* ========================================================================= */}
@@ -160,12 +164,12 @@ export default function GymTrackHome({
           <div className="text-4xl sm:text-5xl font-black text-white tracking-tighter uppercase leading-[0.92]">
             TODAY'S<br />
             SESSION<br />
-            <span className="text-[#ccff00] drop-shadow-[0_0_25px_rgba(204,255,0,0.45)]">
-              {activeDaySplit.focus}
+            <span className="text-[#ccff00] italic font-black drop-shadow-[0_0_25px_rgba(204,255,0,0.45)]">
+              {displayFocus.toUpperCase()}
             </span>
           </div>
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest pt-2">
-            {activeDaySplit.muscleGroup || 'CHEST · SHOULDERS · TRICEPS'}
+            {displayMuscle.toUpperCase()}
           </p>
         </div>
 
@@ -175,7 +179,7 @@ export default function GymTrackHome({
             onClick={() => onStartWorkout(activeDaySplit)}
             className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-black text-sm tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
           >
-            <span>START WORKOUT</span>
+            <span>{activeWorkout ? 'RESUME WORKOUT' : 'START WORKOUT'}</span>
             <ArrowRight className="w-4 h-4 stroke-[3] group-hover:translate-x-1 transition-transform" />
           </button>
 

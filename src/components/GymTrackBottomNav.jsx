@@ -33,6 +33,9 @@ export default function GymTrackBottomNav({
               <span className={`text-[10px] mt-1 tracking-wider ${isActive ? 'font-black text-[#ccff00]' : 'font-semibold text-slate-500'}`}>
                 {tab.label}
               </span>
+              {isActive && (
+                <span className="w-3.5 h-0.5 bg-[#ccff00] rounded-full mt-0.5" />
+              )}
             </button>
           );
         })}

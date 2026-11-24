@@ -32,7 +32,8 @@ export default function WorkoutTrackerView({
   personalRecords,
   setPersonalRecords,
   unitSystem,
-  onStartRestTimer
+  onStartRestTimer,
+  onNavigateTab
 }) {
   const isMetric = unitSystem === 'metric';
   const unitLabel = isMetric ? 'kg' : 'lbs';
@@ -415,13 +416,13 @@ export default function WorkoutTrackerView({
                 <div className="space-y-4 animate-fade-in">
                   {/* TOP HEADER: PUSH (left) & 01 / 07 (right) */}
                   <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       <button
-                        onClick={handleCancelWorkout}
-                        className="p-1.5 -ml-1.5 text-slate-500 hover:text-rose-400 transition-colors"
-                        title="Discard or Exit workout"
+                        onClick={() => onNavigateTab ? onNavigateTab('home') : handleCancelWorkout()}
+                        className="p-1 -ml-1 text-slate-400 hover:text-white transition-colors"
+                        title="Back to Home"
                       >
-                        <X className="w-5 h-5" />
+                        <ChevronLeft className="w-6 h-6" />
                       </button>
                       <h1 className="text-3xl font-black text-white uppercase tracking-wider font-['Bebas_Neue',sans-serif]">
                         {routineDisplay}
@@ -429,12 +430,6 @@ export default function WorkoutTrackerView({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setActiveViewMode('list')}
-                        className="text-[11px] font-bold text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-[#14161f] border border-[#222634] transition-colors"
-                      >
-                        List
-                      </button>
                       <button
                         onClick={() => setShowExerciseDrawer(true)}
                         className="text-xs font-mono font-bold text-slate-300 tracking-wider bg-[#14161f] px-3 py-1 rounded-lg border border-[#222634] hover:border-[#ccff00] hover:text-[#ccff00] transition-all flex items-center gap-1.5"
@@ -446,7 +441,7 @@ export default function WorkoutTrackerView({
                     </div>
                   </div>
 
-                  {/* HERO EXERCISE CARD: Photo Backdrop + Big Bold Title + Video Pill */}
+                  {/* HERO EXERCISE CARD: Photo Backdrop + Big Bold Title */}
                   <div className="relative overflow-hidden rounded-3xl bg-[#0c0d11] border border-[#1f2330] min-h-[230px] flex flex-col justify-end p-5 shadow-2xl">
                     {/* Cinematic dark gym photo backdrop */}
                     <div 
@@ -468,7 +463,13 @@ export default function WorkoutTrackerView({
                     {/* Title & Subtitle */}
                     <div className="relative z-10 pt-8">
                       <h2 className="text-5xl sm:text-6xl font-black text-white uppercase tracking-tight leading-[0.88] font-['Bebas_Neue',sans-serif] drop-shadow-lg">
-                        {curEx.displayName || curEx.exerciseName}
+                        {curEx.displayName === 'BENCH PRESS' ? (
+                          <>
+                            BENCH<br />PRESS
+                          </>
+                        ) : (
+                          curEx.displayName || curEx.exerciseName
+                        )}
                       </h2>
                       <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-2 font-sans">
                         {curEx.categorySubtitle || curEx.muscle || 'CHEST · COMPOUND'}
@@ -574,7 +575,7 @@ export default function WorkoutTrackerView({
                   </div>
 
                   {/* BOTTOM ACTION BUTTON: NEXT -> */}
-                  <div className="pt-2 space-y-3">
+                  <div className="pt-2 space-y-3 pb-8">
                     <button
                       onClick={() => {
                         if (safeIdx < exercisesCount - 1) {

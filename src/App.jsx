@@ -406,6 +406,7 @@ export default function App() {
             nutritionToday={nutritionToday}
             aiSuggestion={aiSuggestion}
             activityLogs={activityLogs}
+            activeWorkout={activeWorkout}
             onOpenActivityFeed={() => setShowActivityFeed(true)}
             onStartWorkout={handleStartWorkout}
             onNavigateTab={(tab) => setCurrentTab(tab)}
@@ -415,7 +416,7 @@ export default function App() {
 
         {/* TAB 2: WORKOUT */}
         {currentTab === 'workouts' && (
-          <div className="space-y-4 animate-fade-in pb-20">
+          <div className="space-y-4 animate-fade-in pb-10">
             {!activeWorkout && (
               <div className="flex items-center justify-between pt-1 mb-2">
                 <button 
@@ -437,6 +438,7 @@ export default function App() {
               setPersonalRecords={setPersonalRecords}
               unitSystem={userProfile.unitSystem || 'metric'}
               onStartRestTimer={handleStartRestTimer}
+              onNavigateTab={(tab) => setCurrentTab(tab)}
             />
           </div>
         )}
@@ -580,12 +582,14 @@ export default function App() {
 
       </main>
 
-      {/* Mobile-Native Bottom Navigation Bar */}
-      <GymTrackBottomNav
-        currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
-        onOpenQuickAdd={() => setShowQuickActionModal(true)}
-      />
+      {/* Mobile-Native Bottom Navigation Bar (Hidden during active live workout to match right phone mockup) */}
+      {(!activeWorkout || currentTab !== 'workouts') && (
+        <GymTrackBottomNav
+          currentTab={currentTab}
+          setCurrentTab={setCurrentTab}
+          onOpenQuickAdd={() => setShowQuickActionModal(true)}
+        />
+      )}
 
       {/* Floating Rest Timer */}
       <FloatingRestTimer
