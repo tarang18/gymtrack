@@ -1,0 +1,405 @@
+import React, { useState, useEffect, useRef } from 'react';
+import GymTrackHome from './components/GymTrackHome';
+import GymTrackBottomNav from './components/GymTrackBottomNav';
+import QuickActionModal from './components/QuickActionModal';
+import GymTrackProfileView from './components/GymTrackProfileView';
+
+import NutritionTrackerView from './components/NutritionTrackerView';
+import WorkoutTrackerView from './components/WorkoutTrackerView';
+import WeightTrackerView from './components/WeightTrackerView';
+import BodyImageView from './components/BodyImageView';
+import BodyMeasurementsView from './components/BodyMeasurementsView';
+import AnalyticsView from './components/AnalyticsView';
+import FloatingRestTimer from './components/FloatingRestTimer';
+
+import { fetchBackendData, syncBackendData } from './utils/apiClient';
+import { DEFAULT_DATABASE } from './data/defaultData';
+
+export default function App() {
+  // Master State loaded from backend or local fallback
+  const [userProfile, setUserProfile] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_profile');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.userProfile;
+  });
+
+  const [weeklySplit, setWeeklySplit] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_weekly_split');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.weeklySplit;
+  });
+
+  const [aiSuggestion, setAiSuggestion] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_ai_suggestion');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.aiSuggestion;
+  });
+
+  const [nutritionToday, setNutritionToday] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_nutrition');
+    const today = new Date().toISOString().split('T')[0];
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.date === today) return parsed;
+    }
+    return DEFAULT_DATABASE.nutritionToday;
+  });
+
+  const [weightLogs, setWeightLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_weight_logs');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.weightLogs;
+  });
+
+  const [workoutLogs, setWorkoutLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_workout_logs');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.workoutLogs;
+  });
+
+  const [personalRecords, setPersonalRecords] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_prs');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.personalRecords;
+  });
+
+  const [measurements, setMeasurements] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_measurements');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const [photos, setPhotos] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_photos');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // Current navigation tab: 'home', 'workouts', 'nutrition', 'progress', 'profile'
+  const [currentTab, setCurrentTab] = useState('home');
+  const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
+
+  // Quick Action Modal State
+  const [showQuickActionModal, setShowQuickActionModal] = useState(false);
+
+  // Active Live Workout State
+  const [activeWorkout, setActiveWorkout] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_active_workout');
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  // Floating Rest Timer State
+  const [timerState, setTimerState] = useState({
+    visible: false,
+    isRunning: false,
+    timeLeft: 60,
+    totalTime: 60
+  });
+
+  // 1. Initial Load from Backend API
+  useEffect(() => {
+    async function initFromBackend() {
+      const data = await fetchBackendData();
+      if (data) {
+        if (data.userProfile) setUserProfile(data.userProfile);
+        if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
+        if (data.nutritionToday) setNutritionToday(data.nutritionToday);
+        if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
+        if (data.weightLogs) setWeightLogs(data.weightLogs);
+        if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
+        if (data.personalRecords) setPersonalRecords(data.personalRecords);
+      }
+    }
+    initFromBackend();
+  }, []);
+
+  // 2. Persistent synchronization to localStorage & debounced backend disk write
+  const syncTimerRef = useRef(null);
+
+  useEffect(() => {
+    localStorage.setItem('gymtrack_profile', JSON.stringify(userProfile));
+    localStorage.setItem('gymtrack_weekly_split', JSON.stringify(weeklySplit));
+    localStorage.setItem('gymtrack_nutrition', JSON.stringify(nutritionToday));
+    localStorage.setItem('gymtrack_ai_suggestion', JSON.stringify(aiSuggestion));
+    localStorage.setItem('gymtrack_weight_logs', JSON.stringify(weightLogs));
+    localStorage.setItem('gymtrack_workout_logs', JSON.stringify(workoutLogs));
+    localStorage.setItem('gymtrack_prs', JSON.stringify(personalRecords));
+    localStorage.setItem('gymtrack_measurements', JSON.stringify(measurements));
+    localStorage.setItem('gymtrack_photos', JSON.stringify(photos));
+
+    // Debounced sync to backend /data/database.json
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      syncBackendData({
+        userProfile,
+        weeklySplit,
+        nutritionToday,
+        aiSuggestion,
+        weightLogs,
+        workoutLogs,
+        personalRecords,
+        measurements,
+        photos
+      });
+    }, 1500);
+  }, [userProfile, weeklySplit, nutritionToday, aiSuggestion, weightLogs, workoutLogs, personalRecords, measurements, photos]);
+
+  // Start Workout helper
+  const handleStartPushWorkout = () => {
+    const pushWorkout = {
+      id: `workout_${Date.now()}`,
+      name: 'Push Day (Chest · Shoulders · Triceps)',
+      startTime: new Date().toISOString(),
+      exercises: [
+        {
+          exerciseId: 'bench_press',
+          exerciseName: 'Barbell Bench Press',
+          muscle: 'Chest',
+          defaultRest: 90,
+          sets: [
+            { setNum: 1, weightKg: 60, reps: 10, rpe: 7, type: 'warmup', completed: false },
+            { setNum: 2, weightKg: 75, reps: 8, rpe: 8, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 85, reps: 6, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'incline_db_press',
+          exerciseName: 'Incline Dumbbell Press (AI Recommended)',
+          muscle: 'Upper Chest',
+          defaultRest: 75,
+          sets: [
+            { setNum: 1, weightKg: 28, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 30, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        }
+      ]
+    };
+    setActiveWorkout(pushWorkout);
+    setCurrentTab('workouts');
+  };
+
+  // Quick Action Handler
+  const handleSelectQuickAction = (actionId) => {
+    if (actionId === 'ai_food') {
+      setCurrentTab('nutrition');
+    } else if (actionId === 'weight') {
+      setCurrentTab('progress');
+      setProgressSubTab('weight');
+    } else if (actionId === 'workout') {
+      handleStartPushWorkout();
+    } else if (actionId === 'timer') {
+      setTimerState({
+        visible: true,
+        isRunning: true,
+        timeLeft: 60,
+        totalTime: 60
+      });
+    } else if (actionId === 'photo') {
+      setCurrentTab('progress');
+      setProgressSubTab('photos');
+    }
+  };
+
+  // Rest Timer Trigger
+  const handleStartRestTimer = (seconds = 60) => {
+    setTimerState({
+      visible: true,
+      isRunning: true,
+      timeLeft: seconds,
+      totalTime: seconds
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0c14] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+      
+      {/* Mobile-First Centered Container */}
+      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-20">
+        
+        {/* TAB 1: HOME (Screenshot Native Recreation) */}
+        {currentTab === 'home' && (
+          <GymTrackHome
+            userProfile={userProfile}
+            weeklySplit={weeklySplit}
+            nutritionToday={nutritionToday}
+            aiSuggestion={aiSuggestion}
+            onStartWorkout={handleStartPushWorkout}
+            onNavigateTab={(tab) => setCurrentTab(tab)}
+            onOpenQuickAdd={() => setShowQuickActionModal(true)}
+          />
+        )}
+
+        {/* TAB 2: WORKOUT */}
+        {currentTab === 'workouts' && (
+          <div className="space-y-4 animate-fade-in pb-20">
+            <div className="flex items-center justify-between pt-1 mb-2">
+              <button 
+                onClick={() => setCurrentTab('home')}
+                className="text-xs font-bold text-purple-400 flex items-center gap-1"
+              >
+                ← Back to Home
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-400">Push Day Session</span>
+            </div>
+
+            <WorkoutTrackerView
+              activeWorkout={activeWorkout}
+              setActiveWorkout={setActiveWorkout}
+              workoutLogs={workoutLogs}
+              setWorkoutLogs={setWorkoutLogs}
+              personalRecords={personalRecords}
+              setPersonalRecords={setPersonalRecords}
+              unitSystem={userProfile.unitSystem || 'metric'}
+              onStartRestTimer={handleStartRestTimer}
+            />
+          </div>
+        )}
+
+        {/* TAB 3: NUTRITION & AI FOOD TRACKER */}
+        {currentTab === 'nutrition' && (
+          <div className="space-y-4 animate-fade-in pb-20">
+            <div className="flex items-center justify-between pt-1 mb-2">
+              <button 
+                onClick={() => setCurrentTab('home')}
+                className="text-xs font-bold text-purple-400 flex items-center gap-1"
+              >
+                ← Back to Home
+              </button>
+              <span className="text-xs font-mono font-bold text-emerald-400">AI Nutrition Hub</span>
+            </div>
+
+            <NutritionTrackerView
+              nutritionToday={nutritionToday}
+              setNutritionToday={setNutritionToday}
+              userProfile={userProfile}
+              setUserProfile={setUserProfile}
+            />
+          </div>
+        )}
+
+        {/* TAB 4: PROGRESS & ANALYTICS */}
+        {currentTab === 'progress' && (
+          <div className="space-y-4 animate-fade-in pb-20">
+            <div className="flex items-center justify-between pt-1 mb-2">
+              <button 
+                onClick={() => setCurrentTab('home')}
+                className="text-xs font-bold text-purple-400 flex items-center gap-1"
+              >
+                ← Back to Home
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-400">Progress Tracker</span>
+            </div>
+
+            {/* Sub-tab pills for Progress */}
+            <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800 overflow-x-auto">
+              {[
+                { id: 'weight', label: 'Weight' },
+                { id: 'photos', label: 'Photos' },
+                { id: 'measurements', label: 'Tape' },
+                { id: 'analytics', label: 'Heatmap' }
+              ].map(st => (
+                <button
+                  key={st.id}
+                  onClick={() => setProgressSubTab(st.id)}
+                  className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    progressSubTab === st.id 
+                      ? 'bg-purple-600 text-white shadow-md' 
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {progressSubTab === 'weight' && (
+              <WeightTrackerView
+                weightLogs={weightLogs}
+                setWeightLogs={setWeightLogs}
+                userProfile={userProfile}
+                setUserProfile={setUserProfile}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+
+            {progressSubTab === 'photos' && (
+              <BodyImageView
+                photos={photos}
+                setPhotos={setPhotos}
+                weightLogs={weightLogs}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+
+            {progressSubTab === 'measurements' && (
+              <BodyMeasurementsView
+                measurements={measurements}
+                setMeasurements={setMeasurements}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+
+            {progressSubTab === 'analytics' && (
+              <AnalyticsView
+                workoutLogs={workoutLogs}
+                weightLogs={weightLogs}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: PROFILE */}
+        {currentTab === 'profile' && (
+          <div className="space-y-4 animate-fade-in pb-20">
+            <div className="flex items-center justify-between pt-1 mb-2">
+              <button 
+                onClick={() => setCurrentTab('home')}
+                className="text-xs font-bold text-purple-400 flex items-center gap-1"
+              >
+                ← Back to Home
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-400">Tarang's Profile</span>
+            </div>
+
+            <GymTrackProfileView
+              userProfile={userProfile}
+              setUserProfile={setUserProfile}
+              allState={{
+                userProfile,
+                weeklySplit,
+                nutritionToday,
+                aiSuggestion,
+                weightLogs,
+                workoutLogs,
+                personalRecords,
+                measurements,
+                photos
+              }}
+              onResetDatabase={async () => {
+                if (confirm('Reset database to default state?')) {
+                  await fetch('/api/reset', { method: 'POST' });
+                  window.location.reload();
+                }
+              }}
+            />
+          </div>
+        )}
+
+      </main>
+
+      {/* Mobile-Native Bottom Navigation Bar */}
+      <GymTrackBottomNav
+        currentTab={currentTab}
+        setCurrentTab={setCurrentTab}
+        onOpenQuickAdd={() => setShowQuickActionModal(true)}
+      />
+
+      {/* Floating Rest Timer */}
+      <FloatingRestTimer
+        timerState={timerState}
+        setTimerState={setTimerState}
+      />
+
+      {/* Quick Action Floating Modal */}
+      <QuickActionModal
+        isOpen={showQuickActionModal}
+        onClose={() => setShowQuickActionModal(false)}
+        onSelectAction={handleSelectQuickAction}
+      />
+
+    </div>
+  );
+}

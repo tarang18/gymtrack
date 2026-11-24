@@ -1,0 +1,643 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Scale, 
+  TrendingDown, 
+  TrendingUp, 
+  Target, 
+  Plus, 
+  Calendar, 
+  Download, 
+  Trash2, 
+  Flame, 
+  Sparkles,
+  Info,
+  Check
+} from 'lucide-react';
+import { calculateBMI, kgToLbs, lbsToKg, calculateMovingAverage } from '../utils/helpers';
+
+export default function WeightTrackerView({ 
+  weightLogs, 
+  setWeightLogs, 
+  userProfile, 
+  setUserProfile, 
+  unitSystem 
+}) {
+  const isMetric = unitSystem === 'metric';
+  const unitLabel = isMetric ? 'kg' : 'lbs';
+
+  // Modal / Form state
+  const [showLogModal, setShowLogModal] = useState(false);
+  const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
+  const [formWeight, setFormWeight] = useState('');
+  const [formBodyFat, setFormBodyFat] = useState('');
+  const [formNotes, setFormNotes] = useState('');
+  const [formEnergy, setFormEnergy] = useState(4);
+  const [selectedRange, setSelectedRange] = useState('30d'); // '7d', '30d', '90d', 'all'
+  const [hoveredPoint, setHoveredPoint] = useState(null);
+
+  // Sorted logs with moving average
+  const sortedLogs = useMemo(() => {
+    return calculateMovingAverage(weightLogs);
+  }, [weightLogs]);
+
+  // Filtered by range for the chart
+  const filteredLogs = useMemo(() => {
+    if (sortedLogs.length === 0) return [];
+    const now = new Date();
+    let daysToSubtract = 30;
+    if (selectedRange === '7d') daysToSubtract = 7;
+    else if (selectedRange === '90d') daysToSubtract = 90;
+    else if (selectedRange === 'all') daysToSubtract = 99999;
+
+    const cutoff = new Date(now.setDate(now.getDate() - daysToSubtract));
+    return sortedLogs.filter(item => new Date(item.date) >= cutoff);
+  }, [sortedLogs, selectedRange]);
+
+  // Latest and starting stats
+  const latestLog = sortedLogs[sortedLogs.length - 1] || { weightKg: userProfile.startingWeightKg };
+  const firstLog = sortedLogs[0] || { weightKg: userProfile.startingWeightKg };
+  const currentWeightKg = latestLog.weightKg;
+  const targetWeightKg = userProfile.targetWeightKg;
+  const startingWeightKg = userProfile.startingWeightKg || firstLog.weightKg;
+
+  // Conversions for display
+  const currentDisplay = isMetric ? currentWeightKg : kgToLbs(currentWeightKg);
+  const targetDisplay = isMetric ? targetWeightKg : kgToLbs(targetWeightKg);
+  const startDisplay = isMetric ? startingWeightKg : kgToLbs(startingWeightKg);
+
+  // Progress metrics
+  const totalChangeKg = currentWeightKg - startingWeightKg;
+  const totalChangeDisplay = isMetric ? totalChangeKg.toFixed(1) : (totalChangeKg * 2.20462).toFixed(1);
+
+  const goalDiffKg = targetWeightKg - currentWeightKg;
+  const goalDiffDisplay = Math.abs(isMetric ? goalDiffKg : kgToLbs(goalDiffKg)).toFixed(1);
+
+  // Progress toward goal percentage
+  const totalGoalSpan = Math.abs(targetWeightKg - startingWeightKg) || 1;
+  const currentProgressSpan = Math.abs(currentWeightKg - startingWeightKg);
+  const progressPercent = Math.min(100, Math.max(0, Math.round((currentProgressSpan / totalGoalSpan) * 100)));
+
+  // Weekly rate of change (over last 14 days)
+  const rateWeekly = useMemo(() => {
+    if (sortedLogs.length < 3) return 0;
+    const recent = sortedLogs.slice(-14);
+    if (recent.length < 2) return 0;
+    const diffKg = recent[recent.length - 1].weightKg - recent[0].weightKg;
+    const days = (new Date(recent[recent.length - 1].date) - new Date(recent[0].date)) / (1000 * 60 * 60 * 24) || 1;
+    const perWeek = (diffKg / days) * 7;
+    return isMetric ? perWeek.toFixed(2) : (perWeek * 2.20462).toFixed(2);
+  }, [sortedLogs, isMetric]);
+
+  const bmiInfo = calculateBMI(currentWeightKg, userProfile.heightCm);
+
+  // Save new log
+  const handleSaveLog = (e) => {
+    e.preventDefault();
+    if (!formWeight) return;
+
+    const enteredWeight = parseFloat(formWeight);
+    const weightInKg = isMetric ? enteredWeight : lbsToKg(enteredWeight);
+
+    const newEntry = {
+      id: `weight_${formDate}_${Date.now()}`,
+      date: formDate,
+      weightKg: Number(weightInKg.toFixed(1)),
+      bodyFatPercent: formBodyFat ? parseFloat(formBodyFat) : undefined,
+      notes: formNotes,
+      energyLevel: Number(formEnergy)
+    };
+
+    // Filter out existing entry for this date if present, then add new one
+    const updated = weightLogs.filter(l => l.date !== formDate);
+    updated.push(newEntry);
+    setWeightLogs(updated);
+
+    // Reset form
+    setFormWeight('');
+    setFormBodyFat('');
+    setFormNotes('');
+    setShowLogModal(false);
+  };
+
+  const handleDelete = (id) => {
+    if (confirm('Delete this weight entry?')) {
+      setWeightLogs(weightLogs.filter(l => l.id !== id));
+    }
+  };
+
+  // Export CSV
+  const handleExportCSV = () => {
+    let csv = 'Date,Weight(kg),Weight(lbs),BodyFat(%),Notes,Energy\n';
+    sortedLogs.forEach(l => {
+      csv += `${l.date},${l.weightKg},${kgToLbs(l.weightKg)},${l.bodyFatPercent || ''},"${(l.notes || '').replace(/"/g, '""')}",${l.energyLevel || ''}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `weight_history_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // SVG Chart computation
+  const chartData = useMemo(() => {
+    if (filteredLogs.length === 0) return null;
+    const weights = filteredLogs.map(l => isMetric ? l.weightKg : kgToLbs(l.weightKg));
+    const target = isMetric ? targetWeightKg : kgToLbs(targetWeightKg);
+    const minW = Math.floor(Math.min(...weights, target) - 1.5);
+    const maxW = Math.ceil(Math.max(...weights, target) + 1.5);
+
+    const width = 800;
+    const height = 280;
+    const padding = { top: 30, right: 30, bottom: 40, left: 55 };
+    const chartW = width - padding.left - padding.right;
+    const chartH = height - padding.top - padding.bottom;
+
+    const points = filteredLogs.map((item, index) => {
+      const val = isMetric ? item.weightKg : kgToLbs(item.weightKg);
+      const x = padding.left + (index / Math.max(1, filteredLogs.length - 1)) * chartW;
+      const y = padding.top + chartH - ((val - minW) / (maxW - minW || 1)) * chartH;
+      
+      const movVal = item.movingAvgKg ? (isMetric ? item.movingAvgKg : kgToLbs(item.movingAvgKg)) : val;
+      const movY = padding.top + chartH - ((movVal - minW) / (maxW - minW || 1)) * chartH;
+
+      return { x, y, movY, item, val };
+    });
+
+    // Target line Y
+    const targetY = padding.top + chartH - ((target - minW) / (maxW - minW || 1)) * chartH;
+
+    // SVG path string for actual weight
+    const pathD = points.reduce((acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`, '');
+    // Moving average path
+    const movPathD = points.reduce((acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.movY.toFixed(1)}`, '');
+    // Area fill
+    const areaD = `${pathD} L ${points[points.length - 1].x} ${padding.top + chartH} L ${points[0].x} ${padding.top + chartH} Z`;
+
+    return { width, height, padding, chartW, chartH, minW, maxW, points, pathD, movPathD, areaD, targetY, target };
+  }, [filteredLogs, isMetric, targetWeightKg]);
+
+  return (
+    <div className="space-y-6 pb-12">
+      
+      {/* Top Banner & Quick Action */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
+            <Scale className="w-8 h-8 text-emerald-400" />
+            Daily Weight & Composition
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Track daily bodyweight, detect true trends with 7-day smoothing, and monitor progress toward your goal.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </button>
+          <button
+            onClick={() => setShowLogModal(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.02]"
+          >
+            <Plus className="w-4 h-4 stroke-[3]" /> Log Weigh-In
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        
+        {/* Current Weight */}
+        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Current Weight</div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl sm:text-3xl font-black text-white mono-number">{currentDisplay}</span>
+            <span className="text-xs font-bold text-slate-400">{unitLabel}</span>
+          </div>
+          <div className="flex items-center gap-1 mt-2 text-xs font-semibold">
+            {totalChangeKg <= 0 ? (
+              <span className="text-emerald-400 flex items-center">
+                <TrendingDown className="w-3.5 h-3.5 mr-0.5" /> {totalChangeDisplay} {unitLabel}
+              </span>
+            ) : (
+              <span className="text-rose-400 flex items-center">
+                <TrendingUp className="w-3.5 h-3.5 mr-0.5" /> +{totalChangeDisplay} {unitLabel}
+              </span>
+            )}
+            <span className="text-slate-500">since start</span>
+          </div>
+        </div>
+
+        {/* Goal Target */}
+        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
+            <span>Goal Target</span>
+            <Target className="w-3.5 h-3.5 text-emerald-400" />
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl sm:text-3xl font-black text-emerald-400 mono-number">{targetDisplay}</span>
+            <span className="text-xs font-bold text-slate-400">{unitLabel}</span>
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs text-slate-400 font-semibold">
+            <span>{goalDiffDisplay} {unitLabel} remaining</span>
+            <span className="text-emerald-400">{progressPercent}%</span>
+          </div>
+          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5">
+            <div className="bg-emerald-400 h-full rounded-full transition-all" style={{ width: `${progressPercent}%` }}></div>
+          </div>
+        </div>
+
+        {/* Weekly Trend Rate */}
+        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Weekly Pace</div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl sm:text-3xl font-black text-white mono-number">
+              {rateWeekly > 0 ? `+${rateWeekly}` : rateWeekly}
+            </span>
+            <span className="text-xs font-bold text-slate-400">{unitLabel}/wk</span>
+          </div>
+          <div className="mt-2 text-xs font-medium text-slate-400">
+            {Math.abs(rateWeekly) > 0.3 && Math.abs(rateWeekly) < 1.0 ? (
+              <span className="text-emerald-400 font-bold flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" /> Optimal Healthy Pace
+              </span>
+            ) : Math.abs(rateWeekly) >= 1.0 ? (
+              <span className="text-amber-400 font-bold">Aggressive Deficit/Surplus</span>
+            ) : (
+              <span className="text-slate-400">Steady Maintenance</span>
+            )}
+          </div>
+        </div>
+
+        {/* BMI & Health Category */}
+        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">BMI Score</div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl sm:text-3xl font-black text-white mono-number">{bmiInfo.bmi}</span>
+            <span className="text-xs font-bold text-slate-400">kg/m²</span>
+          </div>
+          <div className={`mt-2 text-xs font-bold truncate ${bmiInfo.color}`}>
+            {bmiInfo.category}
+          </div>
+        </div>
+
+      </div>
+
+      {/* Main Interactive Weight Graph Card */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-3">
+          <div>
+            <h3 className="text-lg font-extrabold text-white flex items-center gap-2">
+              Weight Progression & 7-Day Trend
+            </h3>
+            <div className="flex items-center gap-4 text-xs text-slate-400 mt-1">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Daily Weigh-In
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> 7-Day Smoothed Average
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-3 h-0.5 bg-rose-400 border-b border-dashed border-rose-400"></span> Goal Line
+              </span>
+            </div>
+          </div>
+
+          {/* Time range buttons */}
+          <div className="flex items-center bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 self-start sm:self-auto">
+            {['7d', '30d', '90d', 'all'].map((r) => (
+              <button
+                key={r}
+                onClick={() => setSelectedRange(r)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold uppercase transition-all ${
+                  selectedRange === r 
+                    ? 'bg-emerald-500 text-black shadow-md' 
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* SVG Canvas Area */}
+        <div className="mt-4 relative overflow-x-auto">
+          {chartData ? (
+            <div className="min-w-[650px] relative">
+              <svg 
+                viewBox={`0 0 ${chartData.width} ${chartData.height}`} 
+                className="w-full h-auto drop-shadow-md select-none"
+              >
+                <defs>
+                  <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+
+                {/* Horizontal reference grid lines */}
+                {[0, 0.25, 0.5, 0.75, 1].map((pct, i) => {
+                  const y = chartData.padding.top + chartData.chartH * pct;
+                  const labelVal = (chartData.maxW - pct * (chartData.maxW - chartData.minW)).toFixed(1);
+                  return (
+                    <g key={i}>
+                      <line 
+                        x1={chartData.padding.left} 
+                        y1={y} 
+                        x2={chartData.width - chartData.padding.right} 
+                        y2={y} 
+                        stroke="#1f2937" 
+                        strokeDasharray="4 4" 
+                      />
+                      <text 
+                        x={chartData.padding.left - 10} 
+                        y={y + 4} 
+                        fill="#64748b" 
+                        fontSize="11" 
+                        fontFamily="monospace"
+                        textAnchor="end"
+                      >
+                        {labelVal}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Target Goal Dotted Line */}
+                <line 
+                  x1={chartData.padding.left} 
+                  y1={chartData.targetY} 
+                  x2={chartData.width - chartData.padding.right} 
+                  y2={chartData.targetY} 
+                  stroke="#f43f5e" 
+                  strokeWidth="2" 
+                  strokeDasharray="6 4" 
+                />
+                <text 
+                  x={chartData.width - chartData.padding.right} 
+                  y={chartData.targetY - 6} 
+                  fill="#f43f5e" 
+                  fontSize="11" 
+                  fontWeight="bold"
+                  textAnchor="end"
+                >
+                  Target ({chartData.target} {unitLabel})
+                </text>
+
+                {/* Shaded Area */}
+                <path d={chartData.areaD} fill="url(#weightAreaGrad)" />
+
+                {/* 7-day moving average curve (cyan) */}
+                <path 
+                  d={chartData.movPathD} 
+                  fill="none" 
+                  stroke="#38bdf8" 
+                  strokeWidth="2.5" 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round" 
+                />
+
+                {/* Actual weight line (emerald) */}
+                <path 
+                  d={chartData.pathD} 
+                  fill="none" 
+                  stroke="#10b981" 
+                  strokeWidth="3" 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round" 
+                />
+
+                {/* Interactive Points */}
+                {chartData.points.map((p, i) => (
+                  <circle
+                    key={i}
+                    cx={p.x}
+                    cy={p.y}
+                    r={hoveredPoint === i ? 6 : 3.5}
+                    fill={hoveredPoint === i ? '#ffffff' : '#10b981'}
+                    stroke="#090d16"
+                    strokeWidth="2"
+                    className="cursor-pointer transition-all hover:scale-150"
+                    onMouseEnter={() => setHoveredPoint(i)}
+                    onMouseLeave={() => setHoveredPoint(null)}
+                  />
+                ))}
+
+                {/* X-axis date labels */}
+                {chartData.points.filter((_, i) => i % Math.max(1, Math.floor(chartData.points.length / 6)) === 0).map((p, i) => (
+                  <text
+                    key={i}
+                    x={p.x}
+                    y={chartData.height - 10}
+                    fill="#64748b"
+                    fontSize="11"
+                    fontFamily="monospace"
+                    textAnchor="middle"
+                  >
+                    {p.item.date.slice(5)}
+                  </text>
+                ))}
+              </svg>
+
+              {/* Tooltip Overlay */}
+              {hoveredPoint !== null && chartData.points[hoveredPoint] && (
+                <div 
+                  className="absolute pointer-events-none p-3 rounded-xl bg-slate-950/95 border border-slate-700 shadow-2xl text-xs z-20 space-y-1 backdrop-blur-md"
+                  style={{
+                    left: `${Math.min(chartData.points[hoveredPoint].x + 10, chartData.width - 160)}px`,
+                    top: `${Math.max(10, chartData.points[hoveredPoint].y - 70)}px`
+                  }}
+                >
+                  <div className="font-bold text-white border-b border-slate-800 pb-1 flex items-center justify-between gap-3">
+                    <span>{chartData.points[hoveredPoint].item.date}</span>
+                    <span className="text-emerald-400 font-mono">{chartData.points[hoveredPoint].val} {unitLabel}</span>
+                  </div>
+                  {chartData.points[hoveredPoint].item.bodyFatPercent && (
+                    <div className="text-slate-400">
+                      Body Fat: <span className="text-white font-semibold">{chartData.points[hoveredPoint].item.bodyFatPercent}%</span>
+                    </div>
+                  )}
+                  {chartData.points[hoveredPoint].item.notes && (
+                    <div className="text-slate-300 italic max-w-[180px] truncate">
+                      "{chartData.points[hoveredPoint].item.notes}"
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="py-16 text-center text-slate-500">
+              No weight data available for this range. Click "Log Weigh-In" to begin!
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Weight History Table */}
+      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-lg">
+        <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
+          <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-emerald-400" />
+            Weigh-In Log History
+          </h3>
+          <span className="text-xs text-slate-400 font-semibold">{sortedLogs.length} Entries Recorded</span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm text-slate-300">
+            <thead className="bg-slate-950/60 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+              <tr>
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4">Weight ({unitLabel})</th>
+                <th className="py-3 px-4">7D Smoothed</th>
+                <th className="py-3 px-4">Body Fat %</th>
+                <th className="py-3 px-4">Energy</th>
+                <th className="py-3 px-4">Notes</th>
+                <th className="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              {[...sortedLogs].reverse().map((entry) => {
+                const displayW = isMetric ? entry.weightKg : kgToLbs(entry.weightKg);
+                const displayAvg = entry.movingAvgKg ? (isMetric ? entry.movingAvgKg : kgToLbs(entry.movingAvgKg)) : displayW;
+                return (
+                  <tr key={entry.id} className="hover:bg-slate-800/40 transition-colors">
+                    <td className="py-3 px-4 font-mono text-xs font-bold text-white">{entry.date}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-emerald-400">{displayW}</td>
+                    <td className="py-3 px-4 font-mono text-xs text-cyan-400">{displayAvg}</td>
+                    <td className="py-3 px-4 text-xs">{entry.bodyFatPercent ? `${entry.bodyFatPercent}%` : '-'}</td>
+                    <td className="py-3 px-4 text-xs">
+                      {entry.energyLevel ? '⭐'.repeat(entry.energyLevel) : '-'}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-400 max-w-xs truncate">{entry.notes || '-'}</td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={() => handleDelete(entry.id)}
+                        className="text-slate-500 hover:text-rose-400 p-1 rounded transition-colors"
+                        title="Delete log"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Log Weigh-In Modal */}
+      {showLogModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl relative">
+            <h2 className="text-xl font-extrabold text-white mb-4 flex items-center gap-2">
+              <Scale className="w-5 h-5 text-emerald-400" /> Log Daily Weigh-In
+            </h2>
+
+            <form onSubmit={handleSaveLog} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Date</label>
+                <input
+                  type="date"
+                  value={formDate}
+                  onChange={(e) => setFormDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm focus:border-emerald-500 focus:outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Weight ({unitLabel})
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder={isMetric ? "e.g. 78.5" : "e.g. 173.0"}
+                  value={formWeight}
+                  onChange={(e) => setFormWeight(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-lg font-bold focus:border-emerald-500 focus:outline-none"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Body Fat % (Optional)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder="e.g. 15.2"
+                  value={formBodyFat}
+                  onChange={(e) => setFormBodyFat(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Energy & Mood (1 to 5)
+                </label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((lvl) => (
+                    <button
+                      type="button"
+                      key={lvl}
+                      onClick={() => setFormEnergy(lvl)}
+                      className={`flex-1 py-1.5 rounded-lg text-sm font-bold border transition-all ${
+                        formEnergy === lvl 
+                          ? 'bg-emerald-500 text-black border-emerald-400' 
+                          : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {lvl}★
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Notes / Tags
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Fasted weigh-in, high sodium yesterday, feeling lean"
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setShowLogModal(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition-all"
+                >
+                  Save Entry
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

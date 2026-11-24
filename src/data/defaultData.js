@@ -1,0 +1,80 @@
+// Default Database Schema & Initial Tarang Profile
+
+export const DEFAULT_DATABASE = {
+  userProfile: {
+    name: 'Tarang',
+    streak: 12,
+    currentWeightKg: 61.0,
+    weightChangeKg: 1.2,
+    muscleMassKg: 54.5,
+    bodyFatPercent: 14.2,
+    bodyFatChangePercent: -0.8,
+    targetWeightKg: 65.0,
+    startingWeightKg: 59.8,
+    heightCm: 175,
+    unitSystem: 'metric',
+    dailyCalorieGoal: 2800,
+    dailyProteinGoal: 160,
+    dailyCarbsGoal: 320,
+    dailyFatGoal: 90,
+    dailyWaterGoalMl: 3500
+  },
+  weeklySplit: [
+    { day: 'Mon', focus: 'Push', isToday: true, muscleGroup: 'Chest · Shoulders · Triceps', status: 'active' },
+    { day: 'Tue', focus: 'Pull', isToday: false, muscleGroup: 'Back · Biceps · Rear Delts', status: 'upcoming' },
+    { day: 'Wed', focus: 'Legs', isToday: false, muscleGroup: 'Quads · Hamstrings · Calves', status: 'upcoming' },
+    { day: 'Thu', focus: 'Rest', isToday: false, muscleGroup: 'Recovery · Mobility', status: 'rest' },
+    { day: 'Fri', focus: 'Upper', isToday: false, muscleGroup: 'Upper Body Power', status: 'upcoming' },
+    { day: 'Sat', focus: 'Lower', isToday: false, muscleGroup: 'Lower Body Strength', status: 'upcoming' },
+    { day: 'Sun', focus: 'Rest', isToday: false, muscleGroup: 'Active Recovery', status: 'rest' }
+  ],
+  aiSuggestion: {
+    id: 'sugg_1',
+    title: 'Add Incline Dumbbell Press',
+    description: 'Based on your last 3 sessions, this can improve your upper chest activation by ~12%.',
+    targetMuscle: 'Upper Chest',
+    recommendedSets: '3 sets × 8-10 reps'
+  },
+  nutritionToday: {
+    date: new Date().toISOString().split('T')[0],
+    waterGlasses: 8,
+    meals: [
+      { id: 'm1', name: 'Scrambled Eggs (4 whole) with Sourdough', category: 'Breakfast', calories: 580, protein: 32, carbs: 46, fat: 28 },
+      { id: 'm2', name: 'Grilled Chicken (200g) with White Rice & Olive Oil', category: 'Lunch', calories: 780, protein: 58, carbs: 88, fat: 22 },
+      { id: 'm3', name: 'Whey Protein Shake (1 scoop) with Banana & Milk', category: 'Snacks', calories: 380, protein: 34, carbs: 42, fat: 6 },
+      { id: 'm4', name: 'Salmon Bowl with Roasted Sweet Potato', category: 'Dinner', calories: 570, protein: 44, carbs: 54, fat: 18 }
+    ]
+  },
+  weightLogs: [
+    { id: 'w1', date: '2026-11-03', weightKg: 59.8, muscleMassKg: 53.2, bodyFatPercent: 15.0, notes: 'Starting 4-week bulk phase' },
+    { id: 'w2', date: '2026-11-10', weightKg: 60.2, muscleMassKg: 53.8, bodyFatPercent: 14.8, notes: 'Strength increasing nicely' },
+    { id: 'w3', date: '2026-11-17', weightKg: 60.6, muscleMassKg: 54.1, bodyFatPercent: 14.5, notes: 'Good progressive overload' },
+    { id: 'w4', date: '2026-11-24', weightKg: 61.0, muscleMassKg: 54.5, bodyFatPercent: 14.2, notes: 'Up 1.2kg lean muscle mass!' }
+  ],
+  workoutLogs: [
+    {
+      id: 'wo_1',
+      date: '2026-11-22',
+      routineName: 'Push Day',
+      durationMinutes: 55,
+      totalVolumeKg: 7850,
+      exercises: [
+        {
+          exerciseId: 'bench_press',
+          exerciseName: 'Barbell Bench Press',
+          sets: [
+            { setNum: 1, weightKg: 60, reps: 10, completed: true },
+            { setNum: 2, weightKg: 75, reps: 8, completed: true },
+            { setNum: 3, weightKg: 85, reps: 6, completed: true }
+          ]
+        }
+      ]
+    }
+  ],
+  personalRecords: {
+    bench_press: { exerciseName: 'Barbell Bench Press', weightKg: 85, reps: 6, estimated1RM: 98, date: '2026-11-22' },
+    deadlift: { exerciseName: 'Conventional Deadlift', weightKg: 140, reps: 5, estimated1RM: 158, date: '2026-11-20' },
+    barbell_squat: { exerciseName: 'Barbell Squat', weightKg: 110, reps: 6, estimated1RM: 128, date: '2026-11-18' }
+  },
+  photos: []
+};
