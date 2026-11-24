@@ -59,6 +59,17 @@ export default function GymTrackProfileView({
     }
   };
 
+  const handleExportJSON = () => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(allState, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", `gymtrack_backup_${new Date().toISOString().split('T')[0]}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    showNotice('Backup downloaded to your device!');
+  };
+
   const showNotice = (msg) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(''), 4000);
@@ -150,14 +161,24 @@ export default function GymTrackProfileView({
           </button>
         </div>
 
-        <div className="pt-2">
+        <div className="pt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportJSON}
+            className="flex-1 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+            title="Download full JSON file of all workouts, meals & weights"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            <span>Download Backup (JSON)</span>
+          </button>
+
           <button
             type="button"
             onClick={onOpenActivityFeed}
-            className="w-full py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700 text-purple-300 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+            className="flex-1 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700 text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
           >
             <Activity className="w-4 h-4 text-purple-400" />
-            <span>View Activity Audit Trail ({allState?.activityLogs?.length || 0} Events)</span>
+            <span>Audit Trail ({allState?.activityLogs?.length || 0})</span>
           </button>
         </div>
       </div>
