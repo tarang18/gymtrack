@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
 import { EXERCISE_LIBRARY } from '../data/initialData';
+import { calculateBMI } from '../utils/helpers';
 import { 
   getLocalDateString, 
   getFormattedDate, 
@@ -32,6 +33,7 @@ import {
 
 export default function GymTrackHome({
   userProfile,
+  setUserProfile,
   weeklySplit,
   setWeeklySplit,
   nutritionToday,
@@ -46,6 +48,9 @@ export default function GymTrackHome({
   const [selectedTutorial, setSelectedTutorial] = useState(null);
   const [showSplitEditor, setShowSplitEditor] = useState(false);
   const [showRoutinePreview, setShowRoutinePreview] = useState(false);
+  const [showHeightWeightModal, setShowHeightWeightModal] = useState(false);
+  const [tempHeight, setTempHeight] = useState(userProfile?.heightCm || 175);
+  const [tempWeight, setTempWeight] = useState(userProfile?.currentWeightKg || 61.4);
   const [tempSplit, setTempSplit] = useState(weeklySplit || []);
 
   // Live real-time clock synced every second
@@ -132,14 +137,25 @@ export default function GymTrackHome({
       </div>
 
       {/* ========================================================================= */}
-      {/* DATE & ATHLETE WEIGHT SUBHEADING */}
+      {/* DATE & ATHLETE WEIGHT SUBHEADING WITH LIVE HEIGHT & BMI */}
       {/* ========================================================================= */}
       <div className="pt-1">
         <div className="text-[11px] font-bold text-[#8e95a5] uppercase tracking-widest flex items-center gap-2 font-mono">
           <span>{clock.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase()} · {clock.getDate()} {clock.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}</span>
         </div>
-        <div className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-tight mt-0.5 flex items-baseline gap-2">
+        <div 
+          onClick={() => {
+            setTempHeight(userProfile?.heightCm || 175);
+            setTempWeight(currentWeight);
+            setShowHeightWeightModal(true);
+          }}
+          className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-tight mt-0.5 flex items-baseline gap-2.5 cursor-pointer group"
+          title="Click to view & update Height, Weight & BMI"
+        >
           <span>{currentWeight.toFixed(1)} KG</span>
+          <span className="text-xs font-mono font-bold text-slate-500 group-hover:text-[#ccff00] transition-colors">
+            · {userProfile?.heightCm || 175} CM · BMI {calculateBMI(currentWeight, userProfile?.heightCm || 175).bmi}
+          </span>
         </div>
       </div>
 
@@ -511,6 +527,103 @@ export default function GymTrackHome({
                 className="px-5 py-2 rounded-xl bg-[#ccff00] text-black font-black text-xs uppercase"
               >
                 Save Split
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* QUICK MODAL: UPDATE HEIGHT, WEIGHT & RECALCULATE BMI */}
+      {/* ========================================================================= */}
+      {showHeightWeightModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+          <div className="bg-[#0c0d12] border border-[#232734] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative">
+            <button
+              onClick={() => setShowHeightWeightModal(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            
+            <div className="flex items-center gap-2 mb-1">
+              <Scale className="w-5 h-5 text-[#ccff00]" />
+              <h3 className="text-xl font-condensed font-black text-white uppercase tracking-wider">
+                Height, Weight & BMI
+              </h3>
+            </div>
+            <p className="text-xs text-slate-400 mb-4">
+              Update your body metrics below. BMI recalculates automatically.
+            </p>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono font-bold uppercase text-[#ccff00] mb-1">
+                    Height (cm)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={tempHeight}
+                    onChange={(e) => setTempHeight(parseFloat(e.target.value) || 0)}
+                    className="w-full text-center font-mono font-bold text-xl text-white py-2.5 rounded-xl bg-[#14161f] border border-[#ccff00]/40 focus:border-[#ccff00] focus:outline-none"
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">
+                    Weight (kg)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={tempWeight}
+                    onChange={(e) => setTempWeight(parseFloat(e.target.value) || 0)}
+                    className="w-full text-center font-mono font-bold text-xl text-white py-2.5 rounded-xl bg-[#14161f] border border-[#232734] focus:border-[#ccff00] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Dynamic Live BMI Preview */}
+              {(() => {
+                const bmiData = calculateBMI(tempWeight, tempHeight);
+                return (
+                  <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Calculated BMI</span>
+                      <div className="text-3xl font-condensed font-black text-white leading-none mt-0.5">
+                        {bmiData.bmi} <span className={`text-xs font-bold ${bmiData.color}`}>• {bmiData.category}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-mono text-slate-500 block">
+                        Formula: kg / m²
+                      </span>
+                      <span className="text-[11px] font-mono font-bold text-[#ccff00]">
+                        {tempWeight} kg / {((tempHeight || 175) / 100).toFixed(2)} m
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <button
+                onClick={() => {
+                  if (tempHeight > 0 && tempWeight > 0) {
+                    if (setUserProfile) {
+                      setUserProfile(prev => ({
+                        ...prev,
+                        heightCm: tempHeight,
+                        currentWeightKg: tempWeight
+                      }));
+                    }
+                    setShowHeightWeightModal(false);
+                  }
+                }}
+                className="w-full py-3.5 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-sm tracking-wider uppercase transition-all shadow-lg shadow-[#ccff00]/25"
+              >
+                Save & Update Metrics
               </button>
             </div>
           </div>

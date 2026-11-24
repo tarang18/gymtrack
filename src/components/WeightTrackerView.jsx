@@ -11,7 +11,8 @@ import {
   Flame, 
   Sparkles,
   Info,
-  Check
+  Check,
+  X
 } from 'lucide-react';
 import { calculateBMI, kgToLbs, lbsToKg, calculateMovingAverage } from '../utils/helpers';
 
@@ -27,6 +28,8 @@ export default function WeightTrackerView({
 
   // Modal / Form state
   const [showLogModal, setShowLogModal] = useState(false);
+  const [showHeightModal, setShowHeightModal] = useState(false);
+  const [tempHeight, setTempHeight] = useState(userProfile.heightCm || 175);
   const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
   const [formWeight, setFormWeight] = useState('');
   const [formBodyFat, setFormBodyFat] = useState('');
@@ -274,14 +277,27 @@ export default function WeightTrackerView({
           </div>
         </div>
 
-        {/* BMI & Health Category */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-sm relative overflow-hidden">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">BMI Score</div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-black text-white mono-number">{bmiInfo.bmi}</span>
-            <span className="text-xs font-bold text-slate-400">kg/m²</span>
+        {/* BMI & Health Category with Editable Height */}
+        <div className="p-4 rounded-2xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl relative overflow-hidden">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5]">BMI Score</span>
+            <button
+              onClick={() => {
+                setTempHeight(userProfile.heightCm || 175);
+                setShowHeightModal(true);
+              }}
+              className="text-[10px] font-mono font-bold text-[#ccff00] hover:underline flex items-center gap-1 bg-[#14161f] px-2 py-0.5 rounded border border-[#232734]"
+              title="Click to update athlete height"
+            >
+              <span>{userProfile?.heightCm || 175} cm</span>
+              <span className="text-xs">✎</span>
+            </button>
           </div>
-          <div className={`mt-2 text-xs font-bold truncate ${bmiInfo.color}`}>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-3xl font-condensed font-black text-white">{bmiInfo.bmi}</span>
+            <span className="text-xs font-bold text-slate-500 font-mono">kg/m²</span>
+          </div>
+          <div className={`mt-1.5 text-xs font-bold truncate ${bmiInfo.color}`}>
             {bmiInfo.category}
           </div>
         </div>
@@ -634,6 +650,73 @@ export default function WeightTrackerView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Edit Athlete Height */}
+      {showHeightModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+          <div className="bg-[#0c0d12] border border-[#232734] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative">
+            <button
+              onClick={() => setShowHeightModal(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-xl font-condensed font-black text-white uppercase tracking-wider flex items-center gap-2">
+              <Scale className="w-5 h-5 text-[#ccff00]" />
+              Update Height & BMI
+            </h3>
+            <p className="text-xs text-slate-400 mt-1 mb-4">
+              Enter your height in centimeters. Your BMI updates immediately.
+            </p>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-mono font-bold uppercase text-[#8e95a5] mb-1.5">
+                  Athlete Height (cm)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={tempHeight}
+                  onChange={(e) => setTempHeight(parseFloat(e.target.value) || 0)}
+                  className="w-full text-center font-mono font-bold text-2xl text-white py-3 rounded-2xl bg-[#14161f] border border-[#232734] focus:border-[#ccff00] focus:outline-none"
+                  autoFocus
+                />
+              </div>
+
+              {/* Preview Live Recalculated BMI */}
+              {(() => {
+                const previewBmi = calculateBMI(currentWeightKg, tempHeight);
+                return (
+                  <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Recalculated BMI</span>
+                      <div className="text-3xl font-condensed font-black text-white leading-none mt-0.5">
+                        {previewBmi.bmi} <span className={`text-xs font-bold ${previewBmi.color}`}>• {previewBmi.category}</span>
+                      </div>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-slate-400">
+                      @ {currentWeightKg} kg
+                    </span>
+                  </div>
+                );
+              })()}
+
+              <button
+                onClick={() => {
+                  if (tempHeight > 0) {
+                    setUserProfile(prev => ({ ...prev, heightCm: tempHeight }));
+                    setShowHeightModal(false);
+                  }
+                }}
+                className="w-full py-3.5 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-sm tracking-wider uppercase transition-all shadow-lg shadow-[#ccff00]/25"
+              >
+                Save & Apply BMI
+              </button>
+            </div>
           </div>
         </div>
       )}

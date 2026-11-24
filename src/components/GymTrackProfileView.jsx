@@ -15,6 +15,7 @@ import {
   Activity
 } from 'lucide-react';
 import { syncBackendData } from '../utils/apiClient';
+import { calculateBMI } from '../utils/helpers';
 
 export default function GymTrackProfileView({
   userProfile,
@@ -106,14 +107,20 @@ export default function GymTrackProfileView({
               TRIBE PRO
             </span>
           </div>
-          <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-400 font-semibold">
+          <div className="flex items-center gap-2.5 mt-1.5 text-xs text-slate-400 font-semibold flex-wrap">
             <span className="flex items-center gap-1 text-[#ccff00]">
               <Flame className="w-3.5 h-3.5 text-[#ccff00] fill-current" /> {userProfile?.streak || 12} Day Streak
             </span>
             <span>•</span>
             <span className="font-mono text-white font-bold">{userProfile?.currentWeightKg || 61.4} kg</span>
             <span>•</span>
-            <span className="text-[#ccff00] font-mono">{userProfile?.bodyFatPercent || 14.1}% BF</span>
+            <span className="font-mono text-slate-300 font-bold">{userProfile?.heightCm || 175} cm</span>
+            <span>•</span>
+            <span className="text-[#ccff00] font-mono font-bold">
+              BMI {calculateBMI(userProfile?.currentWeightKg || 61.4, userProfile?.heightCm || 175).bmi}
+            </span>
+            <span>•</span>
+            <span className="text-[#8e95a5] font-mono">{userProfile?.bodyFatPercent || 14.1}% BF</span>
           </div>
         </div>
       </div>
@@ -198,28 +205,71 @@ export default function GymTrackProfileView({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Current Weight (kg)</label>
+              <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">Weight (kg)</label>
               <input
                 type="number"
                 step="0.1"
                 value={profileForm.currentWeightKg || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, currentWeightKg: parseFloat(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
+                onChange={(e) => setProfileForm({ ...profileForm, currentWeightKg: parseFloat(e.target.value) || 0 })}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Goal Weight (kg)</label>
+              <label className="block text-[10px] font-mono font-bold uppercase text-[#ccff00] mb-1">Height (cm)</label>
+              <input
+                type="number"
+                step="0.5"
+                value={profileForm.heightCm || ''}
+                onChange={(e) => setProfileForm({ ...profileForm, heightCm: parseFloat(e.target.value) || 0 })}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#ccff00]/50 text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none shadow-sm shadow-[#ccff00]/10"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">Goal (kg)</label>
               <input
                 type="number"
                 step="0.1"
                 value={profileForm.targetWeightKg || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, targetWeightKg: parseFloat(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
+                onChange={(e) => setProfileForm({ ...profileForm, targetWeightKg: parseFloat(e.target.value) || 0 })}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
               />
             </div>
           </div>
+
+          {/* Live Dynamic BMI Calculator Card */}
+          {(() => {
+            const calculated = calculateBMI(profileForm.currentWeightKg, profileForm.heightCm);
+            return (
+              <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] font-mono font-bold text-[#8e95a5] uppercase tracking-widest flex items-center gap-1.5">
+                    <Scale className="w-3.5 h-3.5 text-[#ccff00]" />
+                    <span>Real-Time BMI Calculator</span>
+                  </div>
+                  <div className="flex items-baseline gap-2 mt-1">
+                    <span className="text-3xl font-condensed font-black text-white leading-none">
+                      {calculated.bmi || '--'}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-400">kg/m²</span>
+                    <span className={`text-xs font-bold ${calculated.color}`}>
+                      • {calculated.category}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <div className="text-[10px] font-mono text-slate-500">
+                    Formula: kg / m²
+                  </div>
+                  <div className="text-[11px] font-mono font-bold text-[#ccff00] mt-0.5">
+                    {profileForm.currentWeightKg || 0} kg / {((profileForm.heightCm || 175) / 100).toFixed(2)} m
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

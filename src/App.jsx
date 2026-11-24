@@ -401,6 +401,7 @@ export default function App() {
         {currentTab === 'home' && (
           <GymTrackHome
             userProfile={userProfile}
+            setUserProfile={setUserProfile}
             weeklySplit={weeklySplit}
             setWeeklySplit={setWeeklySplit}
             nutritionToday={nutritionToday}
