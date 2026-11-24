@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Scale, Dumbbell, Timer, Camera, X } from 'lucide-react';
+import { Sparkles, Scale, Dumbbell, Timer, Camera, Activity, X } from 'lucide-react';
 
 export default function QuickActionModal({
   isOpen,
@@ -15,6 +15,13 @@ export default function QuickActionModal({
       subtitle: 'Speak or type what you ate to auto-calculate calories',
       icon: Sparkles,
       color: 'bg-purple-500/20 text-purple-400 border-purple-500/30'
+    },
+    {
+      id: 'activity_feed',
+      title: 'Activity Feed & Audit Trail',
+      subtitle: 'Review every recorded meal, workout, water glass & check-in',
+      icon: Activity,
+      color: 'bg-violet-500/20 text-violet-400 border-violet-500/30'
     },
     {
       id: 'weight',

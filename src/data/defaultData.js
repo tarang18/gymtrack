@@ -135,5 +135,57 @@ export const DEFAULT_DATABASE = {
       notes: 'Week 4 current check-in. Up +1.2kg lean muscle mass, vascularity improving!',
       imageUrl: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=800&auto=format&fit=crop&q=80'
     }
+  ],
+  activityLogs: [
+    {
+      id: 'act_1',
+      timestamp: '2026-11-24T13:45:00Z',
+      date: '2026-11-24',
+      type: 'nutrition',
+      title: 'Logged Dinner',
+      description: 'Salmon Bowl with Roasted Sweet Potato • 570 kcal (44g P)',
+      icon: 'Utensils',
+      badgeColor: 'purple'
+    },
+    {
+      id: 'act_2',
+      timestamp: '2026-11-24T11:30:00Z',
+      date: '2026-11-24',
+      type: 'weight',
+      title: 'Morning Check-in Recorded',
+      description: 'Bodyweight: 61.0 kg (+1.2 kg gain) • 14.2% Body Fat',
+      icon: 'Scale',
+      badgeColor: 'emerald'
+    },
+    {
+      id: 'act_3',
+      timestamp: '2026-11-23T18:30:00Z',
+      date: '2026-11-23',
+      type: 'workout',
+      title: 'Completed Push Day Workout',
+      description: '55 mins • 7,850 kg volume • Bench Press PR: 85kg × 6',
+      icon: 'Dumbbell',
+      badgeColor: 'purple'
+    },
+    {
+      id: 'act_4',
+      timestamp: '2026-11-23T09:15:00Z',
+      date: '2026-11-23',
+      type: 'pr',
+      title: 'New Personal Record Broken!',
+      description: 'Barbell Bench Press: 85 kg × 6 reps (Est 1RM: 98 kg)',
+      icon: 'Trophy',
+      badgeColor: 'amber'
+    },
+    {
+      id: 'act_5',
+      timestamp: '2026-11-22T14:10:00Z',
+      date: '2026-11-22',
+      type: 'water',
+      title: 'Daily Hydration Goal Met',
+      description: '8 glasses consumed (2,000 ml)',
+      icon: 'Droplets',
+      badgeColor: 'cyan'
+    }
   ]
 };

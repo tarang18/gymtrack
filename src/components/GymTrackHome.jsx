@@ -29,6 +29,8 @@ export default function GymTrackHome({
   setWeeklySplit,
   nutritionToday,
   aiSuggestion,
+  activityLogs = [],
+  onOpenActivityFeed,
   onStartWorkout,
   onNavigateTab,
   onOpenQuickAdd
@@ -77,11 +79,15 @@ export default function GymTrackHome({
         </div>
 
         <button 
-          className="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
-          title="Notifications"
+          onClick={onOpenActivityFeed}
+          className="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-white transition-colors relative group"
+          title="Activity Log & Audit Trail"
         >
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-purple-500 ring-2 ring-slate-900"></span>
+          <Bell className="w-4 h-4 text-purple-400 group-hover:scale-110 transition-transform" />
+          <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 ring-2 ring-slate-900"></span>
+          </span>
         </button>
       </div>
 

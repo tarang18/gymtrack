@@ -3,6 +3,7 @@ import GymTrackHome from './components/GymTrackHome';
 import GymTrackBottomNav from './components/GymTrackBottomNav';
 import QuickActionModal from './components/QuickActionModal';
 import GymTrackProfileView from './components/GymTrackProfileView';
+import ActivityFeedModal from './components/ActivityFeedModal';
 
 import NutritionTrackerView from './components/NutritionTrackerView';
 import WorkoutTrackerView from './components/WorkoutTrackerView';
@@ -12,7 +13,7 @@ import BodyMeasurementsView from './components/BodyMeasurementsView';
 import AnalyticsView from './components/AnalyticsView';
 import FloatingRestTimer from './components/FloatingRestTimer';
 
-import { fetchBackendData, syncBackendData } from './utils/apiClient';
+import { fetchBackendData, syncBackendData, logActivityToBackend } from './utils/apiClient';
 import { DEFAULT_DATABASE } from './data/defaultData';
 
 export default function App() {
@@ -62,6 +63,11 @@ export default function App() {
     return saved ? JSON.parse(saved) : DEFAULT_DATABASE.personalRecords;
   });
 
+  const [activityLogs, setActivityLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_activity_logs');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.activityLogs || []);
+  });
+
   const [measurements, setMeasurements] = useState(() => {
     const saved = localStorage.getItem('gymtrack_measurements');
     return saved ? JSON.parse(saved) : [];
@@ -76,8 +82,9 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState('home');
   const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
 
-  // Quick Action Modal State
+  // Modals
   const [showQuickActionModal, setShowQuickActionModal] = useState(false);
+  const [showActivityFeed, setShowActivityFeed] = useState(false);
 
   // Active Live Workout State
   const [activeWorkout, setActiveWorkout] = useState(() => {
@@ -93,6 +100,22 @@ export default function App() {
     totalTime: 60
   });
 
+  // Activity Logger Helper
+  const recordActivity = (act) => {
+    const newAct = {
+      id: `act_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      timestamp: new Date().toISOString(),
+      date: act.date || new Date().toISOString().split('T')[0],
+      type: act.type || 'general',
+      title: act.title,
+      description: act.description,
+      icon: act.icon || 'Sparkles',
+      badgeColor: act.badgeColor || 'purple'
+    };
+    setActivityLogs(prev => [newAct, ...(prev || [])].slice(0, 250));
+    logActivityToBackend(newAct).catch(() => {});
+  };
+
   // 1. Initial Load from Backend API
   useEffect(() => {
     async function initFromBackend() {
@@ -106,6 +129,7 @@ export default function App() {
         if (data.weightLogs) setWeightLogs(data.weightLogs);
         if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
         if (data.personalRecords) setPersonalRecords(data.personalRecords);
+        if (data.activityLogs) setActivityLogs(data.activityLogs);
       }
     }
     initFromBackend();
@@ -123,6 +147,7 @@ export default function App() {
     localStorage.setItem('gymtrack_weight_logs', JSON.stringify(weightLogs));
     localStorage.setItem('gymtrack_workout_logs', JSON.stringify(workoutLogs));
     localStorage.setItem('gymtrack_prs', JSON.stringify(personalRecords));
+    localStorage.setItem('gymtrack_activity_logs', JSON.stringify(activityLogs));
     localStorage.setItem('gymtrack_measurements', JSON.stringify(measurements));
     localStorage.setItem('gymtrack_photos', JSON.stringify(photos));
 
@@ -138,11 +163,12 @@ export default function App() {
         weightLogs,
         workoutLogs,
         personalRecords,
+        activityLogs,
         measurements,
         photos
       });
     }, 1500);
-  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, measurements, photos]);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos]);
 
   // Start Workout helper
   const handleStartPushWorkout = () => {
@@ -182,6 +208,8 @@ export default function App() {
   const handleSelectQuickAction = (actionId) => {
     if (actionId === 'ai_food') {
       setCurrentTab('nutrition');
+    } else if (actionId === 'activity_feed') {
+      setShowActivityFeed(true);
     } else if (actionId === 'weight') {
       setCurrentTab('progress');
       setProgressSubTab('weight');
@@ -224,6 +252,8 @@ export default function App() {
             setWeeklySplit={setWeeklySplit}
             nutritionToday={nutritionToday}
             aiSuggestion={aiSuggestion}
+            activityLogs={activityLogs}
+            onOpenActivityFeed={() => setShowActivityFeed(true)}
             onStartWorkout={handleStartPushWorkout}
             onNavigateTab={(tab) => setCurrentTab(tab)}
             onOpenQuickAdd={() => setShowQuickActionModal(true)}
@@ -372,13 +402,16 @@ export default function App() {
                 userProfile,
                 weeklySplit,
                 nutritionToday,
+                nutritionLogs,
                 aiSuggestion,
                 weightLogs,
                 workoutLogs,
                 personalRecords,
+                activityLogs,
                 measurements,
                 photos
               }}
+              onOpenActivityFeed={() => setShowActivityFeed(true)}
               onResetDatabase={async () => {
                 if (confirm('Reset database to default state?')) {
                   await fetch('/api/reset', { method: 'POST' });
@@ -409,6 +442,14 @@ export default function App() {
         isOpen={showQuickActionModal}
         onClose={() => setShowQuickActionModal(false)}
         onSelectAction={handleSelectQuickAction}
+      />
+
+      {/* Live Activity Feed & Audit Trail Modal */}
+      <ActivityFeedModal
+        isOpen={showActivityFeed}
+        onClose={() => setShowActivityFeed(false)}
+        activityLogs={activityLogs}
+        onNavigateTab={setCurrentTab}
       />
 
     </div>

@@ -11,7 +11,8 @@ import {
   ShieldCheck, 
   Download, 
   Server,
-  Sparkles
+  Sparkles,
+  Activity
 } from 'lucide-react';
 import { syncBackendData } from '../utils/apiClient';
 
@@ -19,7 +20,8 @@ export default function GymTrackProfileView({
   userProfile,
   setUserProfile,
   allState,
-  onResetDatabase
+  onResetDatabase,
+  onOpenActivityFeed
 }) {
   const [profileForm, setProfileForm] = useState(userProfile);
   const [syncStatus, setSyncStatus] = useState('saved'); // 'saved', 'syncing', 'error'
@@ -145,6 +147,17 @@ export default function GymTrackProfileView({
             title="Reset database to default seed"
           >
             <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={onOpenActivityFeed}
+            className="w-full py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700 text-purple-300 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+          >
+            <Activity className="w-4 h-4 text-purple-400" />
+            <span>View Activity Audit Trail ({allState?.activityLogs?.length || 0} Events)</span>
           </button>
         </div>
       </div>

@@ -13,7 +13,11 @@ export function loadDatabase() {
   try {
     if (fs.existsSync(DB_PATH)) {
       const raw = fs.readFileSync(DB_PATH, 'utf-8');
-      return JSON.parse(raw);
+      const loaded = JSON.parse(raw);
+      if (!Array.isArray(loaded.activityLogs)) {
+        loaded.activityLogs = DEFAULT_DATABASE.activityLogs || [];
+      }
+      return loaded;
     }
   } catch (err) {
     console.error('Error loading database, resetting to default:', err);

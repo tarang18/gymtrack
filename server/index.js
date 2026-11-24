@@ -8,6 +8,29 @@ const PORT = process.env.PORT || 5000;
 // In-memory working copy synced with disk
 let db = loadDatabase();
 
+// Audit log helper: Records every user event with timestamps into persistent activity history
+function logActivity(event) {
+  if (!Array.isArray(db.activityLogs)) {
+    db.activityLogs = DEFAULT_DATABASE.activityLogs ? [...DEFAULT_DATABASE.activityLogs] : [];
+  }
+  const activity = {
+    id: `act_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+    timestamp: new Date().toISOString(),
+    date: event.date || new Date().toISOString().split('T')[0],
+    type: event.type || 'general',
+    title: event.title,
+    description: event.description,
+    icon: event.icon || 'Sparkles',
+    badgeColor: event.badgeColor || 'purple',
+    metadata: event.metadata || {}
+  };
+  db.activityLogs = [activity, ...db.activityLogs];
+  if (db.activityLogs.length > 250) {
+    db.activityLogs = db.activityLogs.slice(0, 250);
+  }
+  return activity;
+}
+
 function sendJSON(res, statusCode, data) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json',
@@ -66,7 +89,8 @@ const server = http.createServer(async (req, res) => {
       const payload = await parseBody(req);
       db = {
         ...db,
-        ...payload
+        ...payload,
+        activityLogs: payload.activityLogs || db.activityLogs || []
       };
       saveDatabase(db);
       return sendJSON(res, 200, { success: true, message: 'Database saved to disk' });
@@ -105,6 +129,16 @@ const server = http.createServer(async (req, res) => {
         db.userProfile.currentWeightKg = newLog.weightKg;
         if (newLog.muscleMassKg) db.userProfile.muscleMassKg = newLog.muscleMassKg;
         if (newLog.bodyFatPercent) db.userProfile.bodyFatPercent = newLog.bodyFatPercent;
+
+        logActivity({
+          type: 'weight',
+          title: 'Recorded Daily Weight',
+          description: `${newLog.weightKg} kg${newLog.bodyFatPercent ? ` • ${newLog.bodyFatPercent}% Body Fat` : ''}`,
+          icon: 'Scale',
+          badgeColor: 'emerald',
+          date: newLog.date
+        });
+
         saveDatabase(db);
         return sendJSON(res, 201, newLog);
       }
@@ -152,6 +186,15 @@ const server = http.createServer(async (req, res) => {
         db.nutritionToday.meals = dayLog.meals;
       }
 
+      logActivity({
+        type: 'nutrition',
+        title: `Logged ${newMeal.category || 'Meal'}`,
+        description: `${newMeal.name} • ${newMeal.calories} kcal (${newMeal.protein}g P)`,
+        icon: 'Utensils',
+        badgeColor: 'purple',
+        date: targetDate
+      });
+
       saveDatabase(db);
       return sendJSON(res, 201, { meal: newMeal, dayLog });
     }
@@ -194,6 +237,15 @@ const server = http.createServer(async (req, res) => {
         db.nutritionToday.waterGlasses = dayLog.waterGlasses;
       }
 
+      logActivity({
+        type: 'water',
+        title: delta > 0 ? 'Logged Water' : 'Adjusted Water',
+        description: `${delta > 0 ? '+' : ''}${delta * 250} ml (${dayLog.waterGlasses * 250} ml total)`,
+        icon: 'Droplets',
+        badgeColor: 'cyan',
+        date: targetDate
+      });
+
       saveDatabase(db);
       return sendJSON(res, 200, { waterGlasses: dayLog.waterGlasses, date: targetDate });
     }
@@ -218,6 +270,15 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' || req.method === 'PUT') {
         const body = await parseBody(req);
         db.weeklySplit = body.weeklySplit || body;
+
+        logActivity({
+          type: 'split',
+          title: 'Updated Weekly Split',
+          description: 'Custom training routine schedule updated',
+          icon: 'Calendar',
+          badgeColor: 'purple'
+        });
+
         saveDatabase(db);
         return sendJSON(res, 200, db.weeklySplit);
       }
@@ -241,8 +302,31 @@ const server = http.createServer(async (req, res) => {
         db.workoutLogs = [newWorkout, ...db.workoutLogs];
         // Increment streak
         db.userProfile.streak = (db.userProfile.streak || 0) + 1;
+
+        logActivity({
+          type: 'workout',
+          title: `Finished ${newWorkout.routineName}`,
+          description: `${newWorkout.durationMinutes} mins • ${newWorkout.totalVolumeKg.toLocaleString()} kg volume • ${newWorkout.exercises.length} exercises completed`,
+          icon: 'Dumbbell',
+          badgeColor: 'purple',
+          date: newWorkout.date
+        });
+
         saveDatabase(db);
         return sendJSON(res, 201, newWorkout);
+      }
+    }
+
+    // 10. Live Activity Audit Log Stream
+    if (pathname === '/api/activities') {
+      if (req.method === 'GET') {
+        return sendJSON(res, 200, db.activityLogs || DEFAULT_DATABASE.activityLogs || []);
+      }
+      if (req.method === 'POST') {
+        const body = await parseBody(req);
+        const act = logActivity(body);
+        saveDatabase(db);
+        return sendJSON(res, 201, act);
       }
     }
 

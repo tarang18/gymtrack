@@ -67,3 +67,26 @@ export async function apiUpdateWater(delta = 1) {
     return null;
   }
 }
+
+export async function fetchActivityLogs() {
+  try {
+    const res = await fetch(`${API_BASE}/activities`);
+    if (!res.ok) throw new Error('Failed to fetch activity logs');
+    return await res.json();
+  } catch (err) {
+    return null;
+  }
+}
+
+export async function logActivityToBackend(activity) {
+  try {
+    const res = await fetch(`${API_BASE}/activities`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(activity)
+    });
+    return await res.json();
+  } catch (err) {
+    return null;
+  }
+}
