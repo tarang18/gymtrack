@@ -18,9 +18,11 @@ import {
   X,
   Check,
   Edit2,
-  Clock
+  Clock,
+  Smartphone
 } from 'lucide-react';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
+import StepTrackerCard from './StepTrackerCard';
 import { EXERCISE_LIBRARY } from '../data/initialData';
 import { calculateBMI } from '../utils/helpers';
 import { 
@@ -40,10 +42,15 @@ export default function GymTrackHome({
   aiSuggestion,
   activityLogs = [],
   activeWorkout = null,
+  todaySteps,
+  setTodaySteps,
+  stepLogs,
+  setStepLogs,
   onOpenActivityFeed,
   onStartWorkout,
   onNavigateTab,
-  onOpenQuickAdd
+  onOpenQuickAdd,
+  onOpenMobileModal
 }) {
   const [selectedTutorial, setSelectedTutorial] = useState(null);
   const [showSplitEditor, setShowSplitEditor] = useState(false);
@@ -124,16 +131,29 @@ export default function GymTrackHome({
           </div>
         </div>
 
-        <button 
-          onClick={onOpenActivityFeed}
-          className="w-10 h-10 rounded-full bg-[#13161f] border border-[#232733] flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
-          title="Activity Log & Audit Trail"
-        >
-          <Bell className="w-4 h-4 text-slate-300" />
-          <span className="absolute top-2 right-2 flex h-2 w-2">
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ccff00]"></span>
-          </span>
-        </button>
+        <div className="flex items-center gap-2">
+          {onOpenMobileModal && (
+            <button
+              onClick={onOpenMobileModal}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/60 text-slate-300 hover:text-[#ccff00] text-xs font-mono font-bold transition-all"
+              title="Open on Mobile Phone with QR Code"
+            >
+              <Smartphone className="w-4 h-4 text-[#ccff00]" />
+              <span className="hidden sm:inline">Phone QR</span>
+            </button>
+          )}
+
+          <button 
+            onClick={onOpenActivityFeed}
+            className="w-10 h-10 rounded-full bg-[#13161f] border border-[#232733] flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
+            title="Activity Log & Audit Trail"
+          >
+            <Bell className="w-4 h-4 text-slate-300" />
+            <span className="absolute top-2 right-2 flex h-2 w-2">
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ccff00]"></span>
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -303,6 +323,18 @@ export default function GymTrackHome({
 
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* REAL-TIME STEPS COUNTER & PEDOMETER (INTEGRATED BY DEFAULT) */}
+      {/* ========================================================================= */}
+      <StepTrackerCard
+        todaySteps={todaySteps}
+        setTodaySteps={setTodaySteps}
+        stepLogs={stepLogs}
+        setStepLogs={setStepLogs}
+        userProfile={userProfile}
+        onOpenMobileModal={onOpenMobileModal}
+      />
 
       {/* ========================================================================= */}
       {/* FOOD LOG SECTION (WITH DISH THUMBNAILS) */}

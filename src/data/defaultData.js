@@ -187,5 +187,23 @@ export const DEFAULT_DATABASE = {
       icon: 'Droplets',
       badgeColor: 'cyan'
     }
+  ],
+  todaySteps: {
+    date: new Date().toISOString().split('T')[0],
+    steps: 8420,
+    goal: 10000,
+    distanceKm: 6.3,
+    caloriesBurned: 337,
+    activeMinutes: 74,
+    source: 'pedometer'
+  },
+  stepLogs: [
+    { date: '2026-11-20', steps: 9420, goal: 10000, distanceKm: 7.1, caloriesBurned: 376, activeMinutes: 82 },
+    { date: '2026-11-21', steps: 10850, goal: 10000, distanceKm: 8.1, caloriesBurned: 434, activeMinutes: 95 },
+    { date: '2026-11-22', steps: 7920, goal: 10000, distanceKm: 5.9, caloriesBurned: 316, activeMinutes: 69 },
+    { date: '2026-11-23', steps: 11400, goal: 10000, distanceKm: 8.5, caloriesBurned: 456, activeMinutes: 100 },
+    { date: '2026-11-24', steps: 8750, goal: 10000, distanceKm: 6.6, caloriesBurned: 350, activeMinutes: 77 },
+    { date: '2026-11-25', steps: 10240, goal: 10000, distanceKm: 7.7, caloriesBurned: 410, activeMinutes: 90 },
+    { date: '2026-11-26', steps: 8420, goal: 10000, distanceKm: 6.3, caloriesBurned: 337, activeMinutes: 74 }
   ]
 };

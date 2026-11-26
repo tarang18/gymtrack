@@ -4,6 +4,7 @@ import GymTrackBottomNav from './components/GymTrackBottomNav';
 import QuickActionModal from './components/QuickActionModal';
 import GymTrackProfileView from './components/GymTrackProfileView';
 import ActivityFeedModal from './components/ActivityFeedModal';
+import MobilePhoneConnectModal from './components/MobilePhoneConnectModal';
 
 import NutritionTrackerView from './components/NutritionTrackerView';
 import WorkoutTrackerView from './components/WorkoutTrackerView';
@@ -78,6 +79,17 @@ export default function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
+  // Real-time Steps Counter state
+  const [todaySteps, setTodaySteps] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_today_steps');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.todaySteps || { steps: 8420, goal: 10000, distanceKm: 6.3, caloriesBurned: 337, activeMinutes: 74 });
+  });
+
+  const [stepLogs, setStepLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_step_logs');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.stepLogs || []);
+  });
+
   // Current navigation tab: 'home', 'workouts', 'nutrition', 'progress', 'profile'
   const [currentTab, setCurrentTab] = useState('home');
   const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
@@ -85,6 +97,7 @@ export default function App() {
   // Modals
   const [showQuickActionModal, setShowQuickActionModal] = useState(false);
   const [showActivityFeed, setShowActivityFeed] = useState(false);
+  const [showMobileConnectModal, setShowMobileConnectModal] = useState(false);
 
   // Active Live Workout State
   const [activeWorkout, setActiveWorkout] = useState(() => {
@@ -130,6 +143,8 @@ export default function App() {
         if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
         if (data.personalRecords) setPersonalRecords(data.personalRecords);
         if (data.activityLogs) setActivityLogs(data.activityLogs);
+        if (data.todaySteps) setTodaySteps(data.todaySteps);
+        if (data.stepLogs) setStepLogs(data.stepLogs);
       }
     }
     initFromBackend();
@@ -150,6 +165,8 @@ export default function App() {
     localStorage.setItem('gymtrack_activity_logs', JSON.stringify(activityLogs));
     localStorage.setItem('gymtrack_measurements', JSON.stringify(measurements));
     localStorage.setItem('gymtrack_photos', JSON.stringify(photos));
+    localStorage.setItem('gymtrack_today_steps', JSON.stringify(todaySteps));
+    localStorage.setItem('gymtrack_step_logs', JSON.stringify(stepLogs));
 
     // Debounced sync to backend /data/database.json
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
@@ -165,10 +182,12 @@ export default function App() {
         personalRecords,
         activityLogs,
         measurements,
-        photos
+        photos,
+        todaySteps,
+        stepLogs
       });
     }, 1500);
-  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos]);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs]);
 
   // Start Workout helper dynamically synced with today's real routine
   const handleStartWorkout = (targetSplit) => {
@@ -359,7 +378,9 @@ export default function App() {
 
   // Quick Action Handler
   const handleSelectQuickAction = (actionId) => {
-    if (actionId === 'ai_food') {
+    if (actionId === 'mobile_qr') {
+      setShowMobileConnectModal(true);
+    } else if (actionId === 'ai_food') {
       setCurrentTab('nutrition');
     } else if (actionId === 'activity_feed') {
       setShowActivityFeed(true);
@@ -408,10 +429,15 @@ export default function App() {
             aiSuggestion={aiSuggestion}
             activityLogs={activityLogs}
             activeWorkout={activeWorkout}
+            todaySteps={todaySteps}
+            setTodaySteps={setTodaySteps}
+            stepLogs={stepLogs}
+            setStepLogs={setStepLogs}
             onOpenActivityFeed={() => setShowActivityFeed(true)}
             onStartWorkout={handleStartWorkout}
             onNavigateTab={(tab) => setCurrentTab(tab)}
             onOpenQuickAdd={() => setShowQuickActionModal(true)}
+            onOpenMobileModal={() => setShowMobileConnectModal(true)}
           />
         )}
 
@@ -612,6 +638,13 @@ export default function App() {
         activityLogs={activityLogs}
         onDeleteActivity={(id) => setActivityLogs(prev => (prev || []).filter(a => a.id !== id))}
         onNavigateTab={setCurrentTab}
+      />
+
+      {/* Mobile Phone QR & PWA Setup Modal */}
+      <MobilePhoneConnectModal
+        isOpen={showMobileConnectModal}
+        onClose={() => setShowMobileConnectModal(false)}
+        tunnelUrl="https://architects-adopted-saving-workers.trycloudflare.com"
       />
 
     </div>

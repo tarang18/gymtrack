@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Scale, Dumbbell, Timer, Camera, Activity, X } from 'lucide-react';
+import { Sparkles, Scale, Dumbbell, Timer, Camera, Activity, Smartphone, X } from 'lucide-react';
 
 export default function QuickActionModal({
   isOpen,
@@ -9,6 +9,13 @@ export default function QuickActionModal({
   if (!isOpen) return null;
 
   const actions = [
+    {
+      id: 'mobile_qr',
+      title: 'Open on Mobile Phone & Steps',
+      subtitle: 'Scan QR code & install PWA with real-time accelerometer pedometer',
+      icon: Smartphone,
+      color: 'bg-[#ccff00]/20 text-[#ccff00] border-[#ccff00]/40'
+    },
     {
       id: 'ai_food',
       title: 'Log Meal with AI',

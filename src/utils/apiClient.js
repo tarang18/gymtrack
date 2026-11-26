@@ -103,3 +103,16 @@ export async function logActivityToBackend(activity) {
     return null;
   }
 }
+
+export async function apiSyncSteps(stepsData) {
+  try {
+    const res = await fetch(`${API_BASE}/steps`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(stepsData)
+    });
+    return await res.json();
+  } catch (err) {
+    return null;
+  }
+}

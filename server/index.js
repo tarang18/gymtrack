@@ -345,6 +345,65 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    // 9.5 Steps & Daily Activity Tracker
+    if (pathname === '/api/steps') {
+      if (req.method === 'GET') {
+        const today = new Date().toISOString().split('T')[0];
+        const todaySteps = db.todaySteps || {
+          date: today,
+          steps: 8420,
+          goal: 10000,
+          distanceKm: 6.3,
+          caloriesBurned: 337,
+          activeMinutes: 74
+        };
+        return sendJSON(res, 200, {
+          today: todaySteps,
+          logs: db.stepLogs || DEFAULT_DATABASE.stepLogs || []
+        });
+      }
+      if (req.method === 'POST') {
+        const body = await parseBody(req);
+        const today = body.date || new Date().toISOString().split('T')[0];
+        const steps = parseInt(body.steps, 10) || 0;
+        const goal = parseInt(body.goal, 10) || 10000;
+        const heightM = ((db.userProfile?.heightCm || 175) / 100);
+        const strideM = heightM * 0.415;
+        const distanceKm = parseFloat(((steps * strideM) / 1000).toFixed(2));
+        const caloriesBurned = Math.round(steps * 0.04);
+        const activeMinutes = Math.round(steps / 110);
+
+        const updated = {
+          date: today,
+          steps,
+          goal,
+          distanceKm,
+          caloriesBurned,
+          activeMinutes,
+          source: body.source || 'pedometer'
+        };
+
+        db.todaySteps = updated;
+        if (!Array.isArray(db.stepLogs)) db.stepLogs = [];
+        db.stepLogs = [
+          ...db.stepLogs.filter(l => l.date !== today),
+          updated
+        ];
+
+        logActivity({
+          type: 'steps',
+          title: 'Daily Steps Synchronized',
+          description: `${steps.toLocaleString()} steps • ${distanceKm} km • ${caloriesBurned} kcal burned`,
+          icon: 'Footprints',
+          badgeColor: 'emerald',
+          date: today
+        });
+
+        saveDatabase(db);
+        return sendJSON(res, 200, { success: true, steps: updated });
+      }
+    }
+
     // 10. Live Activity Audit Log Stream
     if (pathname === '/api/activities') {
       if (req.method === 'GET') {
