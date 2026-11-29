@@ -644,7 +644,7 @@ export default function App() {
       <MobilePhoneConnectModal
         isOpen={showMobileConnectModal}
         onClose={() => setShowMobileConnectModal(false)}
-        tunnelUrl="https://architects-adopted-saving-workers.trycloudflare.com"
+        tunnelUrl="https://remix-links-cold-universe.trycloudflare.com"
       />
 
     </div>
