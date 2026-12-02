@@ -15,7 +15,7 @@ import {
 export default function MobilePhoneConnectModal({
   isOpen,
   onClose,
-  tunnelUrl = 'https://remix-links-cold-universe.trycloudflare.com'
+  tunnelUrl = 'https://edward-wires-subscription-asking.trycloudflare.com'
 }) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
