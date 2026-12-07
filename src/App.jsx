@@ -130,27 +130,33 @@ export default function App() {
   };
 
   // 1. Initial Load from Backend API
+  const hasHydratedRef = useRef(false);
+
   useEffect(() => {
     async function initFromBackend() {
-      const data = await fetchBackendData();
-      if (data) {
-        if (data.userProfile) setUserProfile(data.userProfile);
-        if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
-        if (data.nutritionToday) setNutritionToday(data.nutritionToday);
-        if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
-        if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
-        if (data.weightLogs) setWeightLogs(data.weightLogs);
-        if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
-        if (data.personalRecords) setPersonalRecords(data.personalRecords);
-        if (data.activityLogs) setActivityLogs(data.activityLogs);
-        if (data.todaySteps) setTodaySteps(data.todaySteps);
-        if (data.stepLogs) setStepLogs(data.stepLogs);
+      try {
+        const data = await fetchBackendData();
+        if (data) {
+          if (data.userProfile) setUserProfile(data.userProfile);
+          if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
+          if (data.nutritionToday) setNutritionToday(data.nutritionToday);
+          if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
+          if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
+          if (data.weightLogs) setWeightLogs(data.weightLogs);
+          if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
+          if (data.personalRecords) setPersonalRecords(data.personalRecords);
+          if (data.activityLogs) setActivityLogs(data.activityLogs);
+          if (data.todaySteps) setTodaySteps(data.todaySteps);
+          if (data.stepLogs) setStepLogs(data.stepLogs);
+        }
+      } finally {
+        hasHydratedRef.current = true;
       }
     }
     initFromBackend();
   }, []);
 
-  // 2. Persistent synchronization to localStorage & debounced backend disk write
+  // 2. Persistent synchronization to localStorage & debounced backend sync
   const syncTimerRef = useRef(null);
 
   useEffect(() => {
@@ -168,7 +174,9 @@ export default function App() {
     localStorage.setItem('gymtrack_today_steps', JSON.stringify(todaySteps));
     localStorage.setItem('gymtrack_step_logs', JSON.stringify(stepLogs));
 
-    // Debounced sync to backend /data/database.json
+    if (!hasHydratedRef.current) return;
+
+    // Debounced sync to backend / Vercel Blob / disk
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     syncTimerRef.current = setTimeout(() => {
       syncBackendData({

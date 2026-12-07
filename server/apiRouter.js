@@ -1,0 +1,405 @@
+import { parseFoodSentenceWithAI } from '../src/utils/nutritionAiEngine.js';
+import { EXERCISE_LIBRARY } from '../src/data/initialData.js';
+import { DEFAULT_DATABASE } from '../src/data/defaultData.js';
+
+function appendActivity(db, event) {
+  if (!Array.isArray(db.activityLogs)) {
+    db.activityLogs = DEFAULT_DATABASE.activityLogs ? [...DEFAULT_DATABASE.activityLogs] : [];
+  }
+  const activity = {
+    id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    date: event.date || new Date().toISOString().split('T')[0],
+    type: event.type || 'general',
+    title: event.title,
+    description: event.description,
+    icon: event.icon || 'Sparkles',
+    badgeColor: event.badgeColor || 'purple',
+    metadata: event.metadata || {}
+  };
+  db.activityLogs = [activity, ...db.activityLogs].slice(0, 250);
+  return activity;
+}
+
+/**
+ * Shared framework-agnostic API router used by both the local/Node HTTP server
+ * and Vercel Serverless Functions.
+ */
+export async function handleApiRoute({ pathname, method, getBody, loadDb, saveDb }) {
+  // 1. Health check & Live Timing
+  if (pathname === '/api/health' && method === 'GET') {
+    const now = new Date();
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return {
+      status: 200,
+      body: {
+        status: 'ok',
+        serverTime: now.toISOString(),
+        dayOfWeek: days[now.getDay()],
+        date: now.toISOString().split('T')[0]
+      }
+    };
+  }
+
+  if (pathname === '/api/time' && method === 'GET') {
+    const now = new Date();
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return {
+      status: 200,
+      body: {
+        iso: now.toISOString(),
+        date: now.toISOString().split('T')[0],
+        dayOfWeek: days[now.getDay()],
+        timeString: now.toLocaleTimeString(),
+        timestamp: now.getTime()
+      }
+    };
+  }
+
+  // 2. Fetch all state (for initial load)
+  if (pathname === '/api/data' && method === 'GET') {
+    const db = await loadDb();
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const todayKey = days[new Date().getDay()];
+    if (Array.isArray(db.weeklySplit)) {
+      db.weeklySplit = db.weeklySplit.map(s => ({
+        ...s,
+        isToday: s.day === todayKey,
+        status: s.day === todayKey ? 'active' : s.focus === 'Rest' ? 'rest' : 'upcoming'
+      }));
+    }
+    return { status: 200, body: db };
+  }
+
+  // 3. Full state synchronization from client
+  if (pathname === '/api/sync' && method === 'POST') {
+    const payload = await getBody();
+    const currentDb = await loadDb();
+    const db = {
+      ...currentDb,
+      ...payload,
+      activityLogs: payload.activityLogs || currentDb.activityLogs || []
+    };
+    await saveDb(db);
+    return { status: 200, body: { success: true, message: 'Database saved' } };
+  }
+
+  // 4. Profile endpoint
+  if (pathname === '/api/profile') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      return { status: 200, body: db.userProfile };
+    }
+    if (method === 'POST' || method === 'PUT') {
+      const body = await getBody();
+      db.userProfile = { ...db.userProfile, ...body };
+      await saveDb(db);
+      return { status: 200, body: db.userProfile };
+    }
+  }
+
+  // 5. Weight endpoint
+  if (pathname === '/api/weight') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      return { status: 200, body: db.weightLogs };
+    }
+    if (method === 'POST') {
+      const body = await getBody();
+      const newLog = {
+        id: `w_${Date.now()}`,
+        date: body.date || new Date().toISOString().split('T')[0],
+        weightKg: parseFloat(body.weightKg),
+        muscleMassKg: body.muscleMassKg ? parseFloat(body.muscleMassKg) : undefined,
+        bodyFatPercent: body.bodyFatPercent ? parseFloat(body.bodyFatPercent) : undefined,
+        notes: body.notes || ''
+      };
+      db.weightLogs = [...(db.weightLogs || []).filter(w => w.date !== newLog.date), newLog];
+      db.userProfile.currentWeightKg = newLog.weightKg;
+      if (newLog.muscleMassKg) db.userProfile.muscleMassKg = newLog.muscleMassKg;
+      if (newLog.bodyFatPercent) db.userProfile.bodyFatPercent = newLog.bodyFatPercent;
+
+      appendActivity(db, {
+        type: 'weight',
+        title: 'Recorded Daily Weight',
+        description: `${newLog.weightKg} kg${newLog.bodyFatPercent ? ` • ${newLog.bodyFatPercent}% Body Fat` : ''}`,
+        icon: 'Scale',
+        badgeColor: 'emerald',
+        date: newLog.date
+      });
+
+      await saveDb(db);
+      return { status: 201, body: newLog };
+    }
+  }
+
+  // 6. Nutrition & Daily Food Logs
+  if (pathname === '/api/nutrition' && method === 'GET') {
+    const db = await loadDb();
+    return {
+      status: 200,
+      body: {
+        today: db.nutritionToday,
+        logs: db.nutritionLogs || DEFAULT_DATABASE.nutritionLogs
+      }
+    };
+  }
+
+  if (pathname === '/api/nutrition/meal' && method === 'POST') {
+    const db = await loadDb();
+    const body = await getBody();
+    const targetDate = body.date || new Date().toISOString().split('T')[0];
+    const newMeal = {
+      id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: body.name,
+      category: body.category || 'Lunch',
+      calories: parseInt(body.calories, 10),
+      protein: parseFloat(body.protein || 0),
+      carbs: parseFloat(body.carbs || 0),
+      fat: parseFloat(body.fat || 0)
+    };
+
+    if (!Array.isArray(db.nutritionLogs)) {
+      db.nutritionLogs = DEFAULT_DATABASE.nutritionLogs ? [...DEFAULT_DATABASE.nutritionLogs] : [];
+    }
+
+    let dayLog = db.nutritionLogs.find(l => l.date === targetDate);
+    if (!dayLog) {
+      dayLog = { date: targetDate, waterGlasses: 8, meals: [] };
+      db.nutritionLogs.push(dayLog);
+    }
+    dayLog.meals.push(newMeal);
+
+    const today = new Date().toISOString().split('T')[0];
+    if (targetDate === today) {
+      if (!db.nutritionToday) db.nutritionToday = { date: today, waterGlasses: 8, meals: [] };
+      db.nutritionToday.meals = dayLog.meals;
+    }
+
+    appendActivity(db, {
+      type: 'nutrition',
+      title: `Logged ${newMeal.category || 'Meal'}`,
+      description: `${newMeal.name} • ${newMeal.calories} kcal (${newMeal.protein}g P)`,
+      icon: 'Utensils',
+      badgeColor: 'purple',
+      date: targetDate
+    });
+
+    await saveDb(db);
+    return { status: 201, body: { meal: newMeal, dayLog } };
+  }
+
+  if (pathname === '/api/nutrition/meal/delete' && method === 'POST') {
+    const db = await loadDb();
+    const { mealId, date } = await getBody();
+    const targetDate = date || new Date().toISOString().split('T')[0];
+    if (Array.isArray(db.nutritionLogs)) {
+      const dayLog = db.nutritionLogs.find(l => l.date === targetDate);
+      if (dayLog) {
+        dayLog.meals = dayLog.meals.filter(m => m.id !== mealId);
+      }
+    }
+    if (db.nutritionToday && db.nutritionToday.date === targetDate) {
+      db.nutritionToday.meals = db.nutritionToday.meals.filter(m => m.id !== mealId);
+    }
+    await saveDb(db);
+    return { status: 200, body: { success: true } };
+  }
+
+  if (pathname === '/api/nutrition/water' && method === 'POST') {
+    const db = await loadDb();
+    const body = await getBody();
+    const delta = body.delta || 1;
+    const targetDate = body.date || new Date().toISOString().split('T')[0];
+
+    if (!Array.isArray(db.nutritionLogs)) {
+      db.nutritionLogs = DEFAULT_DATABASE.nutritionLogs ? [...DEFAULT_DATABASE.nutritionLogs] : [];
+    }
+
+    let dayLog = db.nutritionLogs.find(l => l.date === targetDate);
+    if (!dayLog) {
+      dayLog = { date: targetDate, waterGlasses: 8, meals: [] };
+      db.nutritionLogs.push(dayLog);
+    }
+    dayLog.waterGlasses = Math.max(0, (dayLog.waterGlasses || 0) + delta);
+
+    const today = new Date().toISOString().split('T')[0];
+    if (targetDate === today) {
+      db.nutritionToday.waterGlasses = dayLog.waterGlasses;
+    }
+
+    appendActivity(db, {
+      type: 'water',
+      title: delta > 0 ? 'Logged Water' : 'Adjusted Water',
+      description: `${delta > 0 ? '+' : ''}${delta * 250} ml (${dayLog.waterGlasses * 250} ml total)`,
+      icon: 'Droplets',
+      badgeColor: 'cyan',
+      date: targetDate
+    });
+
+    await saveDb(db);
+    return { status: 200, body: { waterGlasses: dayLog.waterGlasses, date: targetDate } };
+  }
+
+  // 7. AI Food Natural Language Parser Endpoint
+  if (pathname === '/api/ai/parse-food' && method === 'POST') {
+    const body = await getBody();
+    const query = body.query || '';
+    const items = parseFoodSentenceWithAI(query);
+    return {
+      status: 200,
+      body: {
+        query,
+        count: items.length,
+        items
+      }
+    };
+  }
+
+  // 8. Weekly Split
+  if (pathname === '/api/weekly-split') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      return { status: 200, body: db.weeklySplit };
+    }
+    if (method === 'POST' || method === 'PUT') {
+      const body = await getBody();
+      db.weeklySplit = body.weeklySplit || body;
+
+      appendActivity(db, {
+        type: 'split',
+        title: 'Updated Weekly Split',
+        description: 'Custom training routine schedule updated',
+        icon: 'Calendar',
+        badgeColor: 'purple'
+      });
+
+      await saveDb(db);
+      return { status: 200, body: db.weeklySplit };
+    }
+  }
+
+  // 9. Workouts
+  if (pathname === '/api/workouts') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      return { status: 200, body: db.workoutLogs };
+    }
+    if (method === 'POST') {
+      const body = await getBody();
+      const newWorkout = {
+        id: `wo_${Date.now()}`,
+        date: body.date || new Date().toISOString().split('T')[0],
+        routineName: body.routineName || 'Custom Workout',
+        durationMinutes: body.durationMinutes || 45,
+        totalVolumeKg: body.totalVolumeKg || 0,
+        exercises: body.exercises || []
+      };
+      db.workoutLogs = [newWorkout, ...(db.workoutLogs || [])];
+      db.userProfile.streak = (db.userProfile.streak || 0) + 1;
+
+      appendActivity(db, {
+        type: 'workout',
+        title: `Finished ${newWorkout.routineName}`,
+        description: `${newWorkout.durationMinutes} mins • ${newWorkout.totalVolumeKg.toLocaleString()} kg volume • ${newWorkout.exercises.length} exercises completed`,
+        icon: 'Dumbbell',
+        badgeColor: 'purple',
+        date: newWorkout.date
+      });
+
+      await saveDb(db);
+      return { status: 201, body: newWorkout };
+    }
+  }
+
+  // 9.5 Steps & Daily Activity Tracker
+  if (pathname === '/api/steps') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      const today = new Date().toISOString().split('T')[0];
+      const todaySteps = db.todaySteps || {
+        date: today,
+        steps: 8420,
+        goal: 10000,
+        distanceKm: 6.3,
+        caloriesBurned: 337,
+        activeMinutes: 74
+      };
+      return {
+        status: 200,
+        body: {
+          today: todaySteps,
+          logs: db.stepLogs || DEFAULT_DATABASE.stepLogs || []
+        }
+      };
+    }
+    if (method === 'POST') {
+      const body = await getBody();
+      const today = body.date || new Date().toISOString().split('T')[0];
+      const steps = parseInt(body.steps, 10) || 0;
+      const goal = parseInt(body.goal, 10) || 10000;
+      const heightM = (db.userProfile?.heightCm || 175) / 100;
+      const strideM = heightM * 0.415;
+      const distanceKm = parseFloat(((steps * strideM) / 1000).toFixed(2));
+      const caloriesBurned = Math.round(steps * 0.04);
+      const activeMinutes = Math.round(steps / 110);
+
+      const updated = {
+        date: today,
+        steps,
+        goal,
+        distanceKm,
+        caloriesBurned,
+        activeMinutes,
+        source: body.source || 'pedometer'
+      };
+
+      db.todaySteps = updated;
+      if (!Array.isArray(db.stepLogs)) db.stepLogs = [];
+      db.stepLogs = [
+        ...db.stepLogs.filter(l => l.date !== today),
+        updated
+      ];
+
+      appendActivity(db, {
+        type: 'steps',
+        title: 'Daily Steps Synchronized',
+        description: `${steps.toLocaleString()} steps • ${distanceKm} km • ${caloriesBurned} kcal burned`,
+        icon: 'Footprints',
+        badgeColor: 'emerald',
+        date: today
+      });
+
+      await saveDb(db);
+      return { status: 200, body: { success: true, steps: updated } };
+    }
+  }
+
+  // 10. Live Activity Audit Log Stream
+  if (pathname === '/api/activities') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      return { status: 200, body: db.activityLogs || DEFAULT_DATABASE.activityLogs || [] };
+    }
+    if (method === 'POST') {
+      const body = await getBody();
+      const act = appendActivity(db, body);
+      await saveDb(db);
+      return { status: 201, body: act };
+    }
+  }
+
+  // 11. Exercises with Videos & Form Cues
+  if (pathname === '/api/exercises' && method === 'GET') {
+    return { status: 200, body: EXERCISE_LIBRARY };
+  }
+
+  // 12. Reset to default
+  if (pathname === '/api/reset' && method === 'POST') {
+    const freshDb = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
+    await saveDb(freshDb);
+    return { status: 200, body: { success: true, message: 'Database reset to default' } };
+  }
+
+  return { status: 404, body: { error: 'Endpoint not found' } };
+}
