@@ -232,10 +232,10 @@ export default function StepTrackerCard({
       </div>
 
       {/* Main Stats Display */}
-      <div className="py-4 grid grid-cols-12 gap-4 items-center">
+      <div className="py-4 space-y-3.5">
         
-        {/* Left: Step Count & Circular Progress */}
-        <div className="col-span-12 sm:col-span-5 flex items-center gap-3.5">
+        {/* Top: Step Count & Circular Progress */}
+        <div className="flex items-center gap-4">
           {/* Circular SVG Ring */}
           <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
@@ -266,11 +266,11 @@ export default function StepTrackerCard({
             </div>
           </div>
 
-          <div>
-            <div className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-tight leading-none">
+          <div className="min-w-0 flex-1">
+            <div className="text-4xl font-condensed font-black text-white tracking-tight leading-none tabular-nums">
               {currentSteps.toLocaleString()}
             </div>
-            <div className="text-[11px] font-mono font-bold text-[#8e95a5] mt-1 uppercase">
+            <div className="text-[11px] font-mono font-bold text-[#8e95a5] mt-1.5 uppercase">
               / {stepGoal.toLocaleString()} TARGET STEPS
             </div>
             {currentSteps >= stepGoal && (
@@ -281,8 +281,8 @@ export default function StepTrackerCard({
           </div>
         </div>
 
-        {/* Right: 3 Companion Badges (Distance, Calories, Active Minutes) */}
-        <div className="col-span-12 sm:col-span-7 grid grid-cols-3 gap-2">
+        {/* Bottom: 3 Companion Badges (Distance, Calories, Active Minutes) */}
+        <div className="grid grid-cols-3 gap-2">
           
           {/* Distance */}
           <div className="p-2.5 rounded-2xl bg-[#14161f] border border-[#232734] flex flex-col justify-between">

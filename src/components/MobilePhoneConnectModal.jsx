@@ -15,7 +15,7 @@ import {
 export default function MobilePhoneConnectModal({
   isOpen,
   onClose,
-  tunnelUrl = 'https://edward-wires-subscription-asking.trycloudflare.com'
+  tunnelUrl = 'https://tarang18.github.io/gymtrack/'
 }) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
