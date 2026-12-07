@@ -1,0 +1,666 @@
+import React, { useState, useEffect, useRef } from 'react';
+import GymTrackHome from './components/GymTrackHome';
+import GymTrackBottomNav from './components/GymTrackBottomNav';
+import QuickActionModal from './components/QuickActionModal';
+import GymTrackProfileView from './components/GymTrackProfileView';
+import ActivityFeedModal from './components/ActivityFeedModal';
+import MobilePhoneConnectModal from './components/MobilePhoneConnectModal';
+
+import NutritionTrackerView from './components/NutritionTrackerView';
+import WorkoutTrackerView from './components/WorkoutTrackerView';
+import WeightTrackerView from './components/WeightTrackerView';
+import BodyImageView from './components/BodyImageView';
+import BodyMeasurementsView from './components/BodyMeasurementsView';
+import AnalyticsView from './components/AnalyticsView';
+import FloatingRestTimer from './components/FloatingRestTimer';
+
+import { fetchBackendData, syncBackendData, logActivityToBackend } from './utils/apiClient';
+import { DEFAULT_DATABASE } from './data/defaultData';
+
+export default function App() {
+  // Master State loaded from backend or local fallback
+  const [userProfile, setUserProfile] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_profile');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.userProfile;
+  });
+
+  const [weeklySplit, setWeeklySplit] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_weekly_split');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.weeklySplit;
+  });
+
+  const [aiSuggestion, setAiSuggestion] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_ai_suggestion');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.aiSuggestion;
+  });
+
+  const [nutritionToday, setNutritionToday] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_nutrition');
+    const today = new Date().toISOString().split('T')[0];
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.date === today) return parsed;
+    }
+    return DEFAULT_DATABASE.nutritionToday;
+  });
+
+  const [nutritionLogs, setNutritionLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_nutrition_logs');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.nutritionLogs || []);
+  });
+
+  const [weightLogs, setWeightLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_weight_logs');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.weightLogs;
+  });
+
+  const [workoutLogs, setWorkoutLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_workout_logs');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.workoutLogs;
+  });
+
+  const [personalRecords, setPersonalRecords] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_prs');
+    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.personalRecords;
+  });
+
+  const [activityLogs, setActivityLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_activity_logs');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.activityLogs || []);
+  });
+
+  const [measurements, setMeasurements] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_measurements');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const [photos, setPhotos] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_photos');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // Real-time Steps Counter state
+  const [todaySteps, setTodaySteps] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_today_steps');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.todaySteps || { steps: 8420, goal: 10000, distanceKm: 6.3, caloriesBurned: 337, activeMinutes: 74 });
+  });
+
+  const [stepLogs, setStepLogs] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_step_logs');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.stepLogs || []);
+  });
+
+  // Current navigation tab: 'home', 'workouts', 'nutrition', 'progress', 'profile'
+  const [currentTab, setCurrentTab] = useState('home');
+  const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
+
+  // Modals
+  const [showQuickActionModal, setShowQuickActionModal] = useState(false);
+  const [showActivityFeed, setShowActivityFeed] = useState(false);
+  const [showMobileConnectModal, setShowMobileConnectModal] = useState(false);
+
+  // Active Live Workout State
+  const [activeWorkout, setActiveWorkout] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_active_workout');
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  // Floating Rest Timer State
+  const [timerState, setTimerState] = useState({
+    visible: false,
+    isRunning: false,
+    timeLeft: 60,
+    totalTime: 60
+  });
+
+  // Activity Logger Helper
+  const recordActivity = (act) => {
+    const newAct = {
+      id: `act_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      timestamp: new Date().toISOString(),
+      date: act.date || new Date().toISOString().split('T')[0],
+      type: act.type || 'general',
+      title: act.title,
+      description: act.description,
+      icon: act.icon || 'Sparkles',
+      badgeColor: act.badgeColor || 'purple'
+    };
+    setActivityLogs(prev => [newAct, ...(prev || [])].slice(0, 250));
+    logActivityToBackend(newAct).catch(() => {});
+  };
+
+  // 1. Initial Load from Backend API
+  const hasHydratedRef = useRef(false);
+
+  useEffect(() => {
+    async function initFromBackend() {
+      try {
+        const data = await fetchBackendData();
+        if (data) {
+          if (data.userProfile) setUserProfile(data.userProfile);
+          if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
+          if (data.nutritionToday) setNutritionToday(data.nutritionToday);
+          if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
+          if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
+          if (data.weightLogs) setWeightLogs(data.weightLogs);
+          if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
+          if (data.personalRecords) setPersonalRecords(data.personalRecords);
+          if (data.activityLogs) setActivityLogs(data.activityLogs);
+          if (data.todaySteps) setTodaySteps(data.todaySteps);
+          if (data.stepLogs) setStepLogs(data.stepLogs);
+        }
+      } finally {
+        hasHydratedRef.current = true;
+      }
+    }
+    initFromBackend();
+  }, []);
+
+  // 2. Persistent synchronization to localStorage & debounced backend sync
+  const syncTimerRef = useRef(null);
+
+  useEffect(() => {
+    localStorage.setItem('gymtrack_profile', JSON.stringify(userProfile));
+    localStorage.setItem('gymtrack_weekly_split', JSON.stringify(weeklySplit));
+    localStorage.setItem('gymtrack_nutrition', JSON.stringify(nutritionToday));
+    localStorage.setItem('gymtrack_nutrition_logs', JSON.stringify(nutritionLogs));
+    localStorage.setItem('gymtrack_ai_suggestion', JSON.stringify(aiSuggestion));
+    localStorage.setItem('gymtrack_weight_logs', JSON.stringify(weightLogs));
+    localStorage.setItem('gymtrack_workout_logs', JSON.stringify(workoutLogs));
+    localStorage.setItem('gymtrack_prs', JSON.stringify(personalRecords));
+    localStorage.setItem('gymtrack_activity_logs', JSON.stringify(activityLogs));
+    localStorage.setItem('gymtrack_measurements', JSON.stringify(measurements));
+    localStorage.setItem('gymtrack_photos', JSON.stringify(photos));
+    localStorage.setItem('gymtrack_today_steps', JSON.stringify(todaySteps));
+    localStorage.setItem('gymtrack_step_logs', JSON.stringify(stepLogs));
+
+    if (!hasHydratedRef.current) return;
+
+    // Debounced sync to backend / Vercel Blob / disk
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      syncBackendData({
+        userProfile,
+        weeklySplit,
+        nutritionToday,
+        nutritionLogs,
+        aiSuggestion,
+        weightLogs,
+        workoutLogs,
+        personalRecords,
+        activityLogs,
+        measurements,
+        photos,
+        todaySteps,
+        stepLogs
+      });
+    }, 1500);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs]);
+
+  // Start Workout helper dynamically synced with today's real routine
+  const handleStartWorkout = (targetSplit) => {
+    const todayKey = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
+    const split = targetSplit || weeklySplit?.find(s => s.day === todayKey) || weeklySplit?.[0] || { focus: 'Pull', muscleGroup: 'Back · Biceps' };
+    const focus = split.focus || 'Push';
+    const muscleGroup = split.muscleGroup || 'Chest · Shoulders · Triceps';
+
+    let exercises = [];
+    if (focus === 'Pull') {
+      exercises = [
+        {
+          exerciseId: 'deadlift',
+          exerciseName: 'Conventional Barbell Deadlift',
+          muscle: 'Back / Hamstrings',
+          defaultRest: 120,
+          sets: [
+            { setNum: 1, weightKg: 80, reps: 8, rpe: 7, type: 'warmup', completed: false },
+            { setNum: 2, weightKg: 100, reps: 6, rpe: 8, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 110, reps: 5, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'lat_pulldown',
+          exerciseName: 'Wide Grip Lat Pulldown',
+          muscle: 'Lats',
+          defaultRest: 75,
+          sets: [
+            { setNum: 1, weightKg: 50, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 55, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'barbell_curl',
+          exerciseName: 'Barbell Bicep Curl',
+          muscle: 'Biceps',
+          defaultRest: 60,
+          sets: [
+            { setNum: 1, weightKg: 25, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 30, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        }
+      ];
+    } else if (focus === 'Legs' || focus === 'Lower') {
+      exercises = [
+        {
+          exerciseId: 'barbell_squat',
+          exerciseName: 'Barbell Back Squat',
+          muscle: 'Quads / Glutes',
+          defaultRest: 120,
+          sets: [
+            { setNum: 1, weightKg: 70, reps: 8, rpe: 7, type: 'warmup', completed: false },
+            { setNum: 2, weightKg: 90, reps: 6, rpe: 8, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'romanian_deadlift',
+          exerciseName: 'Romanian Deadlift',
+          muscle: 'Hamstrings',
+          defaultRest: 90,
+          sets: [
+            { setNum: 1, weightKg: 60, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 70, reps: 8, rpe: 8.5, type: 'normal', completed: false }
+          ]
+        }
+      ];
+    } else {
+      exercises = [
+        {
+          exerciseId: 'bench_press',
+          exerciseName: 'Barbell Bench Press',
+          displayName: 'BENCH PRESS',
+          categorySubtitle: 'CHEST · COMPOUND',
+          muscle: 'Chest · Compound',
+          defaultRest: 90,
+          previousSets: ['50 × 8', '50 × 8', '45 × 10'],
+          imageUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 50, reps: 10, rpe: 8, type: 'normal', completed: true },
+            { setNum: 2, weightKg: 50, reps: 9, rpe: 8.5, type: 'normal', completed: true },
+            { setNum: 3, weightKg: 45, reps: 12, rpe: 9, type: 'normal', completed: true }
+          ]
+        },
+        {
+          exerciseId: 'incline_db_press',
+          exerciseName: 'Incline Dumbbell Press',
+          displayName: 'INCLINE DUMBBELL PRESS',
+          categorySubtitle: 'UPPER CHEST · COMPOUND',
+          muscle: 'Upper Chest',
+          defaultRest: 75,
+          previousSets: ['26 × 10', '28 × 8', '28 × 8'],
+          imageUrl: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 28, reps: 10, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 30, reps: 8, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 30, reps: 8, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'overhead_press',
+          exerciseName: 'Overhead Barbell Press',
+          displayName: 'OVERHEAD PRESS',
+          categorySubtitle: 'SHOULDERS · COMPOUND',
+          muscle: 'Shoulders',
+          defaultRest: 90,
+          previousSets: ['40 × 10', '45 × 8', '45 × 6'],
+          imageUrl: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 45, reps: 8, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 45, reps: 8, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 40, reps: 10, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'lateral_raises',
+          exerciseName: 'Dumbbell Lateral Raises',
+          displayName: 'LATERAL RAISES',
+          categorySubtitle: 'SHOULDERS · ISOLATION',
+          muscle: 'Shoulders',
+          defaultRest: 60,
+          previousSets: ['12 × 15', '12 × 12', '10 × 15'],
+          imageUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 12, reps: 15, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 12, reps: 12, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 10, reps: 15, rpe: 9, type: 'normal', completed: false },
+            { setNum: 4, weightKg: 10, reps: 15, rpe: 9.5, type: 'failure', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'tricep_rope_pushdown',
+          exerciseName: 'Tricep Rope Pushdowns',
+          displayName: 'TRICEP PUSHDOWN',
+          categorySubtitle: 'TRICEPS · ISOLATION',
+          muscle: 'Arms',
+          defaultRest: 60,
+          previousSets: ['25 × 12', '27.5 × 10', '25 × 12'],
+          imageUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 25, reps: 12, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 27.5, reps: 10, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 25, reps: 12, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'dips_chest',
+          exerciseName: 'Chest Dips',
+          displayName: 'CHEST DIPS',
+          categorySubtitle: 'CHEST & TRICEPS · COMPOUND',
+          muscle: 'Chest',
+          defaultRest: 75,
+          previousSets: ['BW × 12', '+10 × 8', '+10 × 8'],
+          imageUrl: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 0, reps: 12, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 10, reps: 8, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 10, reps: 8, rpe: 9, type: 'normal', completed: false }
+          ]
+        },
+        {
+          exerciseId: 'cable_crossover',
+          exerciseName: 'Cable Chest Flyes',
+          displayName: 'CABLE CHEST FLYES',
+          categorySubtitle: 'CHEST · ISOLATION',
+          muscle: 'Chest',
+          defaultRest: 60,
+          previousSets: ['15 × 15', '17.5 × 12', '17.5 × 10'],
+          imageUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1000&auto=format&fit=crop&q=80',
+          sets: [
+            { setNum: 1, weightKg: 15, reps: 15, rpe: 8, type: 'normal', completed: false },
+            { setNum: 2, weightKg: 17.5, reps: 12, rpe: 8.5, type: 'normal', completed: false },
+            { setNum: 3, weightKg: 17.5, reps: 10, rpe: 9, type: 'normal', completed: false }
+          ]
+        }
+      ];
+    }
+
+    const customWorkout = {
+      id: `workout_${Date.now()}`,
+      name: focus.toUpperCase(),
+      fullTitle: `${focus} Day (${muscleGroup})`,
+      startTime: new Date().toISOString(),
+      exercises
+    };
+    setActiveWorkout(customWorkout);
+    setCurrentTab('workouts');
+  };
+
+  // Quick Action Handler
+  const handleSelectQuickAction = (actionId) => {
+    if (actionId === 'mobile_qr') {
+      setShowMobileConnectModal(true);
+    } else if (actionId === 'ai_food') {
+      setCurrentTab('nutrition');
+    } else if (actionId === 'activity_feed') {
+      setShowActivityFeed(true);
+    } else if (actionId === 'weight') {
+      setCurrentTab('progress');
+      setProgressSubTab('weight');
+    } else if (actionId === 'workout') {
+      handleStartWorkout();
+    } else if (actionId === 'timer') {
+      setTimerState({
+        visible: true,
+        isRunning: true,
+        timeLeft: 60,
+        totalTime: 60
+      });
+    } else if (actionId === 'photo') {
+      setCurrentTab('progress');
+      setProgressSubTab('photos');
+    }
+  };
+
+  // Rest Timer Trigger
+  const handleStartRestTimer = (seconds = 60) => {
+    setTimerState({
+      visible: true,
+      isRunning: true,
+      timeLeft: seconds,
+      totalTime: seconds
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#090a0d] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+      
+      {/* Mobile-First Centered Container */}
+      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-20">
+        
+        {/* TAB 1: HOME (Screenshot Native Recreation) */}
+        {currentTab === 'home' && (
+          <GymTrackHome
+            userProfile={userProfile}
+            setUserProfile={setUserProfile}
+            weeklySplit={weeklySplit}
+            setWeeklySplit={setWeeklySplit}
+            nutritionToday={nutritionToday}
+            aiSuggestion={aiSuggestion}
+            activityLogs={activityLogs}
+            activeWorkout={activeWorkout}
+            todaySteps={todaySteps}
+            setTodaySteps={setTodaySteps}
+            stepLogs={stepLogs}
+            setStepLogs={setStepLogs}
+            onOpenActivityFeed={() => setShowActivityFeed(true)}
+            onStartWorkout={handleStartWorkout}
+            onNavigateTab={(tab) => setCurrentTab(tab)}
+            onOpenQuickAdd={() => setShowQuickActionModal(true)}
+            onOpenMobileModal={() => setShowMobileConnectModal(true)}
+          />
+        )}
+
+        {/* TAB 2: WORKOUT */}
+        {currentTab === 'workouts' && (
+          <div className="space-y-4 animate-fade-in pb-10">
+            {!activeWorkout && (
+              <div className="flex items-center justify-between pt-1 mb-2">
+                <button 
+                  onClick={() => setCurrentTab('home')}
+                  className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+                >
+                  ← Back to Home
+                </button>
+                <span className="text-xs font-mono font-bold text-slate-400">Workout Routines</span>
+              </div>
+            )}
+
+            <WorkoutTrackerView
+              activeWorkout={activeWorkout}
+              setActiveWorkout={setActiveWorkout}
+              workoutLogs={workoutLogs}
+              setWorkoutLogs={setWorkoutLogs}
+              personalRecords={personalRecords}
+              setPersonalRecords={setPersonalRecords}
+              unitSystem={userProfile.unitSystem || 'metric'}
+              onStartRestTimer={handleStartRestTimer}
+              onNavigateTab={(tab) => setCurrentTab(tab)}
+            />
+          </div>
+        )}
+
+        {/* TAB 3: NUTRITION & AI FOOD TRACKER */}
+        {currentTab === 'nutrition' && (
+          <div className="space-y-4 animate-fade-in pb-20">
+            <div className="flex items-center justify-between pt-1 mb-2">
+              <button 
+                onClick={() => setCurrentTab('home')}
+                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+              >
+                ← Back to Home
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-400">AI Nutrition Hub</span>
+            </div>
+
+            <NutritionTrackerView
+              nutritionToday={nutritionToday}
+              setNutritionToday={setNutritionToday}
+              nutritionLogs={nutritionLogs}
+              setNutritionLogs={setNutritionLogs}
+              userProfile={userProfile}
+              setUserProfile={setUserProfile}
+            />
+          </div>
+        )}
+
+        {/* TAB 4: PROGRESS & ANALYTICS */}
+        {currentTab === 'progress' && (
+          <div className="space-y-4 animate-fade-in pb-20">
+            <div className="flex items-center justify-between pt-1 mb-2">
+              <button 
+                onClick={() => setCurrentTab('home')}
+                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+              >
+                ← Back to Home
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-400">Progress Tracker</span>
+            </div>
+
+            {/* Sub-tab pills for Progress */}
+            <div className="flex items-center gap-1 bg-[#12141c] p-1 rounded-2xl border border-[#202433] overflow-x-auto">
+              {[
+                { id: 'weight', label: 'Weight' },
+                { id: 'photos', label: 'Photos' },
+                { id: 'measurements', label: 'Tape' },
+                { id: 'analytics', label: 'Heatmap' }
+              ].map(st => (
+                <button
+                  key={st.id}
+                  onClick={() => setProgressSubTab(st.id)}
+                  className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    progressSubTab === st.id 
+                      ? 'bg-[#ccff00] text-black font-black shadow-md' 
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {progressSubTab === 'weight' && (
+              <WeightTrackerView
+                weightLogs={weightLogs}
+                setWeightLogs={setWeightLogs}
+                userProfile={userProfile}
+                setUserProfile={setUserProfile}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+
+            {progressSubTab === 'photos' && (
+              <BodyImageView
+                photos={photos}
+                setPhotos={setPhotos}
+                weightLogs={weightLogs}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+
+            {progressSubTab === 'measurements' && (
+              <BodyMeasurementsView
+                measurements={measurements}
+                setMeasurements={setMeasurements}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+
+            {progressSubTab === 'analytics' && (
+              <AnalyticsView
+                workoutLogs={workoutLogs}
+                weightLogs={weightLogs}
+                unitSystem={userProfile.unitSystem || 'metric'}
+              />
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: PROFILE */}
+        {currentTab === 'profile' && (
+          <div className="space-y-4 animate-fade-in pb-20">
+            <div className="flex items-center justify-between pt-1 mb-2">
+              <button 
+                onClick={() => setCurrentTab('home')}
+                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+              >
+                ← Back to Home
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-400">Tarang's Profile</span>
+            </div>
+
+            <GymTrackProfileView
+              userProfile={userProfile}
+              setUserProfile={setUserProfile}
+              allState={{
+                userProfile,
+                weeklySplit,
+                nutritionToday,
+                nutritionLogs,
+                aiSuggestion,
+                weightLogs,
+                workoutLogs,
+                personalRecords,
+                activityLogs,
+                measurements,
+                photos,
+                todaySteps,
+                stepLogs
+              }}
+              onOpenActivityFeed={() => setShowActivityFeed(true)}
+              onResetDatabase={async () => {
+                if (confirm('Reset database to default state?')) {
+                  localStorage.clear();
+                  try {
+                    await fetch('/api/reset', { method: 'POST' });
+                  } catch {
+                    // Static deployments reset cleanly via localStorage
+                  }
+                  window.location.reload();
+                }
+              }}
+            />
+          </div>
+        )}
+
+      </main>
+
+      {/* Mobile-Native Bottom Navigation Bar (Hidden during active live workout to match right phone mockup) */}
+      {(!activeWorkout || currentTab !== 'workouts') && (
+        <GymTrackBottomNav
+          currentTab={currentTab}
+          setCurrentTab={setCurrentTab}
+          onOpenQuickAdd={() => setShowQuickActionModal(true)}
+        />
+      )}
+
+      {/* Floating Rest Timer */}
+      <FloatingRestTimer
+        timerState={timerState}
+        setTimerState={setTimerState}
+      />
+
+      {/* Quick Action Floating Modal */}
+      <QuickActionModal
+        isOpen={showQuickActionModal}
+        onClose={() => setShowQuickActionModal(false)}
+        onSelectAction={handleSelectQuickAction}
+      />
+
+      {/* Live Activity Feed & Audit Trail Modal */}
+      <ActivityFeedModal
+        isOpen={showActivityFeed}
+        onClose={() => setShowActivityFeed(false)}
+        activityLogs={activityLogs}
+        onDeleteActivity={(id) => setActivityLogs(prev => (prev || []).filter(a => a.id !== id))}
+        onNavigateTab={setCurrentTab}
+      />
+
+      {/* Mobile Phone QR & PWA Setup Modal */}
+      <MobilePhoneConnectModal
+        isOpen={showMobileConnectModal}
+        onClose={() => setShowMobileConnectModal(false)}
+        tunnelUrl="https://edward-wires-subscription-asking.trycloudflare.com"
+      />
+
+    </div>
+  );
+}
