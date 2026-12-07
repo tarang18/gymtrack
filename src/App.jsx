@@ -593,13 +593,19 @@ export default function App() {
                 personalRecords,
                 activityLogs,
                 measurements,
-                photos
+                photos,
+                todaySteps,
+                stepLogs
               }}
               onOpenActivityFeed={() => setShowActivityFeed(true)}
               onResetDatabase={async () => {
                 if (confirm('Reset database to default state?')) {
                   localStorage.clear();
-                  await fetch('/api/reset', { method: 'POST' });
+                  try {
+                    await fetch('/api/reset', { method: 'POST' });
+                  } catch {
+                    // Static deployments reset cleanly via localStorage
+                  }
                   window.location.reload();
                 }
               }}

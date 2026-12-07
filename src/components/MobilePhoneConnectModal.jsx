@@ -20,10 +20,14 @@ export default function MobilePhoneConnectModal({
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
-  // Compute live active URL (prefer current live domain if on trycloudflare)
-  const activeUrl = typeof window !== 'undefined' && window.location.origin.includes('trycloudflare.com')
-    ? window.location.origin
-    : tunnelUrl;
+  // Compute live active URL (prefer current public/hosted URL when deployed online)
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const activeUrl =
+    typeof window !== 'undefined' && !isLocalHost
+      ? `${window.location.origin}${window.location.pathname}`
+      : tunnelUrl;
 
   useEffect(() => {
     if (!isOpen) return;

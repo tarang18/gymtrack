@@ -1,9 +1,53 @@
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadDatabase, saveDatabase, DEFAULT_DATABASE } from './database.js';
 import { parseFoodSentenceWithAI } from '../src/utils/nutritionAiEngine.js';
 import { EXERCISE_LIBRARY } from '../src/data/initialData.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DIST_DIR = path.join(__dirname, '..', 'dist');
 const PORT = process.env.PORT || 5000;
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2'
+};
+
+function serveStaticFrontend(req, res, pathname) {
+  if (!fs.existsSync(DIST_DIR)) {
+    return false;
+  }
+  const safePath = path.normalize(pathname === '/' ? '/index.html' : pathname).replace(/^(\.\.[/\\])+/, '');
+  let filePath = path.join(DIST_DIR, safePath);
+
+  if (!filePath.startsWith(DIST_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    // SPA fallback to index.html for client-side routes
+    filePath = path.join(DIST_DIR, 'index.html');
+    if (!fs.existsSync(filePath)) return false;
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  res.writeHead(200, { 'Content-Type': contentType });
+  if (req.method === 'HEAD') {
+    res.end();
+    return true;
+  }
+  fs.createReadStream(filePath).pipe(res);
+  return true;
+}
 
 // In-memory working copy synced with disk
 let db = loadDatabase();
@@ -427,6 +471,13 @@ const server = http.createServer(async (req, res) => {
       db = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
       saveDatabase(db);
       return sendJSON(res, 200, { success: true, message: 'Database reset to default' });
+    }
+
+    // Serve built frontend (dist/) in production / hosted single-server deployments
+    if (!pathname.startsWith('/api') && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (serveStaticFrontend(req, res, pathname)) {
+        return;
+      }
     }
 
     // 404
