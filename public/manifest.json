@@ -1,0 +1,18 @@
+{
+  "name": "TRIBE - Elite Gym Workout & AI Nutrition",
+  "short_name": "TRIBE",
+  "description": "Elite gym workout logging, USDA macro nutrition engine, step pedometer & body composition tracking",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#090a0d",
+  "theme_color": "#090a0d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
