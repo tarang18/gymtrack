@@ -1,0 +1,384 @@
+import React, { useState } from 'react';
+import { Ruler, Plus, Calendar, TrendingDown, TrendingUp, Sparkles, Trash2 } from 'lucide-react';
+import { cmToInches, inchesToCm } from '../utils/helpers';
+
+export default function BodyMeasurementsView({ 
+  measurements, 
+  setMeasurements, 
+  unitSystem 
+}) {
+  const isMetric = unitSystem === 'metric';
+  const unitLabel = isMetric ? 'cm' : 'in';
+
+  const [showLogModal, setShowLogModal] = useState(false);
+  const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
+  const [activeHighlight, setActiveHighlight] = useState(null);
+
+  // Form fields (in current display unit)
+  const [formFields, setFormFields] = useState({
+    chest: '',
+    shoulders: '',
+    waist: '',
+    hips: '',
+    armsLeft: '',
+    armsRight: '',
+    thighLeft: '',
+    thighRight: '',
+    calves: '',
+    neck: ''
+  });
+
+  const sortedMeas = [...measurements].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const latest = sortedMeas[sortedMeas.length - 1] || {};
+  const baseline = sortedMeas[0] || {};
+
+  const handleFieldChange = (key, val) => {
+    setFormFields({ ...formFields, [key]: val });
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    const toCm = (val) => val ? (isMetric ? parseFloat(val) : inchesToCm(parseFloat(val))) : undefined;
+
+    const newEntry = {
+      id: `meas_${Date.now()}`,
+      date: formDate,
+      chestCm: toCm(formFields.chest),
+      shouldersCm: toCm(formFields.shoulders),
+      waistCm: toCm(formFields.waist),
+      hipsCm: toCm(formFields.hips),
+      armsLeftCm: toCm(formFields.armsLeft),
+      armsRightCm: toCm(formFields.armsRight),
+      thighLeftCm: toCm(formFields.thighLeft),
+      thighRightCm: toCm(formFields.thighRight),
+      calvesCm: toCm(formFields.calves),
+      neckCm: toCm(formFields.neck)
+    };
+
+    const updated = [...measurements.filter(m => m.date !== formDate), newEntry];
+    setMeasurements(updated);
+    setShowLogModal(false);
+  };
+
+  const handleDelete = (id) => {
+    if (confirm('Delete this measurement log?')) {
+      setMeasurements(measurements.filter(m => m.id !== id));
+    }
+  };
+
+  const getDisplayVal = (cmVal) => {
+    if (cmVal === undefined || cmVal === null) return '-';
+    return isMetric ? cmVal : cmToInches(cmVal);
+  };
+
+  const getDelta = (latestVal, baseVal) => {
+    if (!latestVal || !baseVal) return null;
+    const diff = latestVal - baseVal;
+    if (Math.abs(diff) < 0.1) return '0';
+    const displayDiff = isMetric ? diff.toFixed(1) : (diff / 2.54).toFixed(1);
+    return diff > 0 ? `+${displayDiff}` : `${displayDiff}`;
+  };
+
+  const measurementMetrics = [
+    { key: 'chestCm', label: 'Chest', current: latest.chestCm, base: baseline.chestCm, partId: 'chest' },
+    { key: 'shouldersCm', label: 'Shoulders', current: latest.shouldersCm, base: baseline.shouldersCm, partId: 'shoulders' },
+    { key: 'waistCm', label: 'Waist', current: latest.waistCm, base: baseline.waistCm, partId: 'waist' },
+    { key: 'hipsCm', label: 'Hips', current: latest.hipsCm, base: baseline.hipsCm, partId: 'hips' },
+    { key: 'armsRightCm', label: 'Biceps (Right)', current: latest.armsRightCm, base: baseline.armsRightCm, partId: 'arms' },
+    { key: 'armsLeftCm', label: 'Biceps (Left)', current: latest.armsLeftCm, base: baseline.armsLeftCm, partId: 'arms' },
+    { key: 'thighRightCm', label: 'Thigh (Right)', current: latest.thighRightCm, base: baseline.thighRightCm, partId: 'thighs' },
+    { key: 'calvesCm', label: 'Calves', current: latest.calvesCm, base: baseline.calvesCm, partId: 'calves' },
+    { key: 'neckCm', label: 'Neck', current: latest.neckCm, base: baseline.neckCm, partId: 'neck' },
+  ];
+
+  return (
+    <div className="space-y-6 pb-12">
+      
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-wider uppercase flex items-center gap-2.5">
+            <Ruler className="w-8 h-8 text-[#ccff00]" />
+            Body Circumference & Measurements
+          </h1>
+          <p className="text-xs text-[#8e95a5] mt-0.5 font-sans">
+            Track muscular expansion and waist reduction with precise circumference metrics.
+          </p>
+        </div>
+
+        <button
+          onClick={() => setShowLogModal(true)}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ccff00]/25 transition-all hover:scale-[1.02]"
+        >
+          <Plus className="w-4 h-4 stroke-[3]" /> Log Measurements
+        </button>
+      </div>
+
+      {/* Main Grid: Body Map + Measurement Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Interactive Anatomical SVG Body Map */}
+        <div className="lg:col-span-1 p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl flex flex-col items-center justify-center">
+          <h3 className="text-sm font-condensed font-black text-white mb-1 uppercase tracking-wider">
+            Anatomical Target Zones
+          </h3>
+          <p className="text-[11px] text-[#8e95a5] mb-4 text-center font-mono">
+            Hover over body parts or metrics below to locate measurement sites.
+          </p>
+
+          <div className="w-48 h-80 relative flex items-center justify-center">
+            <svg viewBox="0 0 200 360" className="w-full h-full drop-shadow-xl select-none">
+              {/* Head / Neck */}
+              <circle cx="100" cy="35" r="22" fill="#14161f" stroke="#232734" strokeWidth="2" />
+              <rect 
+                x="92" y="56" width="16" height="15" rx="3"
+                fill={activeHighlight === 'neck' ? '#ccff00' : '#232734'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('neck')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+
+              {/* Shoulders */}
+              <path 
+                d="M50 82 Q100 68 150 82 L160 105 L40 105 Z" 
+                fill={activeHighlight === 'shoulders' ? '#ccff00' : '#14161f'} 
+                stroke="#232734"
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('shoulders')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+
+              {/* Chest */}
+              <rect 
+                x="60" y="102" width="80" height="40" rx="6"
+                fill={activeHighlight === 'chest' ? '#ccff00' : '#232734'}
+                stroke="#232734"
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('chest')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+
+              {/* Biceps / Arms */}
+              <rect 
+                x="32" y="105" width="22" height="55" rx="8"
+                fill={activeHighlight === 'arms' ? '#ccff00' : '#14161f'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('arms')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+              <rect 
+                x="146" y="105" width="22" height="55" rx="8"
+                fill={activeHighlight === 'arms' ? '#ccff00' : '#14161f'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('arms')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+
+              {/* Waist */}
+              <rect 
+                x="68" y="146" width="64" height="26" rx="4"
+                fill={activeHighlight === 'waist' ? '#ccff00' : '#14161f'}
+                stroke="#ccff00"
+                strokeWidth="1.5"
+                strokeDasharray="4 2"
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('waist')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+
+              {/* Hips */}
+              <path 
+                d="M65 174 Q100 178 135 174 L142 205 Q100 215 58 205 Z"
+                fill={activeHighlight === 'hips' ? '#ccff00' : '#232734'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('hips')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+
+              {/* Thighs */}
+              <rect 
+                x="64" y="210" width="32" height="75" rx="8"
+                fill={activeHighlight === 'thighs' ? '#ccff00' : '#14161f'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('thighs')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+              <rect 
+                x="104" y="210" width="32" height="75" rx="8"
+                fill={activeHighlight === 'thighs' ? '#ccff00' : '#14161f'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('thighs')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+
+              {/* Calves */}
+              <rect 
+                x="68" y="290" width="26" height="55" rx="6"
+                fill={activeHighlight === 'calves' ? '#ccff00' : '#232734'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('calves')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+              <rect 
+                x="106" y="290" width="26" height="55" rx="6"
+                fill={activeHighlight === 'calves' ? '#ccff00' : '#232734'}
+                className="transition-colors cursor-pointer"
+                onMouseEnter={() => setActiveHighlight('calves')}
+                onMouseLeave={() => setActiveHighlight(null)}
+              />
+            </svg>
+          </div>
+        </div>
+
+        {/* Current Measurements Cards */}
+        <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {measurementMetrics.map(m => {
+            const delta = getDelta(m.current, m.base);
+            const isWaist = m.key === 'waistCm';
+            // For waist: negative is good. For chest/arms: positive is good.
+            const isGood = isWaist ? (parseFloat(delta) < 0) : (parseFloat(delta) > 0);
+
+            return (
+              <div 
+                key={m.key}
+                onMouseEnter={() => setActiveHighlight(m.partId)}
+                onMouseLeave={() => setActiveHighlight(null)}
+                className={`p-4 rounded-2xl bg-[#0c0d12] border transition-all ${activeHighlight === m.partId ? 'border-[#ccff00] shadow-[#ccff00]/10 shadow-lg' : 'border-[#1a1d26]'}`}
+              >
+                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">{m.label}</div>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-3xl font-condensed font-black text-white">{getDisplayVal(m.current)}</span>
+                  <span className="text-xs font-bold text-slate-400">{unitLabel}</span>
+                </div>
+                {delta && (
+                  <div className={`mt-2 text-xs font-bold flex items-center gap-1 ${isGood ? 'text-[#ccff00]' : 'text-slate-400'}`}>
+                    {delta > 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                    <span>{delta} {unitLabel} from start</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+      </div>
+
+      {/* Measurement History Table */}
+      <div className="rounded-3xl bg-[#0c0d12] border border-[#1a1d26] overflow-hidden shadow-xl">
+        <div className="p-4 sm:p-5 border-b border-[#1a1d26] flex items-center justify-between">
+          <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#ccff00]" />
+            Measurement History Log
+          </h3>
+          <span className="text-xs text-slate-400 font-semibold">{measurements.length} Records</span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs text-slate-300">
+            <thead className="bg-[#14161f] font-mono font-bold text-[#8e95a5] uppercase tracking-wider border-b border-[#1a1d26]">
+              <tr>
+                <th className="py-3 px-3">Date</th>
+                <th className="py-3 px-3">Chest</th>
+                <th className="py-3 px-3">Waist</th>
+                <th className="py-3 px-3">Hips</th>
+                <th className="py-3 px-3">Arms (L/R)</th>
+                <th className="py-3 px-3">Thighs</th>
+                <th className="py-3 px-3">Shoulders</th>
+                <th className="py-3 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#1a1d26] font-mono">
+              {sortedMeas.reverse().map((entry) => (
+                <tr key={entry.id} className="hover:bg-[#14161f]/50 transition-colors">
+                  <td className="py-3 px-3 font-bold text-white">{entry.date}</td>
+                  <td className="py-3 px-3 text-[#ccff00] font-bold">{getDisplayVal(entry.chestCm)}</td>
+                  <td className="py-3 px-3 text-white">{getDisplayVal(entry.waistCm)}</td>
+                  <td className="py-3 px-3">{getDisplayVal(entry.hipsCm)}</td>
+                  <td className="py-3 px-3">{getDisplayVal(entry.armsLeftCm)} / {getDisplayVal(entry.armsRightCm)}</td>
+                  <td className="py-3 px-3">{getDisplayVal(entry.thighRightCm)}</td>
+                  <td className="py-3 px-3">{getDisplayVal(entry.shouldersCm)}</td>
+                  <td className="py-3 px-3 text-right">
+                    <button
+                      onClick={() => handleDelete(entry.id)}
+                      className="text-slate-500 hover:text-rose-400 transition-colors"
+                      title="Delete record"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Log Measurement Modal */}
+      {showLogModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+          <div className="w-full max-w-lg bg-[#0c0d12] border border-[#232734] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-condensed font-black uppercase text-white tracking-wider mb-4 flex items-center gap-2">
+              <Ruler className="w-5 h-5 text-[#ccff00] font-bold" /> Log Body Circumference ({unitLabel})
+            </h2>
+
+            <form onSubmit={handleSave} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-400 mb-1">Date</label>
+                <input
+                  type="date"
+                  value={formDate}
+                  onChange={(e) => setFormDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { id: 'chest', label: 'Chest' },
+                  { id: 'waist', label: 'Waist' },
+                  { id: 'shoulders', label: 'Shoulders' },
+                  { id: 'hips', label: 'Hips' },
+                  { id: 'armsRight', label: 'Right Bicep' },
+                  { id: 'armsLeft', label: 'Left Bicep' },
+                  { id: 'thighRight', label: 'Right Thigh' },
+                  { id: 'calves', label: 'Calves' },
+                  { id: 'neck', label: 'Neck' }
+                ].map(item => (
+                  <div key={item.id}>
+                    <label className="block text-xs font-bold text-slate-400 mb-1">{item.label} ({unitLabel})</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder="0.0"
+                      value={formFields[item.id]}
+                      onChange={(e) => handleFieldChange(item.id, e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#1a1d26]">
+                <button
+                  type="button"
+                  onClick={() => setShowLogModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-300 font-semibold text-sm transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black uppercase tracking-wider text-sm shadow-md shadow-[#ccff00]/25 transition-all"
+                >
+                  Save Measurements
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
