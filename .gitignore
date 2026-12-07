@@ -26,3 +26,4 @@ dist-ssr
 # Binaries and local tunnels
 bin/
 *.exe
+.vercel
