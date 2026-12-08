@@ -1,0 +1,78 @@
+name: Build Android APK (OnePlus / Health Connect)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "android/**"
+      - "package.json"
+      - "index.html"
+      - "vite.config.js"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install web dependencies & build dist
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Bundle built web assets into Android assets
+        run: |
+          rm -rf android/app/src/main/assets/www
+          mkdir -p android/app/src/main/assets/www
+          cp -r dist/* android/app/src/main/assets/www/
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build Android Debug APK
+        run: gradle -p android assembleDebug --no-daemon
+
+      - name: Stage APK artifact
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk tribe-gymtrack-android.apk
+          ls -lh tribe-gymtrack-android.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tribe-gymtrack-android-apk
+          path: tribe-gymtrack-android.apk
+
+      - name: Publish direct APK download release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: TRIBE GymTrack Android APK (Health Connect + Step Sensor)
+          body: |
+            Install directly on Android (tested for OnePlus 10 Pro 5G / Android 12-15):
+            - Reads daily steps directly from **Android Health Connect** (OHealth / Google Fit) and hardware `TYPE_STEP_COUNTER`
+            - Auto-syncs steps when opening the app
+          files: tribe-gymtrack-android.apk
+          make_latest: true
