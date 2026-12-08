@@ -106,7 +106,8 @@ export default function App() {
     return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.appleWatchData || {});
   });
 
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
+    const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
 
   // Current navigation tab: 'home', 'workouts', 'nutrition', 'progress', 'profile'
   const [currentTab, setCurrentTab] = useState('home');
@@ -282,6 +283,63 @@ export default function App() {
       clearInterval(pollInterval);
     };
   }, [pullFromBackend]);
+
+  // 1B. Live OTA UI Auto-Updater (detects newly deployed builds & switches offline fallback back online)
+  const activeWorkoutRef = useRef(activeWorkout);
+  activeWorkoutRef.current = activeWorkout;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const host = window.location.hostname;
+
+    if (host === 'appassets.androidplatform.net' && window.TribeAndroidBridge) {
+      const goLiveWhenOnline = () => {
+        if (navigator.onLine) {
+          window.location.replace('https://tarang18.github.io/gymtrack/');
+        }
+      };
+      window.addEventListener('online', goLiveWhenOnline);
+      return () => window.removeEventListener('online', goLiveWhenOnline);
+    }
+
+    if (!host.endsWith('github.io')) return;
+    const currentScript = document.querySelector('script[src*="assets/index-"]')?.getAttribute('src') || '';
+    const currentHash = currentScript.match(/assets\/index-([a-zA-Z0-9_-]+)\.js/)?.[1];
+    if (!currentHash) return;
+
+    let updating = false;
+    const checkOtaUpdate = async () => {
+      if (updating || activeWorkoutRef.current || syncTimerRef.current) return;
+      try {
+        const res = await fetch(`${window.location.pathname}index.html?_ota=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const html = await res.text();
+        const liveHash = html.match(/assets\/index-([a-zA-Z0-9_-]+)\.js/)?.[1];
+        if (liveHash && liveHash !== currentHash) {
+          updating = true;
+          setIsApplyingUpdate(true);
+          setTimeout(() => window.location.reload(), 900);
+        }
+      } catch {
+        // Ignore transient offline errors
+      }
+    };
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') checkOtaUpdate();
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    const otaTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') checkOtaUpdate();
+    }, 60000);
+
+    return () => {
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(otaTimer);
+    };
+  }, []);
 
   // 2. Persistent synchronization to localStorage & debounced backend sync
   useEffect(() => {
@@ -553,6 +611,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#090a0d] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+      {isApplyingUpdate && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#ccff00] text-black font-condensed font-black text-xs uppercase tracking-wider shadow-xl">
+          New TRIBE update found — updating automatically...
+        </div>
+      )}
       
       {/* Mobile-First Centered Container */}
       <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-20">
