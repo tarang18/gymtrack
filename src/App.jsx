@@ -15,7 +15,7 @@ import AnalyticsView from './components/AnalyticsView';
 import FloatingRestTimer from './components/FloatingRestTimer';
 import ConfirmDialog from './components/ConfirmDialog';
 
-import { fetchBackendData, syncBackendData, logActivityToBackend } from './utils/apiClient';
+import { fetchBackendData, syncBackendData, logActivityToBackend, apiResetDatabase } from './utils/apiClient';
 import { DEFAULT_DATABASE } from './data/defaultData';
 
 export default function App() {
@@ -722,9 +722,9 @@ export default function App() {
         onConfirm={async () => {
           localStorage.clear();
           try {
-            await fetch('/api/reset', { method: 'POST' });
+            await apiResetDatabase();
           } catch {
-            // Static deployments reset cleanly via localStorage
+            // Reset cleanly via localStorage when offline
           }
           window.location.reload();
         }}
