@@ -17,9 +17,10 @@ import {
   Laptop,
   Smartphone,
   Volume2,
-  Clock
+  Clock,
+  Link2
 } from 'lucide-react';
-import { apiSyncSpotify } from '../utils/apiClient';
+import { apiSyncSpotify, apiFetchSpotifyOembed } from '../utils/apiClient';
 
 const SPOTIFY_AUTH_KEY = 'gymtrack_spotify_oauth';
 const SPOTIFY_VERIFIER_KEY = 'gymtrack_spotify_pkce_verifier';
@@ -93,6 +94,11 @@ export default function SpotifyMonitorCard({
   onRecordActivity,
   compact = false
 }) {
+  const hasNativeBridge = typeof window !== 'undefined' && Boolean(window.TribeSpotifyBridge);
+  const [nativeAccess, setNativeAccess] = useState(() =>
+    hasNativeBridge ? Boolean(window.TribeSpotifyBridge.hasNotificationAccess?.()) : false
+  );
+
   const [clientId, setClientId] = useState(() => localStorage.getItem(SPOTIFY_CLIENT_KEY) || spotifyState?.clientId || '');
   const [authData, setAuthData] = useState(() => {
     try {
@@ -103,7 +109,7 @@ export default function SpotifyMonitorCard({
     }
   });
   const [showSetupModal, setShowSetupModal] = useState(false);
-  const [showPinModal, setShowPinModal] = useState(false);
+  const [setupTab, setSetupTab] = useState(hasNativeBridge ? 'mobile' : 'oauth'); // 'mobile', 'oauth', 'link'
   const [copiedRedirect, setCopiedRedirect] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -112,11 +118,18 @@ export default function SpotifyMonitorCard({
   const [recentTracks, setRecentTracks] = useState([]);
   const [liveProgressMs, setLiveProgressMs] = useState(spotifyState?.currentTrack?.progressMs || 0);
 
+  const [spotifyLinkInput, setSpotifyLinkInput] = useState('');
+  const [fetchingLink, setFetchingLink] = useState(false);
   const [pinTrack, setPinTrack] = useState(spotifyState?.currentTrack?.title || '');
   const [pinArtist, setPinArtist] = useState(spotifyState?.currentTrack?.artist || '');
   const [pinPlaylist, setPinPlaylist] = useState(spotifyState?.currentTrack?.playlist || 'Gym PR Mode');
   const [pinBpm, setPinBpm] = useState(spotifyState?.currentTrack?.bpm || '138');
+  const [pinArtUrl, setPinArtUrl] = useState('');
+
   const lastLoggedTrackIdRef = useRef('');
+  const lastNativePushRef = useRef({ key: '', ts: 0 });
+  const spotifyStateRef = useRef(spotifyState);
+  spotifyStateRef.current = spotifyState;
 
   const redirectUri =
     typeof window !== 'undefined'
@@ -124,16 +137,14 @@ export default function SpotifyMonitorCard({
       : 'https://tarang18.github.io/gymtrack/';
 
   const persistSpotify = useCallback(
-    (next) => {
-      if (setSpotifyState) {
-        setSpotifyState(next);
-      }
-      apiSyncSpotify(next).catch(() => {});
+    (next, { skipCloud = false } = {}) => {
+      if (setSpotifyState) setSpotifyState(next);
+      if (!skipCloud) apiSyncSpotify(next).catch(() => {});
     },
     [setSpotifyState]
   );
 
-  // Sync smooth local progress bar when server state updates
+  // Sync smooth local progress bar when state updates
   useEffect(() => {
     setLiveProgressMs(spotifyState?.currentTrack?.progressMs || 0);
   }, [spotifyState?.currentTrack?.id, spotifyState?.currentTrack?.progressMs]);
@@ -147,6 +158,86 @@ export default function SpotifyMonitorCard({
     }, 1000);
     return () => clearInterval(tick);
   }, [spotifyState?.currentTrack?.isPlaying, spotifyState?.currentTrack?.durationMs]);
+
+  // Android Native Spotify MediaSession listener (direct zero-Client-ID Spotify access!)
+  useEffect(() => {
+    if (!hasNativeBridge) return;
+
+    const handleNativePayload = (rawJson) => {
+      try {
+        const data = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+        if (!data) return;
+        setNativeAccess(Boolean(data.hasAccess));
+        if (!data.hasAccess || !data.hasTrack || !data.title) return;
+
+        const nativeTrack = {
+          id: `android_${data.title}_${data.artist}`.replace(/\s+/g, '_').slice(0, 64),
+          title: data.title,
+          artist: data.artist || 'Spotify',
+          album: data.album || '',
+          albumArt: data.albumArt || '',
+          durationMs: data.durationMs || 0,
+          progressMs: data.progressMs || 0,
+          isPlaying: Boolean(data.isPlaying),
+          deviceName: data.deviceName || 'This Android Phone (Spotify)',
+          spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${data.title} ${data.artist || ''}`.trim())}`,
+          syncedAt: new Date().toISOString()
+        };
+
+        const trackKey = `${nativeTrack.title}|${nativeTrack.artist}|${nativeTrack.isPlaying}`;
+        const now = Date.now();
+        const shouldSyncCloud =
+          lastNativePushRef.current.key !== trackKey || now - lastNativePushRef.current.ts > 12000;
+
+        if (shouldSyncCloud) {
+          lastNativePushRef.current = { key: trackKey, ts: now };
+        }
+
+        if (nativeTrack.isPlaying && lastLoggedTrackIdRef.current !== nativeTrack.id && onRecordActivity) {
+          lastLoggedTrackIdRef.current = nativeTrack.id;
+          onRecordActivity({
+            type: 'spotify',
+            title: `Listening: ${nativeTrack.title}`,
+            description: `${nativeTrack.artist} • Android Direct`,
+            icon: 'Sparkles',
+            badgeColor: 'lime'
+          });
+        }
+
+        setLiveProgressMs(nativeTrack.progressMs);
+        persistSpotify(
+          {
+            ...spotifyStateRef.current,
+            connected: true,
+            mode: 'android-direct',
+            currentTrack: nativeTrack,
+            lastSyncedAt: new Date().toISOString()
+          },
+          { skipCloud: !shouldSyncCloud }
+        );
+      } catch {
+        // Ignore malformed bridge JSON
+      }
+    };
+
+    window.__onTribeNativeSpotify = handleNativePayload;
+    const pollNative = () => {
+      const granted = Boolean(window.TribeSpotifyBridge?.hasNotificationAccess?.());
+      setNativeAccess(granted);
+      if (granted) {
+        window.TribeSpotifyBridge?.refreshPlaybackAsync?.();
+      }
+    };
+
+    pollNative();
+    const timer = setInterval(pollNative, 3000);
+    return () => {
+      clearInterval(timer);
+      if (window.__onTribeNativeSpotify === handleNativePayload) {
+        delete window.__onTribeNativeSpotify;
+      }
+    };
+  }, [hasNativeBridge, onRecordActivity, persistSpotify]);
 
   const refreshAccessToken = useCallback(async (refreshToken, activeClientId) => {
     if (!refreshToken || !activeClientId) return null;
@@ -210,7 +301,7 @@ export default function SpotifyMonitorCard({
       );
 
       if (!verifier || !savedClientId) {
-        setErrorMsg('Spotify PKCE verifier missing — please click Connect again.');
+        setErrorMsg('Spotify PKCE verifier missing — please reconnect.');
         return;
       }
 
@@ -307,11 +398,11 @@ export default function SpotifyMonitorCard({
         });
       }
 
-      // Fallback 1: check currently-playing directly (e.g., private/mobile sessions)
       if (!activeTrack) {
-        const cpRes = await fetch('https://api.spotify.com/v1/me/player/currently-playing?additional_types=track,episode', {
-          headers
-        });
+        const cpRes = await fetch(
+          'https://api.spotify.com/v1/me/player/currently-playing?additional_types=track,episode',
+          { headers }
+        );
         if (cpRes.status === 200) {
           const cpJson = await cpRes.json();
           activeTrack = normalizeSpotifyItem(cpJson.item, {
@@ -322,7 +413,6 @@ export default function SpotifyMonitorCard({
         }
       }
 
-      // Fallback 2: recently played tracks (also fills Recent Listening queue)
       const recentRes = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=4', { headers });
       let recentList = [];
       if (recentRes.ok) {
@@ -370,7 +460,6 @@ export default function SpotifyMonitorCard({
     }
   }, [authData?.refreshToken, clientId, getValidToken, onRecordActivity, persistSpotify, refreshAccessToken, spotifyState]);
 
-  // Poll Spotify every 4 seconds while OAuth session is active on this device
   useEffect(() => {
     if (!authData?.accessToken) return;
     fetchSpotifyPlayback();
@@ -382,7 +471,7 @@ export default function SpotifyMonitorCard({
     e.preventDefault();
     const trimmed = clientId.trim();
     if (!trimmed) {
-      setErrorMsg('Paste your Spotify App Client ID first.');
+      setErrorMsg('Enter your Spotify Client ID first (or use Direct Mobile APK / Link mode).');
       return;
     }
     localStorage.setItem(SPOTIFY_CLIENT_KEY, trimmed);
@@ -402,6 +491,11 @@ export default function SpotifyMonitorCard({
   };
 
   const handlePlaybackCommand = async (action, payload = null) => {
+    if (hasNativeBridge && nativeAccess && ['toggle', 'next', 'previous'].includes(action)) {
+      const ok = window.TribeSpotifyBridge?.sendMediaAction?.(action);
+      if (ok) return;
+    }
+
     const token = await getValidToken();
     if (!token) return;
     try {
@@ -433,12 +527,36 @@ export default function SpotifyMonitorCard({
       if (res.status === 403) {
         setErrorMsg('Playback control requires Spotify Premium (Live listening view still works!).');
       } else if (res.status === 404) {
-        setErrorMsg('Open Spotify on your phone/PC first so playback has an active device.');
+        setErrorMsg('Open Spotify on your phone or PC first so playback has an active device.');
       } else {
         setTimeout(fetchSpotifyPlayback, 450);
       }
     } catch {
       setErrorMsg('Playback command failed.');
+    }
+  };
+
+  const handleFetchSpotifyLink = async () => {
+    const raw = spotifyLinkInput.trim();
+    if (!raw.startsWith('https://open.spotify.com/')) {
+      setErrorMsg('Paste a valid https://open.spotify.com/track/... link.');
+      return;
+    }
+    setFetchingLink(true);
+    setErrorMsg('');
+    try {
+      const meta = await apiFetchSpotifyOembed(raw);
+      if (!meta || meta.error) {
+        setErrorMsg(meta?.error || 'Could not fetch Spotify link metadata.');
+        return;
+      }
+      setPinTrack(meta.title || '');
+      setPinArtist('');
+      if (meta.thumbnailUrl) setPinArtUrl(meta.thumbnailUrl);
+      setStatusMsg(`Fetched "${meta.title}" from Spotify!`);
+      setTimeout(() => setStatusMsg(''), 3000);
+    } finally {
+      setFetchingLink(false);
     }
   };
 
@@ -450,17 +568,21 @@ export default function SpotifyMonitorCard({
       title: pinTrack.trim(),
       artist: pinArtist.trim() || 'Workout Mix',
       playlist: pinPlaylist.trim() || 'Training Session',
+      albumArt: pinArtUrl || '',
       bpm: parseInt(pinBpm, 10) || 138,
       isPlaying: true,
-      deviceName: 'Pinned Workout Audio',
-      spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${pinTrack} ${pinArtist}`.trim())}`,
+      deviceName: 'Pinned Audio',
+      spotifyUrl:
+        spotifyLinkInput.trim().startsWith('https://open.spotify.com/')
+          ? spotifyLinkInput.trim()
+          : `https://open.spotify.com/search/${encodeURIComponent(`${pinTrack} ${pinArtist}`.trim())}`,
       syncedAt: new Date().toISOString()
     };
     persistSpotify({
       ...spotifyState,
-      connected: Boolean(authData?.accessToken),
+      connected: Boolean(authData?.accessToken || nativeAccess),
       clientId,
-      mode: authData?.accessToken ? 'oauth' : 'pinned',
+      mode: authData?.accessToken ? 'oauth' : nativeAccess ? 'android-direct' : 'pinned',
       currentTrack: pinned,
       lastSyncedAt: new Date().toISOString()
     });
@@ -473,8 +595,8 @@ export default function SpotifyMonitorCard({
         badgeColor: 'lime'
       });
     }
-    setShowPinModal(false);
-    setStatusMsg('Training track synced!');
+    setShowSetupModal(false);
+    setStatusMsg('Track synced to Spotify Live Bar!');
     setTimeout(() => setStatusMsg(''), 3000);
   };
 
@@ -492,7 +614,13 @@ export default function SpotifyMonitorCard({
 
   const track = spotifyState?.currentTrack;
   const isLocalOAuth = Boolean(authData?.accessToken);
-  const isCloudLive = !isLocalOAuth && spotifyState?.mode === 'oauth' && Boolean(track);
+  const isDirectMobile = hasNativeBridge && nativeAccess;
+  const isCloudLive =
+    !isLocalOAuth &&
+    !isDirectMobile &&
+    (spotifyState?.mode === 'oauth' || spotifyState?.mode === 'android-direct') &&
+    Boolean(track);
+  const canControlPlayback = isLocalOAuth || isDirectMobile;
   const progressPct =
     track?.durationMs > 0 ? Math.min(100, Math.round(((liveProgressMs || 0) / track.durationMs) * 100)) : 0;
   const shownRecents = recentTracks.length > 0 ? recentTracks : (spotifyState?.recentTracks || []);
@@ -512,7 +640,7 @@ export default function SpotifyMonitorCard({
               </h3>
               <span
                 className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border flex items-center gap-1 ${
-                  isLocalOAuth
+                  isDirectMobile || isLocalOAuth
                     ? 'bg-[#1DB954]/15 border-[#1DB954]/40 text-[#1DB954]'
                     : isCloudLive
                     ? 'bg-[#1DB954]/10 border-[#1DB954]/30 text-[#1DB954]'
@@ -521,14 +649,12 @@ export default function SpotifyMonitorCard({
                     : 'bg-slate-800 border-slate-700 text-slate-400'
                 }`}
               >
-                {track?.isPlaying && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1DB954] animate-pulse" />
-                )}
+                {track?.isPlaying && <span className="w-1.5 h-1.5 rounded-full bg-[#1DB954] animate-pulse" />}
                 <span>
-                  {isLocalOAuth
-                    ? track?.isPlaying
-                      ? 'Listening Live'
-                      : 'Connected'
+                  {isDirectMobile
+                    ? 'Phone Direct'
+                    : isLocalOAuth
+                    ? 'Live API'
                     : isCloudLive
                     ? 'Live Cloud'
                     : track
@@ -538,20 +664,28 @@ export default function SpotifyMonitorCard({
               </span>
             </div>
             <p className="text-[10px] font-mono text-slate-400 truncate">
-              {isLocalOAuth
+              {isDirectMobile
+                ? 'Reading Spotify directly from your phone — no login keys needed'
+                : isLocalOAuth
                 ? `Auto-syncing every 4s${track?.deviceName ? ` • ${track.deviceName}` : ''}`
                 : isCloudLive
-                ? `Synced from Spotify${track?.deviceName ? ` on ${track.deviceName}` : ''}`
-                : 'Connect Spotify to display what you are listening to'}
+                ? `Mirrored live${track?.deviceName ? ` from ${track.deviceName}` : ''}`
+                : hasNativeBridge
+                ? 'Tap Allow Phone Access once for automatic Spotify tracking'
+                : 'Connect Android Direct (APK), Spotify OAuth, or Track Link'}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {isLocalOAuth && (
+          {(isLocalOAuth || isDirectMobile) && (
             <button
               type="button"
-              onClick={fetchSpotifyPlayback}
+              onClick={() =>
+                isDirectMobile
+                  ? window.TribeSpotifyBridge?.refreshPlaybackAsync?.()
+                  : fetchSpotifyPlayback()
+              }
               className="p-2 rounded-xl bg-[#14161f] border border-[#232734] text-slate-300 hover:text-[#1DB954] transition-colors"
               title="Refresh Spotify playback"
             >
@@ -560,11 +694,14 @@ export default function SpotifyMonitorCard({
           )}
           <button
             type="button"
-            onClick={() => setShowSetupModal(true)}
+            onClick={() => {
+              setSetupTab(hasNativeBridge ? 'mobile' : 'oauth');
+              setShowSetupModal(true);
+            }}
             className="px-2.5 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1b1f2c] border border-[#232734] text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:text-white flex items-center gap-1 transition-colors"
           >
             <Sliders className="w-3 h-3 text-[#1DB954]" />
-            <span>{isLocalOAuth ? 'Config' : 'Connect'}</span>
+            <span>{isDirectMobile || isLocalOAuth ? 'Setup' : 'Connect'}</span>
           </button>
         </div>
       </div>
@@ -584,7 +721,7 @@ export default function SpotifyMonitorCard({
         </div>
       )}
 
-      {/* Active Now-Playing Card */}
+      {/* Active Track Display */}
       {track ? (
         <div className="mt-3 p-3 rounded-2xl bg-gradient-to-br from-[#121815] to-[#12141c] border border-[#1e2620] space-y-2.5">
           <div className="flex items-center justify-between gap-3">
@@ -610,7 +747,7 @@ export default function SpotifyMonitorCard({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[9px] font-mono uppercase tracking-wider text-[#1DB954] font-bold">
-                    {track.isPlaying ? 'Now Playing' : 'Last Played'}
+                    {track.isPlaying ? 'Now Listening' : 'Paused / Recent'}
                   </span>
                   {track.volumePercent !== null && track.volumePercent !== undefined && (
                     <span className="text-[9px] font-mono text-slate-400 flex items-center gap-0.5">
@@ -629,7 +766,7 @@ export default function SpotifyMonitorCard({
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
-              {isLocalOAuth ? (
+              {canControlPlayback ? (
                 <>
                   <button
                     type="button"
@@ -685,24 +822,39 @@ export default function SpotifyMonitorCard({
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          {hasNativeBridge && !nativeAccess ? (
+            <button
+              type="button"
+              onClick={() => window.TribeSpotifyBridge?.openNotificationAccessSettings?.()}
+              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+            >
+              <Smartphone className="w-3.5 h-3.5" /> Allow Direct Spotify Access
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setSetupTab(hasNativeBridge ? 'mobile' : 'oauth');
+                setShowSetupModal(true);
+              }}
+              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+            >
+              <Radio className="w-3.5 h-3.5" /> Connect Live Spotify
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setShowSetupModal(true)}
-            className="flex-1 py-2 px-3 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+            onClick={() => {
+              setSetupTab('link');
+              setShowSetupModal(true);
+            }}
+            className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 font-bold text-[11px] transition-all"
           >
-            <Radio className="w-3.5 h-3.5" /> Connect Live Spotify
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowPinModal(true)}
-            className="py-2 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 font-bold text-[11px] transition-all"
-          >
-            Pin Track / BPM
+            Paste Track Link
           </button>
         </div>
       )}
 
-      {/* Playlists & Recent Tracks when connected (shown cleanly in full mode & when expanded) */}
       {!compact && spotifyState?.playlists?.length > 0 && (
         <div className="pt-2 border-t border-[#1a1d26]">
           <div className="text-[10px] font-mono font-bold uppercase text-slate-400 mb-2">
@@ -714,7 +866,7 @@ export default function SpotifyMonitorCard({
                 key={pl.id}
                 className="px-2.5 py-1.5 rounded-xl bg-[#14161f] border border-[#232734] flex items-center gap-2 shrink-0"
               >
-                {isLocalOAuth ? (
+                {isLocalOAuth && (
                   <button
                     type="button"
                     onClick={() => handlePlaybackCommand('play_context', pl.uri)}
@@ -723,7 +875,7 @@ export default function SpotifyMonitorCard({
                   >
                     <Play className="w-2.5 h-2.5 fill-black ml-0.5" />
                   </button>
-                ) : null}
+                )}
                 <a
                   href={`https://open.spotify.com/playlist/${pl.id}`}
                   target="_blank"
@@ -764,7 +916,7 @@ export default function SpotifyMonitorCard({
         </div>
       )}
 
-      {/* Setup Modal (Spotify OAuth PKCE + Devices + Cross-Device Cloud Explanation) */}
+      {/* Setup & Direct Connection Modal */}
       {showSetupModal && (
         <div
           onClick={() => setShowSetupModal(false)}
@@ -778,7 +930,7 @@ export default function SpotifyMonitorCard({
               <div className="flex items-center gap-2">
                 <Music className="w-5 h-5 text-[#1DB954]" />
                 <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
-                  Spotify Live Integration
+                  Spotify Integration
                 </h3>
               </div>
               <button
@@ -790,204 +942,242 @@ export default function SpotifyMonitorCard({
               </button>
             </div>
 
-            <div className="text-xs text-slate-300 space-y-2.5 leading-relaxed">
-              <p>
-                Connect your Spotify account via official <strong>OAuth 2.0 PKCE</strong> (no server secret required). Whatever you play on Spotify (Android phone, PC, or speaker) appears live here with album art, progress bar &amp; cloud sync.
-              </p>
-
-              <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2 font-mono text-[11px]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#1DB954] font-bold">1. Create App in Spotify Dashboard:</span>
-                  <a
-                    href="https://developer.spotify.com/dashboard"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-white hover:text-[#1DB954] underline flex items-center gap-1"
-                  >
-                    <span>Open</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-                <div className="text-[#1DB954] font-bold">2. Add this exact Redirect URI &amp; tick &quot;Web API&quot;:</div>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 bg-black/50 px-2.5 py-1.5 rounded-lg text-slate-200 truncate">{redirectUri}</code>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(redirectUri);
-                      setCopiedRedirect(true);
-                      setTimeout(() => setCopiedRedirect(false), 2000);
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#1a1d28] text-white font-bold flex items-center gap-1 shrink-0"
-                  >
-                    {copiedRedirect ? <Check className="w-3 h-3 text-[#ccff00]" /> : <Copy className="w-3 h-3" />}
-                    <span>{copiedRedirect ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
-              </div>
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#12141c] border border-[#232734]">
+              {[
+                { id: 'mobile', label: 'Phone Direct' },
+                { id: 'oauth', label: 'Web OAuth' },
+                { id: 'link', label: 'Track Link' }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSetupTab(t.id)}
+                  className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
+                    setupTab === t.id ? 'bg-[#1DB954] text-black' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <form onSubmit={handleStartSpotifyOAuth} className="space-y-3">
-              <div>
-                <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">
-                  3. Paste Spotify Client ID
-                </label>
-                <input
-                  type="text"
-                  value={clientId}
-                  onChange={(e) => setClientId(e.target.value)}
-                  placeholder="32-character Client ID from Spotify Dashboard"
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white font-mono focus:outline-none focus:border-[#1DB954]"
-                />
-              </div>
+            {setupTab === 'mobile' && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-[#12141c] border border-[#1DB954]/30 space-y-2">
+                  <div className="font-black text-[#1DB954] uppercase text-[11px] flex items-center gap-1.5">
+                    <Smartphone className="w-3.5 h-3.5" /> Zero-Login Direct Mobile Sync (Android APK)
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    Reads Spotify directly from your phone&apos;s Media Session (`com.spotify.music`) — <strong>no Spotify Developer Client ID, no API key, works on Free &amp; Premium</strong>, and syncs what you are listening to live across your profile.
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-xs uppercase tracking-wider transition-all"
-                >
-                  {isLocalOAuth ? 'Re-authorize Spotify' : 'Authorize & Monitor Live'}
-                </button>
-                {isLocalOAuth && (
-                  <button
-                    type="button"
-                    onClick={handleDisconnect}
-                    className="px-3 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center gap-1"
-                  >
-                    <Unlink className="w-3.5 h-3.5" /> Disconnect
-                  </button>
-                )}
-              </div>
-            </form>
-
-            {/* Active Spotify Connect Devices */}
-            {devices.length > 0 && (
-              <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2">
-                <div className="text-[10px] font-mono font-bold uppercase text-slate-400">Active Spotify Devices</div>
-                <div className="space-y-1.5">
-                  {devices.map((dev) => (
+                {hasNativeBridge ? (
+                  <div className="space-y-2">
+                    <div className="p-3 rounded-xl bg-[#14161f] border border-[#232734] flex items-center justify-between">
+                      <span className="text-slate-300 font-bold">Android Notification Access</span>
+                      <span className={`font-mono font-bold ${nativeAccess ? 'text-[#1DB954]' : 'text-amber-400'}`}>
+                        {nativeAccess ? 'GRANTED' : 'REQUIRED'}
+                      </span>
+                    </div>
                     <button
                       type="button"
-                      key={dev.id || dev.name}
-                      onClick={() => dev.id && handlePlaybackCommand('transfer_device', dev.id)}
-                      className={`w-full p-2 rounded-xl border text-left flex items-center justify-between text-xs ${
-                        dev.is_active
-                          ? 'bg-[#1DB954]/15 border-[#1DB954]/40 text-white'
-                          : 'bg-[#0e1017] border-[#222634] text-slate-300 hover:border-slate-500'
-                      }`}
+                      onClick={() => window.TribeSpotifyBridge?.openNotificationAccessSettings?.()}
+                      className="w-full py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-xs uppercase tracking-wider"
                     >
-                      <span className="flex items-center gap-2 truncate">
-                        {dev.type === 'Smartphone' ? (
-                          <Smartphone className="w-3.5 h-3.5 text-[#1DB954]" />
-                        ) : (
-                          <Laptop className="w-3.5 h-3.5 text-slate-400" />
-                        )}
-                        <span className="truncate font-bold">{dev.name}</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-[#1DB954]">
-                        {dev.is_active ? 'Active' : 'Switch'}
-                      </span>
+                      {nativeAccess ? 'Manage Android Notification Access' : 'Enable Direct Spotify Access Now'}
                     </button>
-                  ))}
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => window.TribeSpotifyBridge?.openSpotifyApp?.()}
+                      className="w-full py-2 rounded-xl bg-[#14161f] border border-[#232734] text-slate-200 font-bold text-xs"
+                    >
+                      Open Spotify App on Phone
+                    </button>
+                  </div>
+                ) : (
+                  <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] space-y-2 text-[11px] text-slate-300">
+                    <p>
+                      You are currently viewing TRIBE in a web browser. Install the <strong>TRIBE v1.3.0 Android APK</strong> so TRIBE can read Spotify directly on your phone without setting up any Developer API keys.
+                    </p>
+                    <a
+                      href="https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block w-full py-2.5 text-center rounded-xl bg-[#1DB954] text-black font-black uppercase tracking-wider"
+                    >
+                      Download APK v1.3.0 (Direct Spotify Bridge)
+                    </a>
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="p-2.5 rounded-xl bg-[#14161f]/60 border border-[#232734] text-[10px] text-slate-400 leading-relaxed">
-              <strong className="text-slate-200">Tip (Cross-Device Cloud):</strong> If you authorize Spotify in Chrome on your laptop or phone browser, whatever you listen to streams to <span className="text-[#1DB954]">gymtrack-tribe.vercel.app</span> and automatically displays in your Android APK too.
-            </div>
+            {setupTab === 'oauth' && (
+              <div className="space-y-3">
+                <div className="text-xs text-slate-300 space-y-2 leading-relaxed">
+                  <p>Optional browser OAuth PKCE for full Spotify Web API playlists &amp; multi-device remote control:</p>
+                  <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2 font-mono text-[11px]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#1DB954] font-bold">1. Spotify Developer App:</span>
+                      <a
+                        href="https://developer.spotify.com/dashboard"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-white hover:text-[#1DB954] underline flex items-center gap-1"
+                      >
+                        <span>Dashboard</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                    <div className="text-[#1DB954] font-bold">2. Redirect URI:</div>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-black/50 px-2.5 py-1.5 rounded-lg text-slate-200 truncate">{redirectUri}</code>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(redirectUri);
+                          setCopiedRedirect(true);
+                          setTimeout(() => setCopiedRedirect(false), 2000);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#1a1d28] text-white font-bold flex items-center gap-1 shrink-0"
+                      >
+                        {copiedRedirect ? <Check className="w-3 h-3 text-[#ccff00]" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedRedirect ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
 
-            <div className="pt-1 border-t border-[#1a1d26] flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">Want a quick workout song cue without OAuth?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSetupModal(false);
-                  setShowPinModal(true);
-                }}
-                className="text-xs font-bold text-[#ccff00] hover:underline"
-              >
-                Pin Track →
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                <form onSubmit={handleStartSpotifyOAuth} className="space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">
+                      3. Paste Spotify Client ID
+                    </label>
+                    <input
+                      type="text"
+                      value={clientId}
+                      onChange={(e) => setClientId(e.target.value)}
+                      placeholder="32-char Client ID"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white font-mono focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="submit"
+                      className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-xs uppercase tracking-wider"
+                    >
+                      {isLocalOAuth ? 'Re-authorize Spotify' : 'Authorize via Spotify'}
+                    </button>
+                    {isLocalOAuth && (
+                      <button
+                        type="button"
+                        onClick={handleDisconnect}
+                        className="px-3 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center gap-1"
+                      >
+                        <Unlink className="w-3.5 h-3.5" /> Disconnect
+                      </button>
+                    )}
+                  </div>
+                </form>
 
-      {/* Pin Track Modal */}
-      {showPinModal && (
-        <div
-          onClick={() => setShowPinModal(false)}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
-              <h3 className="font-condensed font-black text-base text-white uppercase tracking-wider">
-                Pin Workout Audio &amp; BPM
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowPinModal(false)}
-                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSavePinnedSession} className="space-y-3">
-              <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Track Title</label>
-                <input
-                  type="text"
-                  value={pinTrack}
-                  onChange={(e) => setPinTrack(e.target.value)}
-                  placeholder="e.g. Till I Collapse"
-                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
-                  required
-                />
+                {devices.length > 0 && (
+                  <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2">
+                    <div className="text-[10px] font-mono font-bold uppercase text-slate-400">Active Spotify Devices</div>
+                    {devices.map((dev) => (
+                      <button
+                        type="button"
+                        key={dev.id || dev.name}
+                        onClick={() => dev.id && handlePlaybackCommand('transfer_device', dev.id)}
+                        className={`w-full p-2 rounded-xl border text-left flex items-center justify-between text-xs ${
+                          dev.is_active
+                            ? 'bg-[#1DB954]/15 border-[#1DB954]/40 text-white'
+                            : 'bg-[#0e1017] border-[#222634] text-slate-300'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          {dev.type === 'Smartphone' ? (
+                            <Smartphone className="w-3.5 h-3.5 text-[#1DB954]" />
+                          ) : (
+                            <Laptop className="w-3.5 h-3.5 text-slate-400" />
+                          )}
+                          <span className="truncate font-bold">{dev.name}</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-[#1DB954]">{dev.is_active ? 'Active' : 'Switch'}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-2">
+            )}
+
+            {setupTab === 'link' && (
+              <form onSubmit={handleSavePinnedSession} className="space-y-3">
+                <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2">
+                  <label className="block text-[10px] font-mono uppercase text-[#1DB954]">
+                    Paste Spotify Track/Playlist Link (Auto-Fetches Cover &amp; Title)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={spotifyLinkInput}
+                      onChange={(e) => setSpotifyLinkInput(e.target.value)}
+                      placeholder="https://open.spotify.com/track/..."
+                      className="flex-1 px-3 py-2 rounded-xl bg-[#0e1017] border border-[#232734] text-xs text-white focus:border-[#1DB954] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleFetchSpotifyLink}
+                      disabled={fetchingLink}
+                      className="px-3 py-2 rounded-xl bg-[#1DB954] text-black font-black text-xs uppercase flex items-center gap-1 shrink-0"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>{fetchingLink ? '...' : 'Fetch'}</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Artist</label>
+                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Track Title</label>
                   <input
                     type="text"
-                    value={pinArtist}
-                    onChange={(e) => setPinArtist(e.target.value)}
-                    placeholder="e.g. Eminem"
+                    value={pinTrack}
+                    onChange={(e) => setPinTrack(e.target.value)}
+                    placeholder="e.g. Till I Collapse"
                     className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                    required
                   />
                 </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Tempo (BPM)</label>
-                  <input
-                    type="number"
-                    value={pinBpm}
-                    onChange={(e) => setPinBpm(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white font-mono focus:border-[#ccff00] focus:outline-none"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Artist</label>
+                    <input
+                      type="text"
+                      value={pinArtist}
+                      onChange={(e) => setPinArtist(e.target.value)}
+                      placeholder="e.g. Eminem"
+                      className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Tempo (BPM)</label>
+                    <input
+                      type="number"
+                      value={pinBpm}
+                      onChange={(e) => setPinBpm(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white font-mono focus:border-[#ccff00] focus:outline-none"
+                    />
+                  </div>
                 </div>
-              </div>
-              <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Playlist / Mode</label>
-                <input
-                  type="text"
-                  value={pinPlaylist}
-                  onChange={(e) => setPinPlaylist(e.target.value)}
-                  placeholder="Heavy Lifting Mix"
-                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
-                />
-              </div>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider"
-              >
-                Save &amp; Sync Audio Bar
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider"
+                >
+                  Save &amp; Display Track
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

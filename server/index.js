@@ -92,6 +92,7 @@ const server = http.createServer(async (req, res) => {
       const result = await handleApiRoute({
         pathname,
         method: req.method,
+        searchParams: url.searchParams,
         getBody: () => parseBody(req),
         loadDb: () => loadDatabase(),
         saveDb: (nextDb) => saveDatabase(nextDb)

@@ -129,16 +129,16 @@ export function createFreshProfileSnapshot({
     appleWatchData: {
       connected: false,
       deviceName: 'Apple Watch',
-      date: today,
-      steps: 0,
-      activeCalories: 0,
-      avgHeartRate: 72,
-      restingHeartRate: 58,
-      exerciseMinutes: 0,
-      sleepHours: 7.5,
+      date: null,
+      steps: null,
+      activeCalories: null,
+      avgHeartRate: null,
+      restingHeartRate: null,
+      exerciseMinutes: null,
+      sleepHours: null,
       recentDays: [],
       syncedAt: null,
-      source: 'default'
+      source: 'unconnected'
     }
   };
 }
@@ -356,15 +356,15 @@ export const DEFAULT_DATABASE = {
   appleWatchData: {
     connected: false,
     deviceName: 'Apple Watch',
-    date: daysAgo(0),
-    steps: 8420,
-    activeCalories: 460,
-    avgHeartRate: 74,
-    restingHeartRate: 58,
-    exerciseMinutes: 42,
-    sleepHours: 7.4,
+    date: null,
+    steps: null,
+    activeCalories: null,
+    avgHeartRate: null,
+    restingHeartRate: null,
+    exerciseMinutes: null,
+    sleepHours: null,
     recentDays: [],
     syncedAt: null,
-    source: 'default'
+    source: 'unconnected'
   }
 };

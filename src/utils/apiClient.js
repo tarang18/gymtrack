@@ -144,6 +144,10 @@ export function apiSyncSteps(stepsData) {
   });
 }
 
+export function apiFetchAppleWatch() {
+  return apiRequest(`/integrations/apple-watch?_t=${Date.now()}`, { cache: 'no-store' });
+}
+
 export function apiSyncAppleWatch(watchData) {
   return apiRequest('/integrations/apple-watch', {
     method: 'POST',
@@ -152,12 +156,20 @@ export function apiSyncAppleWatch(watchData) {
   });
 }
 
+export function apiClearAppleWatch() {
+  return apiRequest('/integrations/apple-watch', { method: 'DELETE' });
+}
+
 export function apiSyncSpotify(spotifyData) {
   return apiRequest('/integrations/spotify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(spotifyData)
   });
+}
+
+export function apiFetchSpotifyOembed(trackUrl) {
+  return apiRequest(`/integrations/spotify/oembed?url=${encodeURIComponent(trackUrl)}`);
 }
 
 export function apiResetDatabase() {

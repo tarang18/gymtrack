@@ -12,9 +12,17 @@ import {
   Edit3,
   Wifi,
   Smartphone,
-  Send
+  RefreshCw,
+  Trash2,
+  AlertCircle
 } from 'lucide-react';
-import { apiSyncAppleWatch, apiSyncSteps, getEffectiveBackendOrigin } from '../utils/apiClient';
+import {
+  apiSyncAppleWatch,
+  apiFetchAppleWatch,
+  apiClearAppleWatch,
+  apiSyncSteps,
+  getEffectiveBackendOrigin
+} from '../utils/apiClient';
 
 function extractAttr(tag, name) {
   const m = tag.match(new RegExp(`${name}="([^"]*)"`));
@@ -129,7 +137,6 @@ function parseAppleHealthXmlChunked(file) {
   });
 }
 
-// Pure-browser streaming extractor for Apple Health export.zip via DecompressionStream
 async function parseAppleHealthZip(file) {
   const tailSize = Math.min(file.size, 65536);
   const tailBuf = new Uint8Array(await file.slice(file.size - tailSize, file.size).arrayBuffer());
@@ -223,9 +230,8 @@ function parseHealthAutoExportJson(json) {
 
   const pickSum = (names) => {
     const m = metrics.find((x) => names.includes((x.name || '').toLowerCase()));
-    if (!m || !Array.isArray(m.data)) return null;
-    const total = m.data.reduce((s, pt) => s + (parseFloat(pt.qty ?? pt.Avg ?? pt.sum ?? 0) || 0), 0);
-    return Math.round(total);
+    if (!m || !Array.isArray(m.data) || m.data.length === 0) return null;
+    return Math.round(m.data.reduce((s, pt) => s + (parseFloat(pt.qty ?? pt.Avg ?? pt.sum ?? 0) || 0), 0));
   };
   const pickAvg = (names) => {
     const m = metrics.find((x) => names.includes((x.name || '').toLowerCase()));
@@ -235,12 +241,15 @@ function parseHealthAutoExportJson(json) {
   };
 
   return {
-    steps: pickSum(['step_count', 'steps']) ?? 0,
-    activeCalories: pickSum(['active_energy', 'active_calories', 'activeenergyburned']) ?? 0,
-    exerciseMinutes: pickSum(['apple_exercise_time', 'exercise_minutes']) ?? 0,
-    avgHeartRate: pickAvg(['heart_rate', 'avg_heart_rate']) ?? 72,
-    restingHeartRate: pickAvg(['resting_heart_rate']) ?? 58,
-    sleepHours: Number(((pickSum(['sleep_analysis']) ?? 440) / 60).toFixed(1))
+    steps: pickSum(['step_count', 'steps']),
+    activeCalories: pickSum(['active_energy', 'active_calories', 'activeenergyburned']),
+    exerciseMinutes: pickSum(['apple_exercise_time', 'exercise_minutes']),
+    avgHeartRate: pickAvg(['heart_rate', 'avg_heart_rate']),
+    restingHeartRate: pickAvg(['resting_heart_rate']),
+    sleepHours: (() => {
+      const mins = pickSum(['sleep_analysis']);
+      return mins !== null ? Number((mins / 60).toFixed(1)) : null;
+    })()
   };
 }
 
@@ -251,22 +260,20 @@ function parseAppleHealthCsv(text) {
   const latest = rows[rows.length - 1].split(',').map((c) => c.trim().replace(/["']/g, ''));
   const findCol = (keywords) => {
     const idx = headers.findIndex((h) => keywords.some((k) => h.includes(k)));
-    return idx >= 0 ? parseFloat(latest[idx]) : NaN;
+    if (idx < 0) return null;
+    const n = parseFloat(latest[idx]);
+    return Number.isNaN(n) ? null : n;
   };
   const dateIdx = headers.findIndex((h) => h.includes('date') || h.includes('start'));
-  const steps = Math.round(findCol(['step']) || 0);
-  const activeCalories = Math.round(findCol(['active', 'calorie', 'kcal', 'energy']) || 0);
-  const avgHeartRate = Math.round(findCol(['heart', 'bpm', 'hr']) || 74);
-  const exerciseMinutes = Math.round(findCol(['exercise', 'minute']) || 0);
-  const sleepHours = Number((findCol(['sleep']) || 7.2).toFixed(1));
+  const sleepRaw = findCol(['sleep']);
   return {
     date: dateIdx >= 0 && latest[dateIdx] ? latest[dateIdx].slice(0, 10) : new Date().toISOString().split('T')[0],
-    steps,
-    activeCalories,
-    avgHeartRate,
-    restingHeartRate: 58,
-    exerciseMinutes,
-    sleepHours
+    steps: findCol(['step']) !== null ? Math.round(findCol(['step'])) : null,
+    activeCalories: findCol(['active', 'calorie', 'kcal', 'energy']) !== null ? Math.round(findCol(['active', 'calorie', 'kcal', 'energy'])) : null,
+    avgHeartRate: findCol(['heart', 'bpm', 'hr']) !== null ? Math.round(findCol(['heart', 'bpm', 'hr'])) : null,
+    restingHeartRate: null,
+    exerciseMinutes: findCol(['exercise', 'minute']) !== null ? Math.round(findCol(['exercise', 'minute'])) : null,
+    sleepHours: sleepRaw !== null ? Number(sleepRaw.toFixed(1)) : null
   };
 }
 
@@ -286,32 +293,42 @@ export default function AppleWatchSyncCard({
   const [showExtractModal, setShowExtractModal] = useState(false);
   const [modalTab, setModalTab] = useState('wifi'); // 'wifi', 'import', 'manual'
   const [extracting, setExtracting] = useState(false);
+  const [checkingWebhook, setCheckingWebhook] = useState(false);
   const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedWebhook, setCopiedWebhook] = useState(false);
-  const [copiedPayload, setCopiedPayload] = useState(false);
+  const [copiedShortcutUrl, setCopiedShortcutUrl] = useState(false);
+
+  const w = appleWatchData || {};
+  const isRealSynced = Boolean(w.connected && w.syncedAt && w.source && w.source !== 'default' && w.source !== 'unconnected');
 
   const [manualForm, setManualForm] = useState({
-    steps: appleWatchData?.steps ?? todaySteps?.steps ?? 8420,
-    activeCalories: appleWatchData?.activeCalories ?? 460,
-    avgHeartRate: appleWatchData?.avgHeartRate ?? 74,
-    restingHeartRate: appleWatchData?.restingHeartRate ?? 58,
-    exerciseMinutes: appleWatchData?.exerciseMinutes ?? 42,
-    sleepHours: appleWatchData?.sleepHours ?? 7.4
+    steps: isRealSynced && w.steps !== null ? w.steps : '',
+    activeCalories: isRealSynced && w.activeCalories !== null ? w.activeCalories : '',
+    avgHeartRate: isRealSynced && w.avgHeartRate !== null ? w.avgHeartRate : '',
+    restingHeartRate: isRealSynced && w.restingHeartRate !== null ? w.restingHeartRate : '',
+    exerciseMinutes: isRealSynced && w.exerciseMinutes !== null ? w.exerciseMinutes : '',
+    sleepHours: isRealSynced && w.sleepHours !== null ? w.sleepHours : ''
   });
 
   useEffect(() => {
+    const synced = Boolean(
+      appleWatchData?.connected &&
+      appleWatchData?.syncedAt &&
+      appleWatchData?.source !== 'default' &&
+      appleWatchData?.source !== 'unconnected'
+    );
     setManualForm({
-      steps: appleWatchData?.steps ?? todaySteps?.steps ?? 0,
-      activeCalories: appleWatchData?.activeCalories ?? 0,
-      avgHeartRate: appleWatchData?.avgHeartRate ?? 72,
-      restingHeartRate: appleWatchData?.restingHeartRate ?? 58,
-      exerciseMinutes: appleWatchData?.exerciseMinutes ?? 0,
-      sleepHours: appleWatchData?.sleepHours ?? 7.4
+      steps: synced && appleWatchData?.steps !== null ? appleWatchData.steps : '',
+      activeCalories: synced && appleWatchData?.activeCalories !== null ? appleWatchData.activeCalories : '',
+      avgHeartRate: synced && appleWatchData?.avgHeartRate !== null ? appleWatchData.avgHeartRate : '',
+      restingHeartRate: synced && appleWatchData?.restingHeartRate !== null ? appleWatchData.restingHeartRate : '',
+      exerciseMinutes: synced && appleWatchData?.exerciseMinutes !== null ? appleWatchData.exerciseMinutes : '',
+      sleepHours: synced && appleWatchData?.sleepHours !== null ? appleWatchData.sleepHours : ''
     });
-  }, [appleWatchData, todaySteps?.steps]);
+  }, [appleWatchData]);
 
-  // Support URL query parameter sync over Wi-Fi from Watch/iPhone Shortcuts (?watchSteps=9800&watchHr=72&watchKcal=510...)
+  // URL parameter ingest if opened via Apple Shortcut (?watchSteps=...&watchHr=...)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -319,16 +336,15 @@ export default function AppleWatchSyncCard({
     if (!hasWatch) return;
 
     const nextWatch = {
-      ...appleWatchData,
       connected: true,
-      deviceName: params.get('watchModel') || appleWatchData?.deviceName || 'Apple Watch (Wi-Fi)',
+      deviceName: params.get('watchModel') || 'Apple Watch (Wi-Fi Shortcut)',
       date: new Date().toISOString().split('T')[0],
-      steps: parseInt(params.get('watchSteps') || appleWatchData?.steps || 0, 10),
-      activeCalories: parseInt(params.get('watchKcal') || appleWatchData?.activeCalories || 0, 10),
-      avgHeartRate: parseInt(params.get('watchHr') || appleWatchData?.avgHeartRate || 0, 10),
-      restingHeartRate: parseInt(params.get('watchRhr') || appleWatchData?.restingHeartRate || 58, 10),
-      exerciseMinutes: parseInt(params.get('watchMins') || appleWatchData?.exerciseMinutes || 0, 10),
-      sleepHours: parseFloat(params.get('watchSleep') || appleWatchData?.sleepHours || 7.2),
+      steps: params.has('watchSteps') ? parseInt(params.get('watchSteps'), 10) : null,
+      activeCalories: params.has('watchKcal') ? parseInt(params.get('watchKcal'), 10) : null,
+      avgHeartRate: params.has('watchHr') ? parseInt(params.get('watchHr'), 10) : null,
+      restingHeartRate: params.has('watchRhr') ? parseInt(params.get('watchRhr'), 10) : null,
+      exerciseMinutes: params.has('watchMins') ? parseInt(params.get('watchMins'), 10) : null,
+      sleepHours: params.has('watchSleep') ? parseFloat(params.get('watchSleep')) : null,
       syncedAt: new Date().toISOString(),
       source: 'wifi-shortcut-url'
     };
@@ -346,7 +362,7 @@ export default function AppleWatchSyncCard({
     if (setAppleWatchData) setAppleWatchData(nextData);
     apiSyncAppleWatch(nextData).catch(() => {});
 
-    if (typeof nextData.steps === 'number' && nextData.steps > 0 && setTodaySteps) {
+    if (typeof nextData.steps === 'number' && nextData.steps >= 0 && setTodaySteps) {
       const heightM = (userProfile?.heightCm || 175) / 100;
       const strideM = heightM * 0.415;
       const updatedSteps = {
@@ -355,8 +371,8 @@ export default function AppleWatchSyncCard({
         steps: nextData.steps,
         goal: todaySteps?.goal || 10000,
         distanceKm: parseFloat(((nextData.steps * strideM) / 1000).toFixed(2)),
-        caloriesBurned: nextData.activeCalories || Math.round(nextData.steps * 0.04),
-        activeMinutes: nextData.exerciseMinutes || Math.round(nextData.steps / 110),
+        caloriesBurned: nextData.activeCalories ?? Math.round(nextData.steps * 0.04),
+        activeMinutes: nextData.exerciseMinutes ?? Math.round(nextData.steps / 110),
         source: 'apple-watch'
       };
       setTodaySteps(updatedSteps);
@@ -369,39 +385,82 @@ export default function AppleWatchSyncCard({
     if (onRecordActivity) {
       onRecordActivity({
         type: 'watch',
-        date: nextData.date,
-        title: `Apple Watch Synced (${nextData.source || 'Wi-Fi'})`,
-        description: `${(nextData.steps || 0).toLocaleString()} steps • ${nextData.activeCalories || 0} kcal • ${nextData.avgHeartRate || 0} bpm avg HR`,
+        date: nextData.date || new Date().toISOString().split('T')[0],
+        title: `Apple Watch Synced (${nextData.source || 'Watch'})`,
+        description: `${nextData.steps !== null ? nextData.steps.toLocaleString() : '--'} steps • ${nextData.activeCalories ?? '--'} kcal • ${nextData.avgHeartRate ?? '--'} bpm`,
         icon: 'Sparkles',
         badgeColor: 'cyan'
       });
     }
   };
 
+  const handleCheckCloudWebhook = async () => {
+    setCheckingWebhook(true);
+    setErrorMsg('');
+    setNotice('');
+    try {
+      const remote = await apiFetchAppleWatch();
+      if (remote && remote.connected && remote.syncedAt && remote.source !== 'default' && remote.source !== 'unconnected') {
+        if (setAppleWatchData) setAppleWatchData(remote);
+        setNotice(`Fetched real Watch push (${remote.source}, synced ${remote.date || 'today'}).`);
+      } else {
+        setErrorMsg(
+          'No real Apple Watch push has arrived at your cloud webhook yet. Run your Apple Shortcut or Health Auto Export over Wi-Fi first, or import export.zip / export.xml.'
+        );
+      }
+    } catch {
+      setErrorMsg('Unable to check cloud webhook right now.');
+    } finally {
+      setCheckingWebhook(false);
+    }
+  };
+
+  const handleDisconnectWatch = async () => {
+    const empty = {
+      connected: false,
+      deviceName: 'Apple Watch',
+      date: null,
+      steps: null,
+      activeCalories: null,
+      avgHeartRate: null,
+      restingHeartRate: null,
+      exerciseMinutes: null,
+      sleepHours: null,
+      recentDays: [],
+      syncedAt: null,
+      source: 'unconnected'
+    };
+    if (setAppleWatchData) setAppleWatchData(empty);
+    apiClearAppleWatch().catch(() => {});
+    setNotice('Cleared Watch data.');
+    setTimeout(() => setNotice(''), 3000);
+    setShowExtractModal(false);
+  };
+
   const applyXmlDays = (days, sourceLabel) => {
     if (!days.length) {
-      setErrorMsg('No Apple Health <Record> step or heart-rate rows found.');
+      setErrorMsg('No Apple Health <Record> step or heart-rate rows found in file.');
       return;
     }
     const latest = days[0];
-    const avgHr = latest.hrCount > 0 ? Math.round(latest.hrSum / latest.hrCount) : (appleWatchData?.avgHeartRate || 72);
+    const avgHr = latest.hrCount > 0 ? Math.round(latest.hrSum / latest.hrCount) : null;
     const extracted = {
       connected: true,
       deviceName: `Apple Watch (${sourceLabel})`,
       date: latest.date,
-      steps: latest.steps || appleWatchData?.steps || 0,
+      steps: latest.steps || 0,
       activeCalories: Math.round(latest.activeCalories || 0),
       avgHeartRate: avgHr,
       maxHeartRate: latest.hrMax || avgHr,
-      restingHeartRate: latest.restingHr || appleWatchData?.restingHeartRate || 58,
+      restingHeartRate: latest.restingHr || null,
       exerciseMinutes: Math.round(latest.exerciseMinutes || 0),
-      sleepHours: Number((latest.sleepMins / 60).toFixed(1)) || 7.2,
+      sleepHours: latest.sleepMins > 0 ? Number((latest.sleepMins / 60).toFixed(1)) : null,
       extractedDays: days.length,
       recentDays: days.slice(0, 7).map((d) => ({
         date: d.date,
         steps: d.steps,
         activeCalories: Math.round(d.activeCalories),
-        avgHeartRate: d.hrCount > 0 ? Math.round(d.hrSum / d.hrCount) : 0,
+        avgHeartRate: d.hrCount > 0 ? Math.round(d.hrSum / d.hrCount) : null,
         exerciseMinutes: Math.round(d.exerciseMinutes)
       })),
       syncedAt: new Date().toISOString(),
@@ -410,14 +469,14 @@ export default function AppleWatchSyncCard({
 
     if (latest.weightKg && setWeightLogs && setUserProfile) {
       setWeightLogs((prev) => [
-        ...(prev || []).filter((w) => w.date !== latest.date),
+        ...(prev || []).filter((wRow) => wRow.date !== latest.date),
         { id: `w_aw_${Date.now()}`, date: latest.date, weightKg: latest.weightKg, notes: 'Extracted from Apple Health' }
       ]);
       setUserProfile((prev) => ({ ...prev, currentWeightKg: latest.weightKg }));
     }
 
     applyExtractedWatchData(extracted);
-    setNotice(`Extracted ${days.length} days (${latest.date}: ${extracted.steps.toLocaleString()} steps)!`);
+    setNotice(`Extracted ${days.length} real days (${latest.date}: ${extracted.steps.toLocaleString()} steps)!`);
     setTimeout(() => setNotice(''), 5000);
     setShowExtractModal(false);
   };
@@ -443,19 +502,19 @@ export default function AppleWatchSyncCard({
         const flat = hae || json;
         const extracted = {
           connected: true,
-          deviceName: json.deviceName || 'Apple Watch (Wi-Fi JSON)',
+          deviceName: json.deviceName || 'Apple Watch (JSON)',
           date: json.date || new Date().toISOString().split('T')[0],
-          steps: parseInt(flat.steps ?? 0, 10),
-          activeCalories: parseInt(flat.activeCalories ?? flat.activeEnergy ?? 0, 10),
-          avgHeartRate: parseInt(flat.avgHeartRate ?? flat.heartRate ?? 72, 10),
-          restingHeartRate: parseInt(flat.restingHeartRate ?? 58, 10),
-          exerciseMinutes: parseInt(flat.exerciseMinutes ?? 30, 10),
-          sleepHours: parseFloat(flat.sleepHours ?? 7.3),
+          steps: flat.steps !== undefined && flat.steps !== null ? parseInt(flat.steps, 10) : null,
+          activeCalories: flat.activeCalories !== undefined && flat.activeCalories !== null ? parseInt(flat.activeCalories, 10) : null,
+          avgHeartRate: flat.avgHeartRate !== undefined && flat.avgHeartRate !== null ? parseInt(flat.avgHeartRate, 10) : null,
+          restingHeartRate: flat.restingHeartRate !== undefined && flat.restingHeartRate !== null ? parseInt(flat.restingHeartRate, 10) : null,
+          exerciseMinutes: flat.exerciseMinutes !== undefined && flat.exerciseMinutes !== null ? parseInt(flat.exerciseMinutes, 10) : null,
+          sleepHours: flat.sleepHours !== undefined && flat.sleepHours !== null ? parseFloat(flat.sleepHours) : null,
           syncedAt: new Date().toISOString(),
           source: hae ? 'health-auto-export' : 'apple-health-json'
         };
         applyExtractedWatchData(extracted);
-        setNotice(`Imported Watch JSON (${extracted.steps.toLocaleString()} steps)!`);
+        setNotice(`Imported Watch JSON (${extracted.steps ?? '--'} steps)!`);
         setTimeout(() => setNotice(''), 5000);
         setShowExtractModal(false);
       } else if (lower.endsWith('.csv')) {
@@ -469,7 +528,7 @@ export default function AppleWatchSyncCard({
           syncedAt: new Date().toISOString(),
           source: 'apple-health-csv'
         });
-        setNotice(`Imported CSV (${csvData.steps.toLocaleString()} steps)!`);
+        setNotice(`Imported Watch CSV (${csvData.steps ?? '--'} steps)!`);
         setTimeout(() => setNotice(''), 5000);
         setShowExtractModal(false);
       } else {
@@ -484,63 +543,30 @@ export default function AppleWatchSyncCard({
 
   const handleSaveManual = (e) => {
     e.preventDefault();
+    const parseOptInt = (v) => (v === '' || v === null || v === undefined ? null : parseInt(v, 10));
+    const parseOptFloat = (v) => (v === '' || v === null || v === undefined ? null : parseFloat(v));
     const nextData = {
       connected: true,
-      deviceName: 'Apple Watch (Wi-Fi Sync)',
+      deviceName: 'Apple Watch (Manual Entry)',
       date: new Date().toISOString().split('T')[0],
-      steps: parseInt(manualForm.steps, 10) || 0,
-      activeCalories: parseInt(manualForm.activeCalories, 10) || 0,
-      avgHeartRate: parseInt(manualForm.avgHeartRate, 10) || 0,
-      restingHeartRate: parseInt(manualForm.restingHeartRate, 10) || 0,
-      exerciseMinutes: parseInt(manualForm.exerciseMinutes, 10) || 0,
-      sleepHours: parseFloat(manualForm.sleepHours) || 0,
+      steps: parseOptInt(manualForm.steps),
+      activeCalories: parseOptInt(manualForm.activeCalories),
+      avgHeartRate: parseOptInt(manualForm.avgHeartRate),
+      restingHeartRate: parseOptInt(manualForm.restingHeartRate),
+      exerciseMinutes: parseOptInt(manualForm.exerciseMinutes),
+      sleepHours: parseOptFloat(manualForm.sleepHours),
       syncedAt: new Date().toISOString(),
-      source: 'apple-watch-manual'
+      source: 'manual-watch-entry'
     };
     applyExtractedWatchData(nextData);
-    setNotice('Apple Watch vitals saved & synced over Wi-Fi!');
+    setNotice('Manual Watch entry saved & synced.');
     setTimeout(() => setNotice(''), 4000);
     setShowExtractModal(false);
   };
 
   const backendOrigin = getEffectiveBackendOrigin();
   const webhookUrl = `${backendOrigin}/api/integrations/apple-watch`;
-  const shortcutJsonSample = JSON.stringify(
-    {
-      deviceName: 'Apple Watch',
-      source: 'wifi-shortcut',
-      steps: parseInt(manualForm.steps, 10) || 8420,
-      activeCalories: parseInt(manualForm.activeCalories, 10) || 460,
-      avgHeartRate: parseInt(manualForm.avgHeartRate, 10) || 74,
-      restingHeartRate: parseInt(manualForm.restingHeartRate, 10) || 58,
-      exerciseMinutes: parseInt(manualForm.exerciseMinutes, 10) || 42,
-      sleepHours: parseFloat(manualForm.sleepHours) || 7.4
-    },
-    null,
-    2
-  );
-
-  const handleSendTestWifiSync = async () => {
-    setErrorMsg('');
-    const sample = {
-      connected: true,
-      deviceName: 'Apple Watch (Wi-Fi Test)',
-      date: new Date().toISOString().split('T')[0],
-      steps: parseInt(manualForm.steps, 10) || 8420,
-      activeCalories: parseInt(manualForm.activeCalories, 10) || 460,
-      avgHeartRate: parseInt(manualForm.avgHeartRate, 10) || 74,
-      restingHeartRate: parseInt(manualForm.restingHeartRate, 10) || 58,
-      exerciseMinutes: parseInt(manualForm.exerciseMinutes, 10) || 42,
-      sleepHours: parseFloat(manualForm.sleepHours) || 7.4,
-      syncedAt: new Date().toISOString(),
-      source: 'wifi-cloud-webhook'
-    };
-    applyExtractedWatchData(sample);
-    setNotice('Wi-Fi Cloud Webhook tested & synced across devices!');
-    setTimeout(() => setNotice(''), 4000);
-  };
-
-  const w = appleWatchData || {};
+  const shortcutQueryTemplate = `${webhookUrl}?sync=1&steps=8500&activeCalories=420&avgHeartRate=72&exerciseMinutes=35&sleepHours=7.5`;
 
   return (
     <div className={`rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}>
@@ -556,17 +582,19 @@ export default function AppleWatchSyncCard({
               </h3>
               <span
                 className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border flex items-center gap-1 ${
-                  w.connected
+                  isRealSynced
                     ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
                     : 'bg-slate-800 border-slate-700 text-slate-400'
                 }`}
               >
                 <Wifi className="w-2.5 h-2.5" />
-                <span>{w.connected ? 'Wi-Fi Synced' : 'Wi-Fi Ready'}</span>
+                <span>{isRealSynced ? w.source : 'Not Connected'}</span>
               </span>
             </div>
             <p className="text-[10px] font-mono text-slate-400 truncate">
-              {w.syncedAt ? `${w.deviceName || 'Apple Watch'} • ${w.date || 'Today'}` : 'Wi-Fi bridge for Android: Shortcuts + export.zip/xml'}
+              {isRealSynced
+                ? `${w.deviceName || 'Apple Watch'} • ${w.date || 'Today'}`
+                : 'No Watch data fetched yet — setup Wi-Fi Shortcut or import file'}
             </p>
           </div>
         </div>
@@ -577,36 +605,44 @@ export default function AppleWatchSyncCard({
           className="px-2.5 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1b1f2c] border border-[#232734] text-[10px] font-bold uppercase tracking-wider text-cyan-300 hover:text-white flex items-center gap-1 shrink-0 transition-colors"
         >
           <Wifi className="w-3 h-3" />
-          <span>Extract / Wi-Fi</span>
+          <span>{isRealSynced ? 'Manage' : 'Connect'}</span>
         </button>
       </div>
 
       {notice && (
         <div className="mt-2 p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold flex items-center gap-1.5">
-          <Check className="w-3.5 h-3.5" /> {notice}
+          <Check className="w-3.5 h-3.5 shrink-0" /> <span>{notice}</span>
         </div>
       )}
 
-      {/* Vitals Grid */}
+      {/* Vitals Grid — shows real fetched data or '--' when unconnected */}
       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
         <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
           <HeartPulse className="w-3.5 h-3.5 text-rose-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">{w.avgHeartRate || 74}</div>
+          <div className="text-sm font-condensed font-black text-white leading-none">
+            {isRealSynced && w.avgHeartRate !== null ? w.avgHeartRate : '--'}
+          </div>
           <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Avg BPM</div>
         </div>
         <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
           <Flame className="w-3.5 h-3.5 text-orange-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">{w.activeCalories || 460}</div>
+          <div className="text-sm font-condensed font-black text-white leading-none">
+            {isRealSynced && w.activeCalories !== null ? w.activeCalories : '--'}
+          </div>
           <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Active Cal</div>
         </div>
         <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
           <Clock className="w-3.5 h-3.5 text-[#ccff00] mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">{w.exerciseMinutes || 42}m</div>
+          <div className="text-sm font-condensed font-black text-white leading-none">
+            {isRealSynced && w.exerciseMinutes !== null ? `${w.exerciseMinutes}m` : '--'}
+          </div>
           <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Exercise</div>
         </div>
         <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
           <Moon className="w-3.5 h-3.5 text-indigo-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">{w.sleepHours || 7.4}h</div>
+          <div className="text-sm font-condensed font-black text-white leading-none">
+            {isRealSynced && w.sleepHours !== null ? `${w.sleepHours}h` : '--'}
+          </div>
           <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Sleep</div>
         </div>
       </div>
@@ -625,7 +661,7 @@ export default function AppleWatchSyncCard({
               <div className="flex items-center gap-2">
                 <Watch className="w-5 h-5 text-cyan-400" />
                 <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
-                  Apple Watch → Android (Wi-Fi)
+                  Apple Watch Data Extraction
                 </h3>
               </div>
               <button
@@ -637,12 +673,11 @@ export default function AppleWatchSyncCard({
               </button>
             </div>
 
-            {/* Modal Tabs */}
             <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#12141c] border border-[#232734]">
               {[
-                { id: 'wifi', label: 'Wi-Fi Push' },
-                { id: 'import', label: '.zip / .xml' },
-                { id: 'manual', label: 'Edit / Test' }
+                { id: 'wifi', label: 'Wi-Fi Webhook' },
+                { id: 'import', label: 'Import File' },
+                { id: 'manual', label: 'Manual Log' }
               ].map((t) => (
                 <button
                   key={t.id}
@@ -658,28 +693,27 @@ export default function AppleWatchSyncCard({
             </div>
 
             {errorMsg && (
-              <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">{errorMsg}</div>
+              <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
             )}
 
-            {/* TAB 1: Wi-Fi Cloud Push (Watch Shortcuts / Companion iPhone/iPad / Android Bridge) */}
             {modalTab === 'wifi' && (
               <div className="space-y-3 text-xs">
                 <div className="p-3.5 rounded-2xl bg-[#12141c] border border-cyan-500/25 space-y-2">
                   <div className="flex items-center gap-1.5 text-cyan-300 font-black uppercase text-[11px]">
-                    <Smartphone className="w-3.5 h-3.5" /> Why Bluetooth Doesn&apos;t Connect &amp; How Wi-Fi Solves It
+                    <Smartphone className="w-3.5 h-3.5" /> Technical Reality (Android + Apple Watch)
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Apple Watch cannot pair over Bluetooth with Android directly, <strong>but Apple Watch connects directly to Wi-Fi</strong> and syncs via iCloud/Shortcuts. Any Watch or companion Apple device on Wi-Fi pushes data to your cloud endpoint below, and your Android TRIBE app pulls it live over Wi-Fi:
+                    Apple encrypts HealthKit inside your Watch/paired iPhone (there is no iCloud Health API and no Android Bluetooth pairing). To fetch <strong>real</strong> Watch readings automatically over Wi-Fi, push from either <strong>Health Auto Export</strong> (iOS REST API) or an <strong>Apple Shortcut</strong> to the real webhook below:
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2.5">
                   <div className="text-[11px] font-black text-white uppercase">
-                    Method A: Watch / iPhone Shortcuts over Wi-Fi (Auto)
+                    1. Webhook Endpoint (Supports Health Auto Export &amp; Shortcuts)
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Create an Apple Shortcut (runs straight from your <strong>Apple Watch on Wi-Fi</strong> or paired iPhone daily automation): add <strong>Find Health Samples</strong> → <strong>Get Contents of URL (POST JSON)</strong>:
-                  </p>
                   <div className="flex items-center gap-2">
                     <code className="flex-1 bg-black/50 px-2.5 py-1.5 rounded-lg text-[10px] font-mono text-cyan-300 truncate">
                       {webhookUrl}
@@ -698,70 +732,68 @@ export default function AppleWatchSyncCard({
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[10px] font-mono text-slate-400">POST JSON Body Format:</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(shortcutJsonSample);
-                        setCopiedPayload(true);
-                        setTimeout(() => setCopiedPayload(false), 2000);
-                      }}
-                      className="text-[10px] font-bold text-cyan-300 hover:underline flex items-center gap-1"
-                    >
-                      {copiedPayload ? <Check className="w-3 h-3 text-[#ccff00]" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedPayload ? 'Copied JSON' : 'Copy JSON Template'}</span>
-                    </button>
+                  <div className="pt-1 border-t border-[#1e222f] space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono text-slate-400">2. Easy 1-Action Apple Shortcut GET URL:</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(shortcutQueryTemplate);
+                          setCopiedShortcutUrl(true);
+                          setTimeout(() => setCopiedShortcutUrl(false), 2000);
+                        }}
+                        className="text-[10px] font-bold text-cyan-300 hover:underline flex items-center gap-1"
+                      >
+                        {copiedShortcutUrl ? <Check className="w-3 h-3 text-[#ccff00]" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedShortcutUrl ? 'Copied' : 'Copy Example'}</span>
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-slate-400 leading-relaxed">
+                      In Apple Shortcuts on your Watch or paired iPhone: fetch Steps / Active Energy / Heart Rate / Exercise / Sleep, insert into that URL, and call <strong>Get Contents of URL</strong>.
+                    </p>
                   </div>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] text-[11px] text-slate-400 leading-relaxed space-y-1">
-                  <div className="font-black text-white uppercase">Method B: Wi-Fi File Transfer (.zip / .xml)</div>
-                  <p>
-                    Export Apple Health on Wi-Fi (AirDrop/Snapdrop/Drive) as <code className="text-cyan-300">export.zip</code> and import it directly in the <strong className="text-white">.zip / .xml</strong> tab — no unzipping needed!
-                  </p>
                 </div>
 
                 <button
                   type="button"
-                  onClick={handleSendTestWifiSync}
+                  onClick={handleCheckCloudWebhook}
+                  disabled={checkingWebhook}
                   className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Test Wi-Fi Cloud Webhook Now</span>
+                  <RefreshCw className={`w-3.5 h-3.5 ${checkingWebhook ? 'animate-spin' : ''}`} />
+                  <span>{checkingWebhook ? 'Checking Cloud...' : 'Check Cloud for Real Watch Push'}</span>
                 </button>
               </div>
             )}
 
-            {/* TAB 2: Direct export.zip / export.xml / JSON / CSV Import */}
             {modalTab === 'import' && (
               <div className="p-4 rounded-2xl bg-[#12141c] border border-[#232734] space-y-3">
                 <div className="text-xs font-black text-white uppercase">
-                  Import Apple Health (.zip, .xml, .json, .csv)
+                  Parse Real Apple Health File (.zip, .xml, .json, .csv)
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Supports raw <code className="text-cyan-300">export.zip</code> straight from Apple Health (extracts <code className="text-cyan-300">export.xml</code> in-browser), uncompressed <code className="text-cyan-300">export.xml</code>, <strong>Health Auto Export</strong> <code className="text-cyan-300">.json</code>, or <code className="text-cyan-300">.csv</code>. All metrics sync automatically over Wi-Fi to cloud.
+                  Reads genuine Apple Health `<code className="text-cyan-300">&lt;Record&gt;</code>` metrics directly from <code className="text-cyan-300">export.zip</code> or <code className="text-cyan-300">export.xml</code>, <strong>Health Auto Export</strong> <code className="text-cyan-300">.json</code>, or <code className="text-cyan-300">.csv</code>.
                 </p>
                 <label className="w-full py-3 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all">
                   <Upload className="w-4 h-4" />
-                  <span>{extracting ? 'Extracting Watch Data...' : 'Select export.zip / .xml / .json / .csv'}</span>
+                  <span>{extracting ? 'Extracting Health Records...' : 'Select export.zip / .xml / .json / .csv'}</span>
                   <input type="file" accept=".zip,.xml,.json,.csv" onChange={handleFileUpload} className="hidden" />
                 </label>
               </div>
             )}
 
-            {/* TAB 3: Quick Manual / Calibration */}
             {modalTab === 'manual' && (
               <form onSubmit={handleSaveManual} className="p-3.5 rounded-2xl bg-[#12141c] border border-[#232734] space-y-3">
                 <div className="flex items-center gap-1.5 text-xs font-black text-white uppercase">
                   <Edit3 className="w-3.5 h-3.5 text-[#ccff00]" />
-                  <span>Update Watch Vitals Manually</span>
+                  <span>Log Watch Readings Manually</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Steps</label>
                     <input
                       type="number"
+                      placeholder="--"
                       value={manualForm.steps}
                       onChange={(e) => setManualForm({ ...manualForm, steps: e.target.value })}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
@@ -771,6 +803,7 @@ export default function AppleWatchSyncCard({
                     <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Active Cal</label>
                     <input
                       type="number"
+                      placeholder="--"
                       value={manualForm.activeCalories}
                       onChange={(e) => setManualForm({ ...manualForm, activeCalories: e.target.value })}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
@@ -780,6 +813,7 @@ export default function AppleWatchSyncCard({
                     <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Avg BPM</label>
                     <input
                       type="number"
+                      placeholder="--"
                       value={manualForm.avgHeartRate}
                       onChange={(e) => setManualForm({ ...manualForm, avgHeartRate: e.target.value })}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
@@ -789,6 +823,7 @@ export default function AppleWatchSyncCard({
                     <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Rest BPM</label>
                     <input
                       type="number"
+                      placeholder="--"
                       value={manualForm.restingHeartRate}
                       onChange={(e) => setManualForm({ ...manualForm, restingHeartRate: e.target.value })}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
@@ -798,6 +833,7 @@ export default function AppleWatchSyncCard({
                     <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Exercise m</label>
                     <input
                       type="number"
+                      placeholder="--"
                       value={manualForm.exerciseMinutes}
                       onChange={(e) => setManualForm({ ...manualForm, exerciseMinutes: e.target.value })}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
@@ -808,6 +844,7 @@ export default function AppleWatchSyncCard({
                     <input
                       type="number"
                       step="0.1"
+                      placeholder="--"
                       value={manualForm.sleepHours}
                       onChange={(e) => setManualForm({ ...manualForm, sleepHours: e.target.value })}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
@@ -818,9 +855,19 @@ export default function AppleWatchSyncCard({
                   type="submit"
                   className="w-full py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider"
                 >
-                  Save &amp; Sync Watch Vitals
+                  Save Manual Entry
                 </button>
               </form>
+            )}
+
+            {isRealSynced && (
+              <button
+                type="button"
+                onClick={handleDisconnectWatch}
+                className="w-full py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Clear Watch Data &amp; Disconnect
+              </button>
             )}
           </div>
         </div>

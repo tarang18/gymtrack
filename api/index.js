@@ -66,6 +66,7 @@ async function handleRequest(request) {
     const result = await handleApiRoute({
       pathname,
       method: request.method,
+      searchParams: url.searchParams,
       getBody: async () => {
         try {
           const text = await request.text();
