@@ -22,14 +22,15 @@ import {
   Smartphone,
   Sliders,
   RotateCcw,
-  Plus
+  Plus,
+  ChevronDown
 } from 'lucide-react';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
 import StepTrackerCard from './StepTrackerCard';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
 import { EXERCISE_LIBRARY } from '../data/initialData';
-import { calculateBMI } from '../utils/helpers';
+import { calculateBMI, kgToLbs, lbsToKg } from '../utils/helpers';
 import { 
   getLocalDateString, 
   getFormattedDate, 
@@ -42,6 +43,9 @@ import { apiUpdateWater } from '../utils/apiClient';
 export default function GymTrackHome({
   userProfile,
   setUserProfile,
+  profiles = [],
+  activeProfileId,
+  onOpenProfileModal,
   weeklySplit,
   setWeeklySplit,
   nutritionToday,
@@ -213,18 +217,24 @@ export default function GymTrackHome({
     setAiSuggestion(nextTip);
   };
 
-  const currentWeight = userProfile?.currentWeightKg || 61.4;
+  const currentWeight = Number(userProfile?.currentWeightKg) || 70;
+  const isImperial = userProfile?.unitSystem === 'imperial';
+  const weightUnit = isImperial ? 'LBS' : 'KG';
+  const displayHeaderWeight = isImperial ? Number(kgToLbs(currentWeight)).toFixed(1) : currentWeight.toFixed(1);
+  const activeProfileMeta = profiles.find((p) => p.id === activeProfileId);
+  const activeProfileName = userProfile?.name || activeProfileMeta?.name || 'Athlete';
+  const activeProfileColor = activeProfileMeta?.avatarColor || '#ccff00';
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in select-none text-slate-100 font-sans">
       
       {/* ========================================================================= */}
-      {/* TOP HEADER: BRAND LOGO (77 TRIBE) & NOTIFICATION BELL */}
+      {/* TOP HEADER: BRAND LOGO (77 TRIBE), PROFILE SWITCHER & CONTROLS */}
       {/* ========================================================================= */}
-      <div className="flex items-center justify-between pt-1">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between pt-1 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {/* Stylized Neon Lime 77 / Chevron Glyph */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <svg className="w-6 h-6 text-[#ccff00]" viewBox="0 0 24 24" fill="currentColor">
               <path d="M4 4h16l-7 16h-4l5-12H4V4z" />
             </svg>
@@ -232,9 +242,27 @@ export default function GymTrackHome({
               TRIBE
             </span>
           </div>
+
+          {onOpenProfileModal && (
+            <button
+              type="button"
+              onClick={() => onOpenProfileModal('list')}
+              className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/50 transition-all max-w-[125px]"
+              title="Switch or add athlete profile"
+            >
+              <span
+                className="w-5 h-5 rounded-full flex items-center justify-center text-black text-[10px] font-black shrink-0"
+                style={{ backgroundColor: activeProfileColor }}
+              >
+                {activeProfileName.charAt(0).toUpperCase()}
+              </span>
+              <span className="text-[11px] font-bold text-slate-200 truncate">{activeProfileName}</span>
+              <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {onOpenMobileModal && (
             <button
               onClick={onOpenMobileModal}
@@ -275,7 +303,7 @@ export default function GymTrackHome({
           className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-tight mt-0.5 flex items-baseline gap-2.5 cursor-pointer group"
           title="Click to view & update Height, Weight & BMI"
         >
-          <span>{currentWeight.toFixed(1)} KG</span>
+          <span>{displayHeaderWeight} {weightUnit}</span>
           <span className="text-xs font-mono font-bold text-slate-500 group-hover:text-[#ccff00] transition-colors">
             · {userProfile?.heightCm || 175} CM · BMI {calculateBMI(currentWeight, userProfile?.heightCm || 175).bmi}
           </span>
@@ -439,7 +467,7 @@ export default function GymTrackHome({
               <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
                 <div 
                   className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((totalProtein / proteinGoal) * 100))}%` }}
+                  style={{ width: `${Math.min(100, Math.round((totalProtein / Math.max(1, proteinGoal)) * 100))}%` }}
                 />
               </div>
             </div>
@@ -453,7 +481,7 @@ export default function GymTrackHome({
               <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
                 <div 
                   className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((totalCarbs / carbsGoal) * 100))}%` }}
+                  style={{ width: `${Math.min(100, Math.round((totalCarbs / Math.max(1, carbsGoal)) * 100))}%` }}
                 />
               </div>
             </div>
@@ -467,7 +495,7 @@ export default function GymTrackHome({
               <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
                 <div 
                   className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((totalFat / fatGoal) * 100))}%` }}
+                  style={{ width: `${Math.min(100, Math.round((totalFat / Math.max(1, fatGoal)) * 100))}%` }}
                 />
               </div>
             </div>
@@ -574,13 +602,16 @@ export default function GymTrackHome({
             )}
           </div>
 
-          <p className="text-[11px] text-slate-300 leading-relaxed">{aiSuggestion.reason}</p>
+          <p className="text-[11px] text-slate-300 leading-relaxed">
+            {aiSuggestion.reason || aiSuggestion.description}
+          </p>
 
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
               type="button"
               onClick={() => {
-                const ex = EXERCISE_LIBRARY.find(e => e.id === aiSuggestion.exerciseId);
+                const targetId = aiSuggestion.exerciseId || 'incline_db_press';
+                const ex = EXERCISE_LIBRARY.find(e => e.id === targetId);
                 if (ex) setSelectedTutorial(ex);
               }}
               className="text-[11px] font-bold text-slate-300 hover:text-[#ccff00] flex items-center gap-1 transition-colors"

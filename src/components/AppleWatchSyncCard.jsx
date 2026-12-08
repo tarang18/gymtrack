@@ -300,6 +300,17 @@ export default function AppleWatchSyncCard({
     sleepHours: appleWatchData?.sleepHours ?? 7.4
   });
 
+  useEffect(() => {
+    setManualForm({
+      steps: appleWatchData?.steps ?? todaySteps?.steps ?? 0,
+      activeCalories: appleWatchData?.activeCalories ?? 0,
+      avgHeartRate: appleWatchData?.avgHeartRate ?? 72,
+      restingHeartRate: appleWatchData?.restingHeartRate ?? 58,
+      exerciseMinutes: appleWatchData?.exerciseMinutes ?? 0,
+      sleepHours: appleWatchData?.sleepHours ?? 7.4
+    });
+  }, [appleWatchData, todaySteps?.steps]);
+
   // Support URL query parameter sync over Wi-Fi from Watch/iPhone Shortcuts (?watchSteps=9800&watchHr=72&watchKcal=510...)
   useEffect(() => {
     if (typeof window === 'undefined') return;
