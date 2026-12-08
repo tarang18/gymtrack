@@ -34,7 +34,7 @@ import {
   getFormattedDate, 
   getFormattedTime 
 } from '../utils/dateUtils';
-import { apiDeleteMeal } from '../utils/apiClient';
+import { apiDeleteMeal, apiLogMeal, apiUpdateWater } from '../utils/apiClient';
 
 export default function NutritionTrackerView({
   nutritionToday,
@@ -42,7 +42,8 @@ export default function NutritionTrackerView({
   nutritionLogs,
   setNutritionLogs,
   userProfile,
-  setUserProfile
+  setUserProfile,
+  onRecordActivity
 }) {
   const todayDateStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
@@ -239,6 +240,23 @@ export default function NutritionTrackerView({
 
     updateNutritionState([...mealsList, ...newMeals]);
 
+    newMeals.forEach(m => {
+      apiLogMeal({ ...m, date: selectedDate }).catch(() => {});
+    });
+
+    if (onRecordActivity) {
+      const sumCals = Math.round(newMeals.reduce((s, m) => s + (m.calories || 0), 0));
+      const sumProtein = Math.round(newMeals.reduce((s, m) => s + (m.protein || 0), 0));
+      onRecordActivity({
+        type: 'nutrition',
+        date: selectedDate,
+        title: `AI Logged ${newMeals.length} ${newMeals.length > 1 ? 'Items' : 'Item'} (${targetCategory})`,
+        description: `${sumCals} kcal • ${sumProtein}g Protein`,
+        icon: 'Utensils',
+        badgeColor: 'lime'
+      });
+    }
+
     // Reset AI panel
     setParsedPreviewItems(null);
     setNaturalInput('');
@@ -255,6 +273,17 @@ export default function NutritionTrackerView({
   const handleAddWater = (delta = 1) => {
     const nextWater = Math.max(0, waterGlasses + delta);
     updateNutritionState(mealsList, nextWater);
+    apiUpdateWater(delta).catch(() => {});
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'water',
+        date: selectedDate,
+        title: delta > 0 ? 'Logged Water' : 'Adjusted Water Intake',
+        description: `${nextWater * glassVolumeMl} ml (${nextWater} glasses)`,
+        icon: 'Droplets',
+        badgeColor: 'cyan'
+      });
+    }
   };
 
   // Manual meal add
@@ -275,6 +304,18 @@ export default function NutritionTrackerView({
     };
 
     updateNutritionState([...mealsList, newMeal]);
+    apiLogMeal({ ...newMeal, date: selectedDate }).catch(() => {});
+
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'nutrition',
+        date: selectedDate,
+        title: `Logged ${newMeal.category}: ${newMeal.name}`,
+        description: `${newMeal.calories} kcal • ${newMeal.protein}g P`,
+        icon: 'Utensils',
+        badgeColor: 'lime'
+      });
+    }
 
     setMealName('');
     setMealCals('');
@@ -292,23 +333,34 @@ export default function NutritionTrackerView({
 
   // Calculate metabolic targets
   const metabolicStats = calculateAthleteMetabolicTargets(
-    userProfile.startingWeightKg || 78,
-    userProfile.heightCm || 178,
+    userProfile.currentWeightKg || userProfile.startingWeightKg || 61.4,
+    userProfile.heightCm || 175,
     25,
     'male',
     advisorGoal
   );
 
   const applyMetabolicTargets = () => {
-    setUserProfile({
-      ...userProfile,
+    setUserProfile(prev => ({
+      ...prev,
       dailyCalorieGoal: metabolicStats.targetCalories,
       dailyProteinGoal: metabolicStats.proteinGrams,
       dailyCarbsGoal: metabolicStats.carbGrams,
       dailyFatGoal: metabolicStats.fatGrams
-    });
+    }));
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'nutrition',
+        date: todayDateStr,
+        title: 'Updated Metabolic Targets',
+        description: `${metabolicStats.targetCalories} kcal • ${metabolicStats.proteinGrams}g P • ${metabolicStats.carbGrams}g C • ${metabolicStats.fatGrams}g F`,
+        icon: 'Sparkles',
+        badgeColor: 'lime'
+      });
+    }
     setShowAdvisor(false);
-    alert(`Applied metabolic targets: ${metabolicStats.targetCalories} kcal • ${metabolicStats.proteinGrams}g Protein • ${metabolicStats.carbGrams}g Carbs • ${metabolicStats.fatGrams}g Fat`);
+    setAddedSuccessAlert(true);
+    setTimeout(() => setAddedSuccessAlert(false), 4000);
   };
 
   // Totals for the AI preview

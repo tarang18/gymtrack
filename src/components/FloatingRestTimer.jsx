@@ -63,7 +63,7 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 transition-all select-none drop-shadow-2xl">
+    <div className="fixed bottom-20 right-4 sm:right-6 z-50 transition-all select-none drop-shadow-2xl">
       {isMinimized ? (
         <div 
           onClick={() => setIsMinimized(false)}

@@ -23,6 +23,7 @@ import {
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
+import { apiLogWorkout } from '../utils/apiClient';
 
 export default function WorkoutTrackerView({
   activeWorkout,
@@ -33,7 +34,11 @@ export default function WorkoutTrackerView({
   setPersonalRecords,
   unitSystem,
   onStartRestTimer,
-  onNavigateTab
+  onNavigateTab,
+  setUserProfile,
+  weeklySplit,
+  setWeeklySplit,
+  onRecordActivity
 }) {
   const isMetric = unitSystem === 'metric';
   const unitLabel = isMetric ? 'kg' : 'lbs';
@@ -46,6 +51,7 @@ export default function WorkoutTrackerView({
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
   const [newPRNotification, setNewPRNotification] = useState(null);
+  const [completedSummary, setCompletedSummary] = useState(null);
   const [selectedTutorialExercise, setSelectedTutorialExercise] = useState(null);
   const [expandedWorkoutId, setExpandedWorkoutId] = useState(null);
 
@@ -235,6 +241,17 @@ export default function WorkoutTrackerView({
             reps: repsNum
           });
           setTimeout(() => setNewPRNotification(null), 5000);
+
+          if (onRecordActivity) {
+            onRecordActivity({
+              type: 'pr',
+              date: newPR.date,
+              title: `New PR: ${ex.exerciseName}`,
+              description: `${isMetric ? weightKg : kgToLbs(weightKg)} ${unitLabel} × ${repsNum} reps (Est. 1RM ${Math.round(isMetric ? est1RM : kgToLbs(est1RM))} ${unitLabel})`,
+              icon: 'Trophy',
+              badgeColor: 'amber'
+            });
+          }
         }
       }
     }
@@ -261,6 +278,7 @@ export default function WorkoutTrackerView({
     });
 
     const durationMins = Math.max(1, Math.round(elapsedSeconds / 60));
+    const displayVolume = Math.round(isMetric ? totalVolume : kgToLbs(totalVolume));
 
     const completedSession = {
       id: `wo_${Date.now()}`,
@@ -274,7 +292,41 @@ export default function WorkoutTrackerView({
     setWorkoutLogs([completedSession, ...workoutLogs]);
     setActiveWorkout(null);
     setSubTab('history');
-    alert(`🎉 Workout Complete!\nDuration: ${durationMins} mins\nVolume Lifted: ${Math.round(isMetric ? totalVolume : kgToLbs(totalVolume))} ${unitLabel}`);
+
+    // Sync streak & mark today's split day completed
+    if (setUserProfile) {
+      setUserProfile(prev => ({
+        ...prev,
+        streak: (prev?.streak || 0) + 1
+      }));
+    }
+    if (setWeeklySplit && Array.isArray(weeklySplit)) {
+      const todayKey = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
+      setWeeklySplit(prev =>
+        prev.map(s => (s.day === todayKey ? { ...s, status: 'completed', isToday: true } : s))
+      );
+    }
+
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'workout',
+        date: completedSession.date,
+        title: `Completed ${activeWorkout.name}`,
+        description: `${durationMins} mins • ${displayVolume} ${unitLabel} total volume`,
+        icon: 'Dumbbell',
+        badgeColor: 'lime'
+      });
+    }
+
+    apiLogWorkout(completedSession).catch(() => {});
+
+    setCompletedSummary({
+      name: activeWorkout.name,
+      durationMins,
+      volume: displayVolume,
+      unitLabel
+    });
+    setTimeout(() => setCompletedSummary(null), 7000);
   };
 
   // Discard workout
@@ -364,6 +416,31 @@ export default function WorkoutTrackerView({
               <Trophy className="w-3 h-3 text-amber-400" /> PRs
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Workout Complete Celebration Banner */}
+      {completedSummary && (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-[#ccff00]/20 via-[#ccff00]/10 to-transparent border border-[#ccff00]/40 text-white flex items-center justify-between gap-3 shadow-xl">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#ccff00] text-black flex items-center justify-center font-black shrink-0">
+              <CheckCircle2 className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="font-extrabold text-sm text-[#ccff00]">WORKOUT COMPLETE!</div>
+              <div className="text-xs text-slate-200">
+                {completedSummary.name} • <span className="font-mono font-bold">{completedSummary.durationMins} mins</span> • <span className="font-mono font-bold">{completedSummary.volume} {completedSummary.unitLabel}</span> lifted
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCompletedSummary(null)}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1a1d26] transition-colors"
+            aria-label="Dismiss workout summary"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 

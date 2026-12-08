@@ -76,7 +76,7 @@ export default function App() {
 
   const [photos, setPhotos] = useState(() => {
     const saved = localStorage.getItem('gymtrack_photos');
-    return saved ? JSON.parse(saved) : [];
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.photos || []);
   });
 
   // Real-time Steps Counter state
@@ -148,6 +148,8 @@ export default function App() {
           if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
           if (data.personalRecords) setPersonalRecords(data.personalRecords);
           if (data.activityLogs) setActivityLogs(data.activityLogs);
+          if (data.measurements) setMeasurements(data.measurements);
+          if (data.photos) setPhotos(data.photos);
           if (!hasUrlStepsOverride && data.todaySteps) setTodaySteps(data.todaySteps);
           if (!hasUrlStepsOverride && data.stepLogs) setStepLogs(data.stepLogs);
         }
@@ -476,6 +478,10 @@ export default function App() {
               unitSystem={userProfile.unitSystem || 'metric'}
               onStartRestTimer={handleStartRestTimer}
               onNavigateTab={(tab) => setCurrentTab(tab)}
+              setUserProfile={setUserProfile}
+              weeklySplit={weeklySplit}
+              setWeeklySplit={setWeeklySplit}
+              onRecordActivity={recordActivity}
             />
           </div>
         )}
@@ -500,6 +506,7 @@ export default function App() {
               setNutritionLogs={setNutritionLogs}
               userProfile={userProfile}
               setUserProfile={setUserProfile}
+              onRecordActivity={recordActivity}
             />
           </div>
         )}
@@ -546,6 +553,7 @@ export default function App() {
                 userProfile={userProfile}
                 setUserProfile={setUserProfile}
                 unitSystem={userProfile.unitSystem || 'metric'}
+                onRecordActivity={recordActivity}
               />
             )}
 
@@ -555,6 +563,7 @@ export default function App() {
                 setPhotos={setPhotos}
                 weightLogs={weightLogs}
                 unitSystem={userProfile.unitSystem || 'metric'}
+                onRecordActivity={recordActivity}
               />
             )}
 
@@ -563,6 +572,7 @@ export default function App() {
                 measurements={measurements}
                 setMeasurements={setMeasurements}
                 unitSystem={userProfile.unitSystem || 'metric'}
+                onRecordActivity={recordActivity}
               />
             )}
 

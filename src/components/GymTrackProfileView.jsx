@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   User, 
   Flame, 
@@ -14,7 +14,13 @@ import {
   Sparkles,
   Activity
 } from 'lucide-react';
-import { syncBackendData } from '../utils/apiClient';
+import {
+  syncBackendData,
+  getConfiguredBackendUrl,
+  setConfiguredBackendUrl,
+  checkBackendHealth,
+  isStaticOnlyHost
+} from '../utils/apiClient';
 import { calculateBMI } from '../utils/helpers';
 
 export default function GymTrackProfileView({
@@ -27,6 +33,21 @@ export default function GymTrackProfileView({
   const [profileForm, setProfileForm] = useState(userProfile);
   const [syncStatus, setSyncStatus] = useState('saved'); // 'saved', 'syncing', 'error'
   const [successMsg, setSuccessMsg] = useState('');
+  const [backendUrlInput, setBackendUrlInput] = useState(() => getConfiguredBackendUrl());
+  const [backendLive, setBackendLive] = useState(null); // null = checking, true = online, false = offline/static
+  const [showCloudConfig, setShowCloudConfig] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (isStaticOnlyHost()) {
+      setBackendLive(false);
+      return;
+    }
+    checkBackendHealth().then((res) => {
+      if (active) setBackendLive(Boolean(res && res.status === 'ok'));
+    });
+    return () => { active = false; };
+  }, []);
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -76,9 +97,40 @@ export default function GymTrackProfileView({
     setTimeout(() => setSuccessMsg(''), 4000);
   };
 
+  const handleTestAndSaveBackendUrl = async (e) => {
+    e.preventDefault();
+    const cleaned = backendUrlInput.trim().replace(/\/+$/, '');
+    setConfiguredBackendUrl(cleaned);
+    setBackendUrlInput(cleaned);
+    if (!cleaned) {
+      if (isStaticOnlyHost()) {
+        setBackendLive(false);
+        showNotice('Cleared custom backend URL — using local device storage.');
+      } else {
+        const res = await checkBackendHealth();
+        setBackendLive(Boolean(res?.status === 'ok'));
+        showNotice(res?.status === 'ok' ? 'Connected to default /api backend!' : 'Default /api backend offline.');
+      }
+      return;
+    }
+    setSyncStatus('syncing');
+    const health = await checkBackendHealth();
+    if (health?.status === 'ok') {
+      setBackendLive(true);
+      await syncBackendData(allState);
+      setSyncStatus('saved');
+      showNotice(`Connected & synced to ${cleaned}!`);
+    } else {
+      setBackendLive(false);
+      setSyncStatus('error');
+      showNotice(`Could not reach ${cleaned}/api/health — saved offline locally.`);
+    }
+  };
+
   const host = typeof window !== 'undefined' ? window.location.hostname : '';
   const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
-  const isStaticCloud = host.endsWith('github.io');
+  const configuredUrl = getConfiguredBackendUrl();
+  const isStaticCloud = host.endsWith('github.io') && !configuredUrl;
 
   return (
     <div className="space-y-5 pb-24 animate-fade-in select-none">
@@ -137,8 +189,8 @@ export default function GymTrackProfileView({
             <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">Storage &amp; Sync Status</h3>
           </div>
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[11px] font-bold">
-            <span className="w-2 h-2 rounded-full bg-[#ccff00] animate-pulse"></span>
-            {isAndroidNative ? 'OnePlus Native Active' : isStaticCloud ? 'Cloud PWA Active' : 'Backend Connected'}
+            <span className={`w-2 h-2 rounded-full ${backendLive === false && !isAndroidNative && !isStaticCloud ? 'bg-amber-400' : 'bg-[#ccff00] animate-pulse'}`}></span>
+            {backendLive ? (configuredUrl ? 'Cloud API Synced' : 'Backend Connected') : isAndroidNative ? 'OnePlus Native Active' : isStaticCloud ? 'Cloud PWA Active' : 'Local Mode'}
           </span>
         </div>
 
@@ -146,13 +198,13 @@ export default function GymTrackProfileView({
           <div className="flex justify-between gap-2">
             <span className="text-slate-500">Storage Engine:</span>
             <span className="text-white font-bold text-right">
-              {isAndroidNative ? 'On-Device + Health Connect' : isStaticCloud ? 'Browser LocalStorage (Offline)' : 'Node / Vercel Cloud DB'}
+              {backendLive ? (configuredUrl ? 'Custom Cloud API' : 'Node / Vercel Cloud DB') : isAndroidNative ? 'On-Device + Health Connect' : isStaticCloud ? 'Browser LocalStorage (Offline)' : 'LocalStorage Fallback'}
             </span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-slate-500">Data Scope:</span>
             <span className="text-[#ccff00] truncate max-w-[200px]">
-              {isAndroidNative ? 'Android App Sandbox' : isStaticCloud ? 'This Device / Browser' : 'data/database.json'}
+              {configuredUrl ? configuredUrl : backendLive ? 'data/database.json' : isAndroidNative ? 'Android App Sandbox' : 'This Device / Browser'}
             </span>
           </div>
           <div className="flex justify-between gap-2">
@@ -161,12 +213,40 @@ export default function GymTrackProfileView({
           </div>
         </div>
 
+        <div className="pb-3">
+          <button
+            type="button"
+            onClick={() => setShowCloudConfig(v => !v)}
+            className="text-[11px] font-bold text-slate-400 hover:text-[#ccff00] underline decoration-dotted transition-colors"
+          >
+            {showCloudConfig ? 'Hide Cloud Backend URL settings' : 'Configure Custom Cloud Backend URL (optional)'}
+          </button>
+
+          {showCloudConfig && (
+            <form onSubmit={handleTestAndSaveBackendUrl} className="mt-2.5 flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                value={backendUrlInput}
+                onChange={(e) => setBackendUrlInput(e.target.value)}
+                placeholder="https://your-backend.vercel.app"
+                className="flex-1 bg-[#14161f] border border-[#232734] rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-[#ccff00]"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b5e600] text-black font-black text-xs uppercase tracking-wider transition-all shrink-0"
+              >
+                {syncStatus === 'syncing' ? 'Testing...' : 'Connect & Sync'}
+              </button>
+            </form>
+          )}
+        </div>
+
         <div className="pt-3 border-t border-[#1a1d26] flex items-center justify-between gap-3">
           <button
             onClick={handleForceSync}
             className="flex-1 py-2.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
           >
-            <ShieldCheck className="w-4 h-4 text-[#ccff00]" /> {isStaticCloud || isAndroidNative ? 'Save & Verify Local Data' : 'Force Sync All to Disk'}
+            <ShieldCheck className="w-4 h-4 text-[#ccff00]" /> {backendLive ? 'Force Sync All to Backend' : 'Save & Verify Local Data'}
           </button>
           <button
             onClick={onResetDatabase}
@@ -250,9 +330,40 @@ export default function GymTrackProfileView({
           {/* Live Dynamic BMI Calculator Card */}
           {(() => {
             const calculated = calculateBMI(profileForm.currentWeightKg, profileForm.heightCm);
-            const host = typeof window !== 'undefined' ? window.location.hostname : '';
+            const handleTestAndSaveBackendUrl = async (e) => {
+    e.preventDefault();
+    const cleaned = backendUrlInput.trim().replace(/\/+$/, '');
+    setConfiguredBackendUrl(cleaned);
+    setBackendUrlInput(cleaned);
+    if (!cleaned) {
+      if (isStaticOnlyHost()) {
+        setBackendLive(false);
+        showNotice('Cleared custom backend URL — using local device storage.');
+      } else {
+        const res = await checkBackendHealth();
+        setBackendLive(Boolean(res?.status === 'ok'));
+        showNotice(res?.status === 'ok' ? 'Connected to default /api backend!' : 'Default /api backend offline.');
+      }
+      return;
+    }
+    setSyncStatus('syncing');
+    const health = await checkBackendHealth();
+    if (health?.status === 'ok') {
+      setBackendLive(true);
+      await syncBackendData(allState);
+      setSyncStatus('saved');
+      showNotice(`Connected & synced to ${cleaned}!`);
+    } else {
+      setBackendLive(false);
+      setSyncStatus('error');
+      showNotice(`Could not reach ${cleaned}/api/health — saved offline locally.`);
+    }
+  };
+
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
   const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
-  const isStaticCloud = host.endsWith('github.io');
+  const configuredUrl = getConfiguredBackendUrl();
+  const isStaticCloud = host.endsWith('github.io') && !configuredUrl;
 
   return (
               <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] flex items-center justify-between">

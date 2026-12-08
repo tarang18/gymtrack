@@ -5,7 +5,8 @@ import { cmToInches, inchesToCm } from '../utils/helpers';
 export default function BodyMeasurementsView({ 
   measurements, 
   setMeasurements, 
-  unitSystem 
+  unitSystem,
+  onRecordActivity
 }) {
   const isMetric = unitSystem === 'metric';
   const unitLabel = isMetric ? 'cm' : 'in';
@@ -57,6 +58,19 @@ export default function BodyMeasurementsView({
 
     const updated = [...measurements.filter(m => m.date !== formDate), newEntry];
     setMeasurements(updated);
+
+    if (onRecordActivity) {
+      const filled = Object.entries(formFields).filter(([, v]) => v).map(([k, v]) => `${k} ${v} ${unitLabel}`);
+      onRecordActivity({
+        type: 'measurement',
+        date: formDate,
+        title: 'Logged Body Measurements',
+        description: filled.length > 0 ? filled.slice(0, 3).join(' • ') : `Entry saved for ${formDate}`,
+        icon: 'Sparkles',
+        badgeColor: 'purple'
+      });
+    }
+
     setShowLogModal(false);
   };
 

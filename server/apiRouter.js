@@ -65,7 +65,7 @@ export async function handleApiRoute({ pathname, method, getBody, loadDb, saveDb
       db.weeklySplit = db.weeklySplit.map(s => ({
         ...s,
         isToday: s.day === todayKey,
-        status: s.day === todayKey ? 'active' : s.focus === 'Rest' ? 'rest' : 'upcoming'
+        status: s.day === todayKey ? (s.status === 'completed' ? 'completed' : 'active') : s.focus === 'Rest' ? 'rest' : 'upcoming'
       }));
     }
     return { status: 200, body: db };
