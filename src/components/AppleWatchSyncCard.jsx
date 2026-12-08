@@ -12,7 +12,7 @@ import {
   Copy,
   Edit3
 } from 'lucide-react';
-import { apiSyncAppleWatch, apiSyncSteps, getConfiguredBackendUrl } from '../utils/apiClient';
+import { apiSyncAppleWatch, apiSyncSteps, getEffectiveBackendOrigin } from '../utils/apiClient';
 
 function extractAttr(tag, name) {
   const m = tag.match(new RegExp(`${name}="([^"]*)"`));
@@ -317,11 +317,7 @@ export default function AppleWatchSyncCard({
     setShowExtractModal(false);
   };
 
-  const backendOrigin =
-    getConfiguredBackendUrl() ||
-    (typeof window !== 'undefined' && !window.location.hostname.endsWith('github.io')
-      ? window.location.origin
-      : 'https://gymtrack-tribe-tarang-s-project.vercel.app');
+  const backendOrigin = getEffectiveBackendOrigin();
   const webhookUrl = `${backendOrigin}/api/integrations/apple-watch`;
 
   const w = appleWatchData || {};

@@ -1,6 +1,7 @@
 // Frontend API Client for GymTrack Backend (supports local/Vercel /api + optional custom Cloud Backend URL)
 
 const BACKEND_URL_KEY = 'gymtrack_backend_url';
+export const DEFAULT_CLOUD_BACKEND_URL = 'https://gymtrack-tribe.vercel.app';
 
 export function getConfiguredBackendUrl() {
   if (typeof window === 'undefined') return '';
@@ -18,15 +19,32 @@ export function setConfiguredBackendUrl(url) {
 }
 
 export function isStaticOnlyHost() {
-  if (typeof window === 'undefined') return false;
-  if (getConfiguredBackendUrl()) return false;
-  const host = window.location.hostname;
-  return host.endsWith('github.io') || host === 'appassets.androidplatform.net';
+  return false;
+}
+
+export function getEffectiveBackendOrigin() {
+  const custom = getConfiguredBackendUrl();
+  if (custom) return custom;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host.endsWith('github.io') || host === 'appassets.androidplatform.net') {
+      return DEFAULT_CLOUD_BACKEND_URL;
+    }
+    return window.location.origin;
+  }
+  return DEFAULT_CLOUD_BACKEND_URL;
 }
 
 function getApiBase() {
   const custom = getConfiguredBackendUrl();
-  return custom ? `${custom}/api` : '/api';
+  if (custom) return `${custom}/api`;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host.endsWith('github.io') || host === 'appassets.androidplatform.net') {
+      return `${DEFAULT_CLOUD_BACKEND_URL}/api`;
+    }
+  }
+  return '/api';
 }
 
 async function apiRequest(path, options = {}, { fallback = null, logError = false } = {}) {
@@ -139,4 +157,8 @@ export function apiSyncSpotify(spotifyData) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(spotifyData)
   });
+}
+
+export function apiResetDatabase() {
+  return apiRequest('/reset', { method: 'POST' });
 }
