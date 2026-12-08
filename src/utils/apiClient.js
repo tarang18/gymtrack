@@ -63,8 +63,9 @@ export function checkBackendHealth() {
   return apiRequest('/health');
 }
 
-export function fetchBackendData() {
-  return apiRequest('/data', {}, { logError: true });
+export function fetchBackendData({ cacheBust = true } = {}) {
+  const path = cacheBust ? `/data?_t=${Date.now()}` : '/data';
+  return apiRequest(path, { cache: 'no-store' }, { logError: true });
 }
 
 export function syncBackendData(payload) {

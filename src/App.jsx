@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import GymTrackHome from './components/GymTrackHome';
 import GymTrackBottomNav from './components/GymTrackBottomNav';
 import QuickActionModal from './components/QuickActionModal';
@@ -147,44 +147,145 @@ export default function App() {
     logActivityToBackend(newAct).catch(() => {});
   };
 
-  // 1. Initial Load from Backend API
+  // 1. Live Cloud Synchronization (Initial load + foreground/resume + 15s polling)
   const hasHydratedRef = useRef(false);
-
-  useEffect(() => {
-    const hasUrlStepsOverride =
-      typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('steps');
-    async function initFromBackend() {
-      try {
-        const data = await fetchBackendData();
-        if (data) {
-          if (data.userProfile) setUserProfile(data.userProfile);
-          if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
-          if (data.nutritionToday) setNutritionToday(data.nutritionToday);
-          if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
-          if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
-          if (data.weightLogs) setWeightLogs(data.weightLogs);
-          if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
-          if (data.personalRecords) setPersonalRecords(data.personalRecords);
-          if (data.activityLogs) setActivityLogs(data.activityLogs);
-          if (data.measurements) setMeasurements(data.measurements);
-          if (data.photos) setPhotos(data.photos);
-          if (data.customRoutines) setCustomRoutines(data.customRoutines);
-          if (data.spotifyState) setSpotifyState(data.spotifyState);
-          if (data.appleWatchData) setAppleWatchData(data.appleWatchData);
-          if (!hasUrlStepsOverride && data.todaySteps) setTodaySteps(data.todaySteps);
-          if (!hasUrlStepsOverride && data.stepLogs) setStepLogs(data.stepLogs);
-        }
-      } finally {
-        hasHydratedRef.current = true;
-      }
-    }
-    initFromBackend();
-  }, []);
-
-  // 2. Persistent synchronization to localStorage & debounced backend sync
+  const suppressNextUploadRef = useRef(false);
+  const lastSyncedFingerprintRef = useRef('');
   const syncTimerRef = useRef(null);
 
+  const computeSyncFingerprint = useCallback((obj) => {
+    try {
+      return JSON.stringify({
+        userProfile: obj.userProfile,
+        weeklySplit: obj.weeklySplit,
+        nutritionToday: obj.nutritionToday,
+        nutritionLogs: obj.nutritionLogs,
+        aiSuggestion: obj.aiSuggestion,
+        weightLogs: obj.weightLogs,
+        workoutLogs: obj.workoutLogs,
+        personalRecords: obj.personalRecords,
+        activityLogs: obj.activityLogs,
+        measurements: obj.measurements,
+        photos: obj.photos,
+        todaySteps: obj.todaySteps,
+        stepLogs: obj.stepLogs,
+        customRoutines: obj.customRoutines,
+        spotifyState: obj.spotifyState,
+        appleWatchData: obj.appleWatchData
+      });
+    } catch {
+      return '';
+    }
+  }, []);
+
+  const buildCurrentSnapshot = useCallback(
+    () => ({
+      userProfile,
+      weeklySplit,
+      nutritionToday,
+      nutritionLogs,
+      aiSuggestion,
+      weightLogs,
+      workoutLogs,
+      personalRecords,
+      activityLogs,
+      measurements,
+      photos,
+      todaySteps,
+      stepLogs,
+      customRoutines,
+      spotifyState,
+      appleWatchData
+    }),
+    [
+      userProfile,
+      weeklySplit,
+      nutritionToday,
+      nutritionLogs,
+      aiSuggestion,
+      weightLogs,
+      workoutLogs,
+      personalRecords,
+      activityLogs,
+      measurements,
+      photos,
+      todaySteps,
+      stepLogs,
+      customRoutines,
+      spotifyState,
+      appleWatchData
+    ]
+  );
+
+  const pullFromBackend = useCallback(async () => {
+    // Wait until any pending local debounced edit finishes pushing
+    if (syncTimerRef.current) return;
+    const hasUrlStepsOverride =
+      typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('steps');
+    try {
+      const data = await fetchBackendData({ cacheBust: true });
+      if (!data) return;
+
+      const remoteFingerprint = computeSyncFingerprint(data);
+      if (hasHydratedRef.current && remoteFingerprint === lastSyncedFingerprintRef.current) {
+        return;
+      }
+
+      suppressNextUploadRef.current = true;
+      lastSyncedFingerprintRef.current = remoteFingerprint;
+
+      if (data.userProfile) setUserProfile(data.userProfile);
+      if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
+      if (data.nutritionToday) setNutritionToday(data.nutritionToday);
+      if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
+      if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
+      if (data.weightLogs) setWeightLogs(data.weightLogs);
+      if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
+      if (data.personalRecords) setPersonalRecords(data.personalRecords);
+      if (data.activityLogs) setActivityLogs(data.activityLogs);
+      if (data.measurements) setMeasurements(data.measurements);
+      if (data.photos) setPhotos(data.photos);
+      if (data.customRoutines) setCustomRoutines(data.customRoutines);
+      if (data.spotifyState) setSpotifyState(data.spotifyState);
+      if (data.appleWatchData) setAppleWatchData(data.appleWatchData);
+      if (!hasUrlStepsOverride && data.todaySteps) setTodaySteps(data.todaySteps);
+      if (!hasUrlStepsOverride && data.stepLogs) setStepLogs(data.stepLogs);
+    } finally {
+      hasHydratedRef.current = true;
+    }
+  }, [computeSyncFingerprint]);
+
   useEffect(() => {
+    pullFromBackend();
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        pullFromBackend();
+      }
+    };
+    const handleOnline = () => pullFromBackend();
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    const pollInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        pullFromBackend();
+      }
+    }, 15000);
+
+    return () => {
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      clearInterval(pollInterval);
+    };
+  }, [pullFromBackend]);
+
+  // 2. Persistent synchronization to localStorage & debounced backend sync
+  useEffect(() => {
+    const snapshot = buildCurrentSnapshot();
     localStorage.setItem('gymtrack_profile', JSON.stringify(userProfile));
     localStorage.setItem('gymtrack_weekly_split', JSON.stringify(weeklySplit));
     localStorage.setItem('gymtrack_nutrition', JSON.stringify(nutritionToday));
@@ -204,29 +305,28 @@ export default function App() {
 
     if (!hasHydratedRef.current) return;
 
+    const localFingerprint = computeSyncFingerprint(snapshot);
+    if (suppressNextUploadRef.current) {
+      suppressNextUploadRef.current = false;
+      lastSyncedFingerprintRef.current = localFingerprint;
+      return;
+    }
+
+    lastSyncedFingerprintRef.current = localFingerprint;
+
     // Debounced sync to backend / Vercel Blob / disk
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-    syncTimerRef.current = setTimeout(() => {
-      syncBackendData({
-        userProfile,
-        weeklySplit,
-        nutritionToday,
-        nutritionLogs,
-        aiSuggestion,
-        weightLogs,
-        workoutLogs,
-        personalRecords,
-        activityLogs,
-        measurements,
-        photos,
-        todaySteps,
-        stepLogs,
-        customRoutines,
-        spotifyState,
-        appleWatchData
-      });
-    }, 1500);
-  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData]);
+    syncTimerRef.current = setTimeout(async () => {
+      try {
+        await syncBackendData({
+          ...snapshot,
+          lastUpdated: new Date().toISOString()
+        });
+      } finally {
+        syncTimerRef.current = null;
+      }
+    }, 900);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData, buildCurrentSnapshot, computeSyncFingerprint]);
 
   // Start Workout helper dynamically synced with today's real routine
   const handleStartWorkout = (targetSplit) => {

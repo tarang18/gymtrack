@@ -2,12 +2,14 @@ package com.tribe.gymtrack
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -29,6 +31,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var stepBridge: PhoneStepBridge
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+    private val liveAppUrl = "https://tarang18.github.io/gymtrack/"
+    private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
+    private var loadedFallback = false
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.GetMultipleContents()
@@ -70,7 +75,7 @@ class MainActivity : AppCompatActivity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
-            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.cacheMode = WebSettings.LOAD_NO_CACHE
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
         }
@@ -88,7 +93,45 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(request.url)
+                return if (request.url.host == "appassets.androidplatform.net") {
+                    assetLoader.shouldInterceptRequest(request.url)
+                } else {
+                    null
+                }
+            }
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest
+            ): Boolean {
+                val uri = request.url
+                val host = uri.host ?: ""
+                val inAppHosts = setOf(
+                    "tarang18.github.io",
+                    "appassets.androidplatform.net",
+                    "accounts.spotify.com"
+                )
+                if (inAppHosts.contains(host) || host.endsWith(".spotify.com")) {
+                    return false
+                }
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame && !loadedFallback && request.url.toString() != offlineFallbackUrl) {
+                    loadedFallback = true
+                    view.loadUrl(offlineFallbackUrl)
+                }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -123,7 +166,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+        webView.loadUrl(liveAppUrl)
         requestAllStepPermissions()
     }
 
@@ -157,6 +200,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         stepBridge.startHardwareSensorIfPermitted()
         stepBridge.refreshStepsAsync()
+        webView.evaluateJavascript("window.dispatchEvent(new Event('focus'));", null)
     }
 
     override fun onPause() {
