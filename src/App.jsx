@@ -133,6 +133,8 @@ export default function App() {
   const hasHydratedRef = useRef(false);
 
   useEffect(() => {
+    const hasUrlStepsOverride =
+      typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('steps');
     async function initFromBackend() {
       try {
         const data = await fetchBackendData();
@@ -146,8 +148,8 @@ export default function App() {
           if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
           if (data.personalRecords) setPersonalRecords(data.personalRecords);
           if (data.activityLogs) setActivityLogs(data.activityLogs);
-          if (data.todaySteps) setTodaySteps(data.todaySteps);
-          if (data.stepLogs) setStepLogs(data.stepLogs);
+          if (!hasUrlStepsOverride && data.todaySteps) setTodaySteps(data.todaySteps);
+          if (!hasUrlStepsOverride && data.stepLogs) setStepLogs(data.stepLogs);
         }
       } finally {
         hasHydratedRef.current = true;
