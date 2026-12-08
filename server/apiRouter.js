@@ -21,11 +21,43 @@ function appendActivity(db, event) {
   return activity;
 }
 
+function parseAppleWatchPayload(body) {
+  const metrics = body?.data?.metrics;
+  if (Array.isArray(metrics)) {
+    const pickSum = (names) => {
+      const m = metrics.find((x) => names.includes(String(x.name || '').toLowerCase()));
+      if (!m || !Array.isArray(m.data) || m.data.length === 0) return null;
+      return Math.round(m.data.reduce((s, pt) => s + (parseFloat(pt.qty ?? pt.sum ?? pt.Avg ?? 0) || 0), 0));
+    };
+    const pickAvg = (names) => {
+      const m = metrics.find((x) => names.includes(String(x.name || '').toLowerCase()));
+      if (!m || !Array.isArray(m.data) || m.data.length === 0) return null;
+      const sum = m.data.reduce((s, pt) => s + (parseFloat(pt.Avg ?? pt.qty ?? 0) || 0), 0);
+      return Math.round(sum / m.data.length);
+    };
+    return {
+      deviceName: body.deviceName || 'Apple Watch (Health Auto Export)',
+      source: 'health-auto-export',
+      date: body.date || new Date().toISOString().split('T')[0],
+      steps: pickSum(['step_count', 'steps']),
+      activeCalories: pickSum(['active_energy', 'active_calories', 'activeenergyburned']),
+      exerciseMinutes: pickSum(['apple_exercise_time', 'exercise_minutes']),
+      avgHeartRate: pickAvg(['heart_rate', 'avg_heart_rate']),
+      restingHeartRate: pickAvg(['resting_heart_rate']),
+      sleepHours: (() => {
+        const mins = pickSum(['sleep_analysis']);
+        return mins !== null ? Number((mins / 60).toFixed(1)) : null;
+      })()
+    };
+  }
+  return body || {};
+}
+
 /**
  * Shared framework-agnostic API router used by both the local/Node HTTP server
  * and Vercel Serverless Functions.
  */
-export async function handleApiRoute({ pathname, method, getBody, loadDb, saveDb }) {
+export async function handleApiRoute({ pathname, method, searchParams = new URLSearchParams(), getBody, loadDb, saveDb }) {
   // 1. Health check & Live Timing
   if (pathname === '/api/health' && method === 'GET') {
     const now = new Date();
@@ -394,35 +426,86 @@ export async function handleApiRoute({ pathname, method, getBody, loadDb, saveDb
     return { status: 200, body: EXERCISE_LIBRARY };
   }
 
-  // 11.5 Apple Watch Health Extraction & Shortcuts Webhook
+  // 11.5 Apple Watch Health Extraction & Real Wi-Fi Shortcuts / Health Auto Export Webhook
   if (pathname === '/api/integrations/apple-watch') {
     const db = await loadDb();
-    if (method === 'GET') {
+
+    if (method === 'DELETE') {
+      const cleared = {
+        connected: false,
+        deviceName: 'Apple Watch',
+        date: null,
+        steps: null,
+        activeCalories: null,
+        avgHeartRate: null,
+        restingHeartRate: null,
+        exerciseMinutes: null,
+        sleepHours: null,
+        recentDays: [],
+        syncedAt: null,
+        source: 'unconnected'
+      };
+      db.appleWatchData = cleared;
+      await saveDb(db);
+      return { status: 200, body: { success: true, appleWatchData: cleared } };
+    }
+
+    const syncFromParams =
+      method === 'GET' &&
+      (searchParams.has('sync') || searchParams.has('steps') || searchParams.has('watchSteps') || searchParams.has('avgHeartRate'));
+
+    if (method === 'GET' && !syncFromParams) {
       return { status: 200, body: db.appleWatchData || DEFAULT_DATABASE.appleWatchData };
     }
-    if (method === 'POST') {
-      const body = await getBody();
-      const today = body.date || new Date().toISOString().split('T')[0];
+
+    if (method === 'POST' || syncFromParams) {
+      const rawBody = syncFromParams
+        ? {
+            deviceName: searchParams.get('deviceName') || 'Apple Watch (Wi-Fi Shortcut)',
+            source: 'wifi-shortcut-url',
+            date: searchParams.get('date') || undefined,
+            steps: searchParams.has('steps') || searchParams.has('watchSteps')
+              ? parseInt(searchParams.get('steps') || searchParams.get('watchSteps'), 10)
+              : undefined,
+            activeCalories: searchParams.has('activeCalories')
+              ? parseInt(searchParams.get('activeCalories'), 10)
+              : undefined,
+            avgHeartRate: searchParams.has('avgHeartRate')
+              ? parseInt(searchParams.get('avgHeartRate'), 10)
+              : undefined,
+            restingHeartRate: searchParams.has('restingHeartRate')
+              ? parseInt(searchParams.get('restingHeartRate'), 10)
+              : undefined,
+            exerciseMinutes: searchParams.has('exerciseMinutes')
+              ? parseInt(searchParams.get('exerciseMinutes'), 10)
+              : undefined,
+            sleepHours: searchParams.has('sleepHours')
+              ? parseFloat(searchParams.get('sleepHours'))
+              : undefined
+          }
+        : parseAppleWatchPayload(await getBody());
+
+      const today = rawBody.date || new Date().toISOString().split('T')[0];
       const nextWatch = {
         ...(db.appleWatchData || DEFAULT_DATABASE.appleWatchData),
-        ...body,
+        ...Object.fromEntries(Object.entries(rawBody).filter(([, v]) => v !== undefined && v !== null && !Number.isNaN(v))),
         connected: true,
         date: today,
         syncedAt: new Date().toISOString()
       };
       db.appleWatchData = nextWatch;
 
-      if (typeof body.steps === 'number' && body.steps >= 0) {
+      if (typeof nextWatch.steps === 'number' && nextWatch.steps >= 0) {
         const heightM = (db.userProfile?.heightCm || 175) / 100;
         const strideM = heightM * 0.415;
         const updatedSteps = {
           date: today,
-          steps: parseInt(body.steps, 10),
+          steps: parseInt(nextWatch.steps, 10),
           goal: db.todaySteps?.goal || 10000,
-          distanceKm: parseFloat(((body.steps * strideM) / 1000).toFixed(2)),
-          caloriesBurned: body.activeCalories || Math.round(body.steps * 0.04),
-          activeMinutes: body.exerciseMinutes || Math.round(body.steps / 110),
-          source: body.source || 'apple-watch'
+          distanceKm: parseFloat(((nextWatch.steps * strideM) / 1000).toFixed(2)),
+          caloriesBurned: nextWatch.activeCalories || Math.round(nextWatch.steps * 0.04),
+          activeMinutes: nextWatch.exerciseMinutes || Math.round(nextWatch.steps / 110),
+          source: nextWatch.source || 'apple-watch'
         };
         db.todaySteps = updatedSteps;
         if (!Array.isArray(db.stepLogs)) db.stepLogs = [];
@@ -431,8 +514,8 @@ export async function handleApiRoute({ pathname, method, getBody, loadDb, saveDb
 
       appendActivity(db, {
         type: 'watch',
-        title: `Apple Watch Synced`,
-        description: `${(nextWatch.steps || 0).toLocaleString()} steps • ${nextWatch.activeCalories || 0} kcal • ${nextWatch.avgHeartRate || 0} bpm`,
+        title: `Apple Watch Synced (${nextWatch.source || 'Wi-Fi'})`,
+        description: `${(nextWatch.steps ?? 0).toLocaleString()} steps • ${nextWatch.activeCalories ?? '--'} kcal • ${nextWatch.avgHeartRate ?? '--'} bpm`,
         icon: 'Sparkles',
         badgeColor: 'cyan',
         date: today
@@ -440,6 +523,32 @@ export async function handleApiRoute({ pathname, method, getBody, loadDb, saveDb
 
       await saveDb(db);
       return { status: 200, body: { success: true, appleWatchData: nextWatch } };
+    }
+  }
+
+  // 11.55 Spotify oEmbed Public Track Metadata Lookup (strictly open.spotify.com URLs)
+  if (pathname === '/api/integrations/spotify/oembed' && method === 'GET') {
+    const rawUrl = (searchParams.get('url') || '').trim();
+    if (!rawUrl.startsWith('https://open.spotify.com/')) {
+      return { status: 400, body: { error: 'URL must start with https://open.spotify.com/' } };
+    }
+    try {
+      const oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+      if (!oembedRes.ok) {
+        return { status: oembedRes.status, body: { error: 'Track metadata not found on Spotify.' } };
+      }
+      const meta = await oembedRes.json();
+      return {
+        status: 200,
+        body: {
+          title: meta.title || 'Spotify Track',
+          thumbnailUrl: meta.thumbnail_url || '',
+          providerName: meta.provider_name || 'Spotify',
+          spotifyUrl: rawUrl
+        }
+      };
+    } catch {
+      return { status: 502, body: { error: 'Failed to reach Spotify oEmbed.' } };
     }
   }
 
