@@ -19,7 +19,9 @@ import {
   CheckCircle2,
   Layers,
   Eye,
-  Calculator
+  Calculator,
+  Edit2,
+  Copy
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
@@ -78,9 +80,14 @@ export default function WorkoutTrackerView({
   const [plateTargetWeight, setPlateTargetWeight] = useState(isMetric ? 100 : 225);
   const [plateBarWeight, setPlateBarWeight] = useState(isMetric ? 20 : 45);
   const [showCreateRoutineModal, setShowCreateRoutineModal] = useState(false);
+  const [editingRoutineId, setEditingRoutineId] = useState(null);
   const [newRoutineName, setNewRoutineName] = useState('');
   const [newRoutineCategory, setNewRoutineCategory] = useState('Custom Split');
   const [newRoutineExIds, setNewRoutineExIds] = useState(['bench_press', 'incline_db_press']);
+  const [showPRModal, setShowPRModal] = useState(false);
+  const [prExId, setPrExId] = useState('bench_press');
+  const [prWeightInput, setPrWeightInput] = useState('');
+  const [prRepsInput, setPrRepsInput] = useState('1');
   const [selectedTutorialExercise, setSelectedTutorialExercise] = useState(null);
   const [expandedWorkoutId, setExpandedWorkoutId] = useState(null);
 
@@ -386,29 +393,142 @@ export default function WorkoutTrackerView({
     });
   };
 
+  const openCreateRoutineModal = () => {
+    setEditingRoutineId(null);
+    setNewRoutineName('');
+    setNewRoutineCategory('Custom Split');
+    setNewRoutineExIds(['bench_press', 'incline_db_press']);
+    setShowCreateRoutineModal(true);
+  };
+
+  const openEditRoutineModal = (routine, asClone = false) => {
+    setEditingRoutineId(asClone ? null : routine.id);
+    setNewRoutineName(asClone ? `${routine.name} (Custom)` : routine.name);
+    setNewRoutineCategory(routine.category || 'Custom Split');
+    setNewRoutineExIds(
+      Array.isArray(routine.exercises) && routine.exercises.length > 0
+        ? routine.exercises.map(item => item.exerciseId)
+        : ['bench_press']
+    );
+    setShowCreateRoutineModal(true);
+  };
+
   const handleSaveCustomRoutine = (e) => {
     e.preventDefault();
     if (!newRoutineName.trim() || newRoutineExIds.length === 0 || !setCustomRoutines) return;
-    const routineObj = {
-      id: `custom_${Date.now()}`,
-      name: newRoutineName.trim(),
-      category: newRoutineCategory.trim() || 'Custom',
-      description: `Custom ${newRoutineExIds.length}-exercise routine created in TRIBE`,
-      isCustom: true,
-      exercises: newRoutineExIds.map(id => ({ exerciseId: id, targetSets: 3, targetReps: '8-12' }))
-    };
-    setCustomRoutines([routineObj, ...(customRoutines || [])]);
-    if (onRecordActivity) {
-      onRecordActivity({
-        type: 'workout',
-        title: `Created Routine: ${routineObj.name}`,
-        description: `${routineObj.exercises.length} exercises (${routineObj.category})`,
-        icon: 'Dumbbell',
-        badgeColor: 'lime'
-      });
+    if (editingRoutineId) {
+      const updatedList = (customRoutines || []).map(r =>
+        r.id === editingRoutineId
+          ? {
+              ...r,
+              name: newRoutineName.trim(),
+              category: newRoutineCategory.trim() || 'Custom',
+              description: `Custom ${newRoutineExIds.length}-exercise routine updated in TRIBE`,
+              exercises: newRoutineExIds.map(id => {
+                const existing = r.exercises?.find(x => x.exerciseId === id);
+                return existing || { exerciseId: id, targetSets: 3, targetReps: '8-12' };
+              })
+            }
+          : r
+      );
+      setCustomRoutines(updatedList);
+      if (onRecordActivity) {
+        onRecordActivity({
+          type: 'workout',
+          title: `Updated Routine: ${newRoutineName.trim()}`,
+          description: `${newRoutineExIds.length} exercises`,
+          icon: 'Dumbbell',
+          badgeColor: 'lime'
+        });
+      }
+    } else {
+      const routineObj = {
+        id: `custom_${Date.now()}`,
+        name: newRoutineName.trim(),
+        category: newRoutineCategory.trim() || 'Custom',
+        description: `Custom ${newRoutineExIds.length}-exercise routine created in TRIBE`,
+        isCustom: true,
+        exercises: newRoutineExIds.map(id => ({ exerciseId: id, targetSets: 3, targetReps: '8-12' }))
+      };
+      setCustomRoutines([routineObj, ...(customRoutines || [])]);
+      if (onRecordActivity) {
+        onRecordActivity({
+          type: 'workout',
+          title: `Created Routine: ${routineObj.name}`,
+          description: `${routineObj.exercises.length} exercises (${routineObj.category})`,
+          icon: 'Dumbbell',
+          badgeColor: 'lime'
+        });
+      }
     }
+    setEditingRoutineId(null);
     setNewRoutineName('');
     setShowCreateRoutineModal(false);
+  };
+
+  const openPRModal = (exId = null) => {
+    const targetId = exId || EXERCISE_LIBRARY[0]?.id || 'bench_press';
+    const existing = personalRecords?.[targetId];
+    setPrExId(targetId);
+    if (existing) {
+      const displayW = isMetric ? existing.weightKg : kgToLbs(existing.weightKg);
+      setPrWeightInput(String(displayW ?? ''));
+      setPrRepsInput(String(existing.reps ?? '1'));
+    } else {
+      setPrWeightInput(isMetric ? '60' : '135');
+      setPrRepsInput('5');
+    }
+    setShowPRModal(true);
+  };
+
+  const handleSavePR = (e) => {
+    e.preventDefault();
+    const wNum = parseFloat(prWeightInput);
+    const repsNum = Math.max(1, parseInt(prRepsInput, 10) || 1);
+    if (!prExId || isNaN(wNum) || wNum <= 0) return;
+    const weightKg = isMetric ? wNum : lbsToKg(wNum);
+    const est1RM = calculate1RM(weightKg, repsNum);
+    const exMeta = EXERCISE_LIBRARY.find(ex => ex.id === prExId);
+    const exerciseName = exMeta?.name || personalRecords?.[prExId]?.exerciseName || prExId;
+    const dateStr = new Date().toISOString().split('T')[0];
+
+    setPersonalRecords({
+      ...(personalRecords || {}),
+      [prExId]: {
+        exerciseName,
+        weightKg,
+        reps: repsNum,
+        estimated1RM: est1RM,
+        date: dateStr
+      }
+    });
+
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'pr',
+        date: dateStr,
+        title: `PR Logged: ${exerciseName}`,
+        description: `${wNum} ${unitLabel} × ${repsNum} reps (Est. 1RM ${Math.round(isMetric ? est1RM : kgToLbs(est1RM))} ${unitLabel})`,
+        icon: 'Trophy',
+        badgeColor: 'amber'
+      });
+    }
+    setShowPRModal(false);
+  };
+
+  const handleDeletePR = (exId) => {
+    const rec = personalRecords?.[exId];
+    setConfirmState({
+      title: 'Remove Personal Record?',
+      message: `Remove your recorded PR for ${rec?.exerciseName || exId}? You can re-log it anytime.`,
+      confirmText: 'Remove PR',
+      onConfirm: () => {
+        const next = { ...(personalRecords || {}) };
+        delete next[exId];
+        setPersonalRecords(next);
+        setConfirmState(null);
+      }
+    });
   };
 
   // Filter exercises
@@ -901,7 +1021,7 @@ export default function WorkoutTrackerView({
               {setCustomRoutines && (
                 <button
                   type="button"
-                  onClick={() => setShowCreateRoutineModal(true)}
+                  onClick={openCreateRoutineModal}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black text-xs font-black uppercase"
                 >
                   <Plus className="w-3.5 h-3.5" /> Custom Routine
@@ -935,16 +1055,35 @@ export default function WorkoutTrackerView({
                       <span className="text-xs text-slate-500 font-mono font-semibold">
                         {routine.exercises.length} Exercises
                       </span>
-                      {routine.isCustom && setCustomRoutines && (
+                      {routine.isCustom && setCustomRoutines ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditRoutineModal(routine, false)}
+                            className="text-slate-400 hover:text-[#ccff00] transition-colors"
+                            title="Edit custom routine"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCustomRoutines(customRoutines.filter(r => r.id !== routine.id))}
+                            className="text-slate-500 hover:text-rose-400 transition-colors"
+                            title="Delete custom routine"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      ) : setCustomRoutines ? (
                         <button
                           type="button"
-                          onClick={() => setCustomRoutines(customRoutines.filter(r => r.id !== routine.id))}
-                          className="text-slate-500 hover:text-rose-400 transition-colors"
-                          title="Delete custom routine"
+                          onClick={() => openEditRoutineModal(routine, true)}
+                          className="text-slate-400 hover:text-[#ccff00] transition-colors"
+                          title="Clone & customize preset routine"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Copy className="w-3.5 h-3.5" />
                         </button>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                   <h3 className="text-lg font-black text-white">{routine.name}</h3>
@@ -1184,13 +1323,22 @@ export default function WorkoutTrackerView({
       {/* ========================================================================= */}
       {subTab === 'prs' && (
         <div className="space-y-4">
-          <div>
-            <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-400" /> Personal Records Hall of Fame
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Your highest recorded lifts and estimated 1-Rep Max (1RM) based on the Brzycki scientific power formula.
-            </p>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-400" /> Personal Records Hall of Fame
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Your highest recorded lifts and estimated 1-Rep Max (1RM) based on the Brzycki scientific power formula.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openPRModal()}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black text-xs font-black uppercase shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" /> Log PR
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -1202,7 +1350,25 @@ export default function WorkoutTrackerView({
                 <div key={exId} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-lg relative overflow-hidden">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono font-semibold text-slate-500">{record.date}</span>
-                    <Trophy className="w-4 h-4 text-amber-400" />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openPRModal(exId)}
+                        className="text-slate-400 hover:text-[#ccff00] transition-colors"
+                        title="Edit PR"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePR(exId)}
+                        className="text-slate-500 hover:text-rose-400 transition-colors"
+                        title="Remove PR"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                      <Trophy className="w-4 h-4 text-amber-400" />
+                    </div>
                   </div>
                   <h3 className="font-extrabold text-white text-base">{record.exerciseName}</h3>
                   
@@ -1466,11 +1632,14 @@ export default function WorkoutTrackerView({
           >
             <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
               <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
-                Create Custom Routine
+                {editingRoutineId ? 'Edit Custom Routine' : 'Create Custom Routine'}
               </h3>
               <button
                 type="button"
-                onClick={() => setShowCreateRoutineModal(false)}
+                onClick={() => {
+                  setEditingRoutineId(null);
+                  setShowCreateRoutineModal(false);
+                }}
                 className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
@@ -1529,7 +1698,87 @@ export default function WorkoutTrackerView({
                 disabled={!newRoutineName.trim() || newRoutineExIds.length === 0}
                 className="w-full py-3 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] disabled:opacity-50 text-black font-black text-xs uppercase tracking-wider"
               >
-                Save Custom Routine
+                {editingRoutineId ? 'Save Routine Changes' : 'Save Custom Routine'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Personal Record Editor Modal */}
+      {showPRModal && (
+        <div
+          onClick={() => setShowPRModal(false)}
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-400" />
+                <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
+                  Log or Edit PR
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPRModal(false)}
+                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePR} className="space-y-3">
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Exercise</label>
+                <select
+                  value={prExId}
+                  onChange={(e) => setPrExId(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                >
+                  {EXERCISE_LIBRARY.map(ex => (
+                    <option key={ex.id} value={ex.id}>{ex.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#ccff00] mb-1">
+                    Weight ({unitLabel})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={prWeightInput}
+                    onChange={(e) => setPrWeightInput(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm font-bold focus:border-[#ccff00] focus:outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">
+                    Reps
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={prRepsInput}
+                    onChange={(e) => setPrRepsInput(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm font-bold focus:border-[#ccff00] focus:outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider"
+              >
+                Save Personal Record
               </button>
             </form>
           </div>

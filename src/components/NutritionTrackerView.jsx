@@ -22,7 +22,8 @@ import {
   History,
   Clock,
   X,
-  RotateCcw
+  RotateCcw,
+  Edit2
 } from 'lucide-react';
 import { 
   parseFoodSentenceWithAI, 
@@ -69,14 +70,37 @@ export default function NutritionTrackerView({
   });
   const [addedSuccessAlert, setAddedSuccessAlert] = useState(false);
 
-  // Manual Add Modal state
+  // Manual Add / Edit Modal state
   const [showAddMealModal, setShowAddMealModal] = useState(false);
+  const [editingMealId, setEditingMealId] = useState(null);
   const [mealName, setMealName] = useState('');
   const [mealCategory, setMealCategory] = useState('Breakfast');
   const [mealCals, setMealCals] = useState('');
   const [mealProtein, setMealProtein] = useState('');
   const [mealCarbs, setMealCarbs] = useState('');
   const [mealFat, setMealFat] = useState('');
+
+  const openAddMealModal = () => {
+    setEditingMealId(null);
+    setMealName('');
+    setMealCategory(targetCategory || 'Breakfast');
+    setMealCals('');
+    setMealProtein('');
+    setMealCarbs('');
+    setMealFat('');
+    setShowAddMealModal(true);
+  };
+
+  const openEditMealModal = (meal) => {
+    setEditingMealId(meal.id);
+    setMealName(meal.name || '');
+    setMealCategory(meal.category || 'Breakfast');
+    setMealCals(String(meal.calories ?? ''));
+    setMealProtein(String(meal.protein ?? ''));
+    setMealCarbs(String(meal.carbs ?? ''));
+    setMealFat(String(meal.fat ?? ''));
+    setShowAddMealModal(true);
+  };
 
   // Athlete Metabolic Target Advisor Modal
   const [showAdvisor, setShowAdvisor] = useState(false);
@@ -286,37 +310,65 @@ export default function NutritionTrackerView({
     }
   };
 
-  // Manual meal add
+  // Manual meal add / edit
   const handleAddManualMeal = (e) => {
     e.preventDefault();
     if (!mealName || !mealCals) return;
 
-    const newMeal = {
-      id: `meal_${Date.now()}`,
-      name: mealName,
-      category: mealCategory,
-      calories: parseInt(mealCals, 10),
-      protein: parseInt(mealProtein || 0, 10),
-      carbs: parseInt(mealCarbs || 0, 10),
-      fat: parseInt(mealFat || 0, 10),
-      time: getFormattedTime(new Date()),
-      timestamp: new Date().toISOString()
-    };
+    if (editingMealId) {
+      const updatedMeals = mealsList.map(m =>
+        m.id === editingMealId
+          ? {
+              ...m,
+              name: mealName,
+              category: mealCategory,
+              calories: parseInt(mealCals, 10) || 0,
+              protein: parseInt(mealProtein || 0, 10),
+              carbs: parseInt(mealCarbs || 0, 10),
+              fat: parseInt(mealFat || 0, 10)
+            }
+          : m
+      );
+      updateNutritionState(updatedMeals);
+      if (onRecordActivity) {
+        onRecordActivity({
+          type: 'nutrition',
+          date: selectedDate,
+          title: `Edited ${mealCategory}: ${mealName}`,
+          description: `${parseInt(mealCals, 10) || 0} kcal • ${parseInt(mealProtein || 0, 10)}g P`,
+          icon: 'Utensils',
+          badgeColor: 'lime'
+        });
+      }
+    } else {
+      const newMeal = {
+        id: `meal_${Date.now()}`,
+        name: mealName,
+        category: mealCategory,
+        calories: parseInt(mealCals, 10),
+        protein: parseInt(mealProtein || 0, 10),
+        carbs: parseInt(mealCarbs || 0, 10),
+        fat: parseInt(mealFat || 0, 10),
+        time: getFormattedTime(new Date()),
+        timestamp: new Date().toISOString()
+      };
 
-    updateNutritionState([...mealsList, newMeal]);
-    apiLogMeal({ ...newMeal, date: selectedDate }).catch(() => {});
+      updateNutritionState([...mealsList, newMeal]);
+      apiLogMeal({ ...newMeal, date: selectedDate }).catch(() => {});
 
-    if (onRecordActivity) {
-      onRecordActivity({
-        type: 'nutrition',
-        date: selectedDate,
-        title: `Logged ${newMeal.category}: ${newMeal.name}`,
-        description: `${newMeal.calories} kcal • ${newMeal.protein}g P`,
-        icon: 'Utensils',
-        badgeColor: 'lime'
-      });
+      if (onRecordActivity) {
+        onRecordActivity({
+          type: 'nutrition',
+          date: selectedDate,
+          title: `Logged ${newMeal.category}: ${newMeal.name}`,
+          description: `${newMeal.calories} kcal • ${newMeal.protein}g P`,
+          icon: 'Utensils',
+          badgeColor: 'lime'
+        });
+      }
     }
 
+    setEditingMealId(null);
     setMealName('');
     setMealCals('');
     setMealProtein('');
@@ -392,7 +444,7 @@ export default function NutritionTrackerView({
             <Calculator className="w-3.5 h-3.5 text-[#ccff00]" /> Target Advisor
           </button>
           <button
-            onClick={() => setShowAddMealModal(true)}
+            onClick={openAddMealModal}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00] text-[#ccff00] text-xs font-bold transition-colors font-mono"
           >
             <Plus className="w-3.5 h-3.5 text-[#ccff00]" /> Manual Entry
@@ -867,13 +919,22 @@ export default function NutritionTrackerView({
                   </div>
                 </div>
 
-                <button
-                  onClick={() => handleDeleteMeal(meal.id)}
-                  className="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-[#14161f] transition-colors"
-                  title="Delete meal"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => openEditMealModal(meal)}
+                    className="text-slate-400 hover:text-[#ccff00] p-1.5 rounded-lg hover:bg-[#14161f] transition-colors"
+                    title="Edit meal"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteMeal(meal.id)}
+                    className="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-[#14161f] transition-colors"
+                    title="Delete meal"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -963,7 +1024,8 @@ export default function NutritionTrackerView({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
           <div className="w-full max-w-md bg-[#0c0d12] border border-[#232734] rounded-3xl p-6 shadow-2xl">
             <h2 className="text-xl font-condensed font-black uppercase text-white tracking-wider mb-4 flex items-center gap-2">
-              <Plus className="w-5 h-5 text-[#ccff00]" /> Manual Meal Entry
+              {editingMealId ? <Edit2 className="w-5 h-5 text-[#ccff00]" /> : <Plus className="w-5 h-5 text-[#ccff00]" />}
+              {editingMealId ? 'Edit Meal Entry' : 'Manual Meal Entry'}
             </h2>
 
             <form onSubmit={handleAddManualMeal} className="space-y-4">
@@ -1041,7 +1103,10 @@ export default function NutritionTrackerView({
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#1a1d26]">
                 <button
                   type="button"
-                  onClick={() => setShowAddMealModal(false)}
+                  onClick={() => {
+                    setEditingMealId(null);
+                    setShowAddMealModal(false);
+                  }}
                   className="px-4 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-slate-300 hover:text-white font-semibold text-sm transition-colors"
                 >
                   Cancel
@@ -1050,7 +1115,7 @@ export default function NutritionTrackerView({
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black uppercase tracking-wider text-sm shadow-md shadow-[#ccff00]/25 transition-all"
                 >
-                  Save Meal
+                  {editingMealId ? 'Update Meal' : 'Save Meal'}
                 </button>
               </div>
             </form>

@@ -182,6 +182,9 @@ export default function MobilePhoneConnectModal({
             <p className="leading-tight">
               • <strong className="text-slate-200">iPhone / Browser PWA:</strong> Share → <span className="text-[#ccff00]">&quot;Add to Home Screen&quot;</span> (Chrome ⋮ → Install App).
             </p>
+            <p className="leading-tight pt-1 border-t border-[#232734]">
+              • <strong className="text-slate-200">Online Cloud Sync:</strong> Connected live to <span className="text-[#ccff00] font-mono">gymtrack-tribe.vercel.app</span> — all workouts, Spotify, Apple Watch &amp; nutrition changes persist across devices.
+            </p>
           </div>
         </div>
       </div>

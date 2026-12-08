@@ -20,7 +20,9 @@ import {
   Edit2,
   Clock,
   Smartphone,
-  Sliders
+  Sliders,
+  RotateCcw,
+  Plus
 } from 'lucide-react';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
 import StepTrackerCard from './StepTrackerCard';
@@ -35,6 +37,7 @@ import {
   getTodayDayKey, 
   syncWeeklySplitWithRealDate 
 } from '../utils/dateUtils';
+import { apiUpdateWater } from '../utils/apiClient';
 
 export default function GymTrackHome({
   userProfile,
@@ -42,7 +45,12 @@ export default function GymTrackHome({
   weeklySplit,
   setWeeklySplit,
   nutritionToday,
+  setNutritionToday,
+  nutritionLogs = [],
+  setNutritionLogs,
   aiSuggestion,
+  setAiSuggestion,
+  workoutLogs = [],
   activityLogs = [],
   activeWorkout = null,
   todaySteps,
@@ -127,6 +135,83 @@ export default function GymTrackHome({
   const proteinGoal = userProfile?.dailyProteinGoal || 125;
   const carbsGoal = userProfile?.dailyCarbsGoal || 380;
   const fatGoal = userProfile?.dailyFatGoal || 85;
+  const waterGlasses = nutritionToday?.waterGlasses || 0;
+  const waterGoalMl = userProfile?.dailyWaterGoalMl || 3500;
+  const totalWaterMl = waterGlasses * 250;
+  const realTodayStr = getLocalDateString(clock);
+
+  const handleQuickWater = (delta) => {
+    const nextWater = Math.max(0, waterGlasses + delta);
+    const updatedDay = {
+      date: realTodayStr,
+      waterGlasses: nextWater,
+      meals: Array.isArray(mealsList) ? mealsList : []
+    };
+    if (setNutritionToday) setNutritionToday(updatedDay);
+    if (setNutritionLogs) {
+      const currentLogs = nutritionLogs || [];
+      const exists = currentLogs.some(l => l.date === realTodayStr);
+      const nextLogs = exists
+        ? currentLogs.map(l => (l.date === realTodayStr ? updatedDay : l))
+        : [updatedDay, ...currentLogs];
+      setNutritionLogs(nextLogs);
+    }
+    apiUpdateWater(nextWater, realTodayStr).catch(() => {});
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'nutrition',
+        date: realTodayStr,
+        title: delta > 0 ? 'Logged Water on Home' : 'Adjusted Water Intake',
+        description: `${nextWater * 250} ml (${nextWater} glasses)`,
+        icon: 'Droplets',
+        badgeColor: 'cyan'
+      });
+    }
+  };
+
+  const handleRefreshAiCoach = () => {
+    if (!setAiSuggestion) return;
+    const proteinRemaining = Math.max(0, proteinGoal - totalProtein);
+    const currentStepsCount =
+      typeof todaySteps === 'number'
+        ? todaySteps
+        : (todaySteps?.steps ?? todaySteps?.count ?? appleWatchData?.steps ?? 0);
+    const stepTarget = userProfile?.dailyStepGoal || todaySteps?.goal || 10000;
+    const hrAvg = appleWatchData?.avgHeartRate || 72;
+    const focusMap = {
+      Push: { exerciseId: 'bench_press', exercise: 'Barbell Bench Press', muscle: 'Chest & Push' },
+      Pull: { exerciseId: 'deadlift', exercise: 'Barbell Deadlift', muscle: 'Back & Posterior' },
+      Legs: { exerciseId: 'barbell_squat', exercise: 'Barbell Back Squat', muscle: 'Quads & Glutes' }
+    };
+    const rec = focusMap[displayFocus] || focusMap.Push;
+
+    const candidates = [
+      {
+        priority: proteinRemaining > 25 ? 'Recovery & Fuel' : 'Progressive Overload',
+        title: `${rec.exercise} Focus — ${displayFocus} Day`,
+        reason:
+          proteinRemaining > 25
+            ? `You are ${proteinRemaining}g shy of your ${proteinGoal}g protein goal (${workoutLogs.length} sessions logged). Hit heavy compound sets then refuel.`
+            : `${currentStepsCount.toLocaleString()}/${stepTarget.toLocaleString()} steps & Watch avg ${hrAvg} bpm — readiness is high for top working sets.`,
+        recommendedExercise: rec.exercise,
+        exerciseId: rec.exerciseId,
+        actionText: `Start ${displayFocus}`
+      },
+      {
+        priority: currentStepsCount < stepTarget * 0.7 ? 'NEAT & Cardio' : 'Strength Block',
+        title: currentStepsCount < stepTarget * 0.7 ? 'Close Your Step & Active Rings' : 'Add Accessory Volume Finisher',
+        reason:
+          currentStepsCount < stepTarget * 0.7
+            ? `${(stepTarget - currentStepsCount).toLocaleString()} steps left to reach ${stepTarget.toLocaleString()}. A brisk 15-min incline walk boosts recovery.`
+            : `Macros at ${totalCals.toLocaleString()}/${calGoal.toLocaleString()} kcal with ${(totalWaterMl / 1000).toFixed(2)}L hydration. Great recovery baseline.`,
+        recommendedExercise: currentStepsCount < stepTarget * 0.7 ? 'Treadmill Incline Walk' : 'Incline Dumbbell Press',
+        exerciseId: currentStepsCount < stepTarget * 0.7 ? 'barbell_squat' : 'incline_db_press',
+        actionText: 'Open Workout Hub'
+      }
+    ];
+    const nextTip = candidates.find(c => c.title !== aiSuggestion?.title) || candidates[0];
+    setAiSuggestion(nextTip);
+  };
 
   const currentWeight = userProfile?.currentWeightKg || 61.4;
 
@@ -389,6 +474,39 @@ export default function GymTrackHome({
           </div>
 
         </div>
+
+        {/* Quick Hydration Strip right on Home */}
+        <div className="mt-4 pt-3.5 border-t border-[#1a1d26] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-xl bg-[#14161f] border border-[#232734] flex items-center justify-center">
+              <Droplets className="w-3.5 h-3.5 text-[#ccff00]" />
+            </div>
+            <div>
+              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Hydration</div>
+              <div className="text-xs font-mono font-bold text-white">
+                <span className="text-[#ccff00]">{(totalWaterMl / 1000).toFixed(2)}L</span> / {(waterGoalMl / 1000).toFixed(1)}L
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleQuickWater(-1)}
+              className="w-7 h-7 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-300 font-mono font-bold text-xs transition-colors"
+              title="Remove 250ml"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickWater(1)}
+              className="px-2.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-[11px] uppercase tracking-wider flex items-center gap-1 shadow-sm"
+            >
+              <Plus className="w-3 h-3 stroke-[3]" /> 250ml
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -426,6 +544,62 @@ export default function GymTrackHome({
         onRecordActivity={onRecordActivity}
         compact
       />
+
+      {/* ========================================================================= */}
+      {/* AI TRAINING COACH SUGGESTION CARD */}
+      {/* ========================================================================= */}
+      {aiSuggestion && (
+        <div className="p-4 rounded-3xl bg-gradient-to-br from-[#12151f] to-[#0c0d12] border border-[#232734] shadow-xl space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-xl bg-[#ccff00]/15 border border-[#ccff00]/30 flex items-center justify-center">
+                <Sparkles className="w-3.5 h-3.5 text-[#ccff00]" />
+              </div>
+              <div>
+                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#ccff00]">
+                  AI Coach • {aiSuggestion.priority || 'Smart Adaptation'}
+                </div>
+                <h3 className="text-xs font-black text-white">{aiSuggestion.title}</h3>
+              </div>
+            </div>
+            {setAiSuggestion && (
+              <button
+                type="button"
+                onClick={handleRefreshAiCoach}
+                className="p-1.5 rounded-lg bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-400 hover:text-[#ccff00] transition-colors"
+                title="Refresh AI Coach Recommendation"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <p className="text-[11px] text-slate-300 leading-relaxed">{aiSuggestion.reason}</p>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                const ex = EXERCISE_LIBRARY.find(e => e.id === aiSuggestion.exerciseId);
+                if (ex) setSelectedTutorial(ex);
+              }}
+              className="text-[11px] font-bold text-slate-300 hover:text-[#ccff00] flex items-center gap-1 transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#ccff00]" />
+              <span>{aiSuggestion.recommendedExercise || 'Form Tutorial'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onStartWorkout(activeDaySplit)}
+              className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-[11px] uppercase tracking-wider flex items-center gap-1"
+            >
+              <Play className="w-3 h-3 fill-black" />
+              <span>{aiSuggestion.actionText || 'Start Now'}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* FOOD LOG SECTION (WITH DISH THUMBNAILS) */}
