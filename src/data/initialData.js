@@ -582,7 +582,7 @@ export const PRESET_ROUTINES = [
 ];
 
 export const INITIAL_USER_PROFILE = {
-  name: 'Tarang',
+  name: 'Athlete 1',
   streak: 12,
   currentWeightKg: 61.0,
   weightChangeKg: 1.2,

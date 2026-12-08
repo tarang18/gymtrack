@@ -1,4 +1,4 @@
-// Default Database Schema & Initial Tarang Profile
+// Default Database Schema & Multi-Profile Builder
 
 function daysAgo(n) {
   const d = new Date();
@@ -6,9 +6,146 @@ function daysAgo(n) {
   return d.toISOString().split('T')[0];
 }
 
+export function createFreshProfileSnapshot({
+  name = 'New Athlete',
+  goal = 'maintain',
+  heightCm = 175,
+  weightKg = 70,
+  targetWeightKg = 70,
+  bodyFatPercent = 16,
+  unitSystem = 'metric',
+  dailyStepGoal = 10000
+} = {}) {
+  const safeWeight = Math.max(30, parseFloat(weightKg) || 70);
+  const safeHeight = Math.max(120, parseFloat(heightCm) || 175);
+  const safeTarget = Math.max(30, parseFloat(targetWeightKg) || safeWeight);
+  const safeBf = Math.max(4, parseFloat(bodyFatPercent) || 16);
+  const bmr = 10 * safeWeight + 6.25 * safeHeight - 5 * 25 + 5;
+  const tdee = Math.round(bmr * 1.55);
+  const goalOffset = goal === 'cut' ? -500 : goal === 'lean_bulk' ? 300 : 0;
+  const dailyCalorieGoal = Math.max(1400, tdee + goalOffset);
+  const dailyProteinGoal = Math.round(safeWeight * 2.0);
+  const dailyFatGoal = Math.round((dailyCalorieGoal * 0.25) / 9);
+  const dailyCarbsGoal = Math.max(50, Math.round((dailyCalorieGoal - dailyProteinGoal * 4 - dailyFatGoal * 9) / 4));
+  const today = daysAgo(0);
+  const todayIdx = new Date().getDay();
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const todayName = dayNames[todayIdx];
+
+  const baseSplit = [
+    { day: 'Mon', focus: 'Push', muscleGroup: 'Chest · Shoulders · Triceps' },
+    { day: 'Tue', focus: 'Pull', muscleGroup: 'Back · Biceps · Rear Delts' },
+    { day: 'Wed', focus: 'Legs', muscleGroup: 'Quads · Hamstrings · Calves' },
+    { day: 'Thu', focus: 'Rest', muscleGroup: 'Recovery · Mobility' },
+    { day: 'Fri', focus: 'Upper', muscleGroup: 'Upper Body Power' },
+    { day: 'Sat', focus: 'Lower', muscleGroup: 'Lower Body Strength' },
+    { day: 'Sun', focus: 'Rest', muscleGroup: 'Active Recovery' }
+  ].map((s) => ({
+    ...s,
+    isToday: s.day === todayName,
+    status: s.day === todayName ? 'active' : s.focus === 'Rest' ? 'rest' : 'upcoming'
+  }));
+
+  return {
+    userProfile: {
+      name: (name || 'Athlete').trim(),
+      streak: 1,
+      currentWeightKg: safeWeight,
+      weightChangeKg: 0,
+      muscleMassKg: Number((safeWeight * (1 - safeBf / 100)).toFixed(1)),
+      bodyFatPercent: safeBf,
+      bodyFatChangePercent: 0,
+      targetWeightKg: safeTarget,
+      startingWeightKg: safeWeight,
+      heightCm: safeHeight,
+      unitSystem,
+      dailyStepGoal,
+      dailyCalorieGoal,
+      dailyProteinGoal,
+      dailyCarbsGoal,
+      dailyFatGoal,
+      dailyWaterGoalMl: 3000
+    },
+    weeklySplit: baseSplit,
+    aiSuggestion: {
+      id: `sugg_${Date.now()}`,
+      priority: 'Getting Started',
+      title: `Tailored ${goal === 'cut' ? 'Fat Loss' : goal === 'lean_bulk' ? 'Lean Bulk' : 'Athletic'} Kickoff`,
+      reason: `Targets set to ${dailyCalorieGoal.toLocaleString()} kcal & ${dailyProteinGoal}g protein/day for ${(name || 'your').trim()} profile. Start your first session or log today's meals!`,
+      recommendedExercise: 'Barbell Bench Press',
+      exerciseId: 'bench_press',
+      actionText: 'Start First Session'
+    },
+    nutritionToday: {
+      date: today,
+      waterGlasses: 0,
+      meals: []
+    },
+    nutritionLogs: [],
+    weightLogs: [
+      {
+        id: `w_init_${Date.now()}`,
+        date: today,
+        weightKg: safeWeight,
+        bodyFatPercent: safeBf,
+        notes: 'Profile starting baseline'
+      }
+    ],
+    workoutLogs: [],
+    personalRecords: {},
+    photos: [],
+    measurements: [],
+    activityLogs: [
+      {
+        id: `act_init_${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        date: today,
+        type: 'general',
+        title: `Created Profile: ${(name || 'Athlete').trim()}`,
+        description: `${dailyCalorieGoal} kcal target • ${safeWeight} kg baseline`,
+        icon: 'Sparkles',
+        badgeColor: 'lime'
+      }
+    ],
+    todaySteps: {
+      date: today,
+      steps: 0,
+      goal: dailyStepGoal,
+      distanceKm: 0,
+      caloriesBurned: 0,
+      activeMinutes: 0,
+      source: 'pedometer'
+    },
+    stepLogs: [],
+    customRoutines: [],
+    spotifyState: {
+      connected: false,
+      mode: 'disconnected',
+      clientId: '',
+      currentTrack: null,
+      playlists: [],
+      lastSyncedAt: null
+    },
+    appleWatchData: {
+      connected: false,
+      deviceName: 'Apple Watch',
+      date: today,
+      steps: 0,
+      activeCalories: 0,
+      avgHeartRate: 72,
+      restingHeartRate: 58,
+      exerciseMinutes: 0,
+      sleepHours: 7.5,
+      recentDays: [],
+      syncedAt: null,
+      source: 'default'
+    }
+  };
+}
+
 export const DEFAULT_DATABASE = {
   userProfile: {
-    name: 'Tarang',
+    name: 'Athlete 1',
     streak: 12,
     currentWeightKg: 61.4,
     weightChangeKg: 1.2,
@@ -36,10 +173,15 @@ export const DEFAULT_DATABASE = {
   ],
   aiSuggestion: {
     id: 'sugg_1',
+    priority: 'Smart Adaptation',
     title: 'Add Incline Dumbbell Press',
+    reason: 'Based on your last 3 sessions, adding 3 sets of Incline Dumbbell Press can improve upper chest activation by ~12%.',
     description: 'Based on your last 3 sessions, this can improve your upper chest activation by ~12%.',
+    recommendedExercise: 'Incline Dumbbell Press',
+    exerciseId: 'incline_db_press',
     targetMuscle: 'Upper Chest',
-    recommendedSets: '3 sets × 8-10 reps'
+    recommendedSets: '3 sets × 8-10 reps',
+    actionText: 'Start Workout'
   },
   nutritionToday: {
     date: daysAgo(0),
