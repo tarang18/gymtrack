@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.tribe.gymtrack"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.tribe.gymtrack"
