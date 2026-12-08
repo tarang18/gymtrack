@@ -166,6 +166,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        webView.clearCache(true)
         webView.loadUrl(liveAppUrl)
         requestAllStepPermissions()
     }
