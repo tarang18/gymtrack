@@ -465,7 +465,12 @@ export default function App() {
             weeklySplit={weeklySplit}
             setWeeklySplit={setWeeklySplit}
             nutritionToday={nutritionToday}
+            setNutritionToday={setNutritionToday}
+            nutritionLogs={nutritionLogs}
+            setNutritionLogs={setNutritionLogs}
             aiSuggestion={aiSuggestion}
+            setAiSuggestion={setAiSuggestion}
+            workoutLogs={workoutLogs}
             activityLogs={activityLogs}
             activeWorkout={activeWorkout}
             todaySteps={todaySteps}
