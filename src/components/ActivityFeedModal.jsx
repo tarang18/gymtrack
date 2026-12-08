@@ -225,7 +225,7 @@ export default function ActivityFeedModal({
         <div className="p-3.5 bg-slate-950/90 border-t border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Saved to Tarang's database</span>
+            <span>Synced to TRIBE Cloud &amp; Active Profile</span>
           </div>
 
           <button

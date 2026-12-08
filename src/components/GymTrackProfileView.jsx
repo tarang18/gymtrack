@@ -12,7 +12,9 @@ import {
   Download, 
   Server,
   Sparkles,
-  Activity
+  Activity,
+  Users,
+  Plus
 } from 'lucide-react';
 import {
   syncBackendData,
@@ -29,6 +31,11 @@ import AppleWatchSyncCard from './AppleWatchSyncCard';
 export default function GymTrackProfileView({
   userProfile,
   setUserProfile,
+  profiles = [],
+  activeProfileId,
+  onSwitchProfile,
+  onDeleteProfile,
+  onOpenProfileModal,
   allState,
   onResetDatabase,
   onOpenActivityFeed,
@@ -163,31 +170,94 @@ export default function GymTrackProfileView({
 
       {/* Athlete Identity Card */}
       <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl flex items-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-[#ccff00] flex items-center justify-center text-black text-3xl font-black shadow-lg shadow-[#ccff00]/25 shrink-0 font-condensed font-black">
-          {userProfile?.name?.charAt(0) || 'T'}
+        <div
+          className="w-16 h-16 rounded-2xl flex items-center justify-center text-black text-3xl shadow-lg shrink-0 font-condensed font-black"
+          style={{ backgroundColor: profiles.find((p) => p.id === activeProfileId)?.avatarColor || '#ccff00' }}
+        >
+          {(userProfile?.name || 'A').charAt(0).toUpperCase()}
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-condensed font-black text-white uppercase tracking-wider">{userProfile?.name || 'Tarang'}</h2>
+            <h2 className="text-xl font-condensed font-black text-white uppercase tracking-wider">{userProfile?.name || 'Athlete'}</h2>
             <span className="px-2 py-0.5 rounded-full bg-[#ccff00]/20 border border-[#ccff00]/40 text-[10px] font-black text-[#ccff00] uppercase tracking-wider">
               TRIBE PRO
             </span>
           </div>
           <div className="flex items-center gap-2.5 mt-1.5 text-xs text-slate-400 font-semibold flex-wrap">
             <span className="flex items-center gap-1 text-[#ccff00]">
-              <Flame className="w-3.5 h-3.5 text-[#ccff00] fill-current" /> {userProfile?.streak || 12} Day Streak
+              <Flame className="w-3.5 h-3.5 text-[#ccff00] fill-current" /> {userProfile?.streak || 1} Day Streak
             </span>
             <span>•</span>
-            <span className="font-mono text-white font-bold">{userProfile?.currentWeightKg || 61.4} kg</span>
+            <span className="font-mono text-white font-bold">{userProfile?.currentWeightKg || 70} kg</span>
             <span>•</span>
             <span className="font-mono text-slate-300 font-bold">{userProfile?.heightCm || 175} cm</span>
             <span>•</span>
             <span className="text-[#ccff00] font-mono font-bold">
-              BMI {calculateBMI(userProfile?.currentWeightKg || 61.4, userProfile?.heightCm || 175).bmi}
+              BMI {calculateBMI(userProfile?.currentWeightKg || 70, userProfile?.heightCm || 175).bmi}
             </span>
             <span>•</span>
-            <span className="text-[#8e95a5] font-mono">{userProfile?.bodyFatPercent || 14.1}% BF</span>
+            <span className="text-[#8e95a5] font-mono">{userProfile?.bodyFatPercent || 15}% BF</span>
           </div>
+        </div>
+      </div>
+
+      {/* Multi-Profile Switcher & Manager */}
+      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1a1d26]">
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-[#ccff00]" />
+            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">
+              Athlete Profiles ({profiles.length || 1})
+            </h3>
+          </div>
+          {onOpenProfileModal && (
+            <button
+              type="button"
+              onClick={() => onOpenProfileModal('create')}
+              className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-[11px] uppercase tracking-wider flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[3]" />
+              <span>Add Profile</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {profiles.map((prof) => {
+            const isActive = prof.id === activeProfileId;
+            const pName = prof.data?.userProfile?.name || prof.name || 'Athlete';
+            const color = prof.avatarColor || '#ccff00';
+            return (
+              <button
+                key={prof.id}
+                type="button"
+                onClick={() => !isActive && onSwitchProfile?.(prof.id)}
+                className={`px-3 py-2 rounded-2xl border flex items-center gap-2 shrink-0 transition-all ${
+                  isActive
+                    ? 'bg-[#151822] border-[#ccff00] text-white'
+                    : 'bg-[#12141c] border-[#222634] text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                <span
+                  className="w-6 h-6 rounded-lg flex items-center justify-center text-black text-xs font-black"
+                  style={{ backgroundColor: color }}
+                >
+                  {pName.charAt(0).toUpperCase()}
+                </span>
+                <span className="text-xs font-bold whitespace-nowrap">{pName}</span>
+                {isActive && <Check className="w-3.5 h-3.5 text-[#ccff00]" />}
+              </button>
+            );
+          })}
+          {onOpenProfileModal && (
+            <button
+              type="button"
+              onClick={() => onOpenProfileModal('list')}
+              className="px-3 py-2 rounded-2xl bg-[#14161f] border border-[#232734] text-xs font-bold text-slate-400 hover:text-white shrink-0"
+            >
+              Manage All
+            </button>
+          )}
         </div>
       </div>
 
@@ -294,14 +364,27 @@ export default function GymTrackProfileView({
         <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base mb-3">Physique Targets & Goals</h3>
 
         <form onSubmit={handleSaveProfile} className="space-y-3.5">
-          <div>
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Athlete Name</label>
-            <input
-              type="text"
-              value={profileForm.name || ''}
-              onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white text-xs font-semibold focus:border-[#ccff00] focus:outline-none"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Athlete Name</label>
+              <input
+                type="text"
+                value={profileForm.name || ''}
+                onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white text-xs font-semibold focus:border-[#ccff00] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Display Units</label>
+              <select
+                value={profileForm.unitSystem || 'metric'}
+                onChange={(e) => setProfileForm({ ...profileForm, unitSystem: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white text-xs font-semibold focus:border-[#ccff00] focus:outline-none"
+              >
+                <option value="metric">Metric (kg / cm)</option>
+                <option value="imperial">Imperial (lbs / in)</option>
+              </select>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
@@ -375,8 +458,8 @@ export default function GymTrackProfileView({
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Daily Calories (kcal)</label>
               <input
                 type="number"
-                value={profileForm.dailyCalorieGoal || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, dailyCalorieGoal: parseInt(e.target.value, 10) })}
+                value={profileForm.dailyCalorieGoal ?? ''}
+                onChange={(e) => setProfileForm({ ...profileForm, dailyCalorieGoal: parseInt(e.target.value, 10) || 0 })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
               />
             </div>
@@ -384,8 +467,8 @@ export default function GymTrackProfileView({
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Protein Goal (g)</label>
               <input
                 type="number"
-                value={profileForm.dailyProteinGoal || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, dailyProteinGoal: parseInt(e.target.value, 10) })}
+                value={profileForm.dailyProteinGoal ?? ''}
+                onChange={(e) => setProfileForm({ ...profileForm, dailyProteinGoal: parseInt(e.target.value, 10) || 0 })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
               />
             </div>
@@ -396,8 +479,8 @@ export default function GymTrackProfileView({
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Carbs Goal (g)</label>
               <input
                 type="number"
-                value={profileForm.dailyCarbsGoal || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, dailyCarbsGoal: parseInt(e.target.value, 10) })}
+                value={profileForm.dailyCarbsGoal ?? ''}
+                onChange={(e) => setProfileForm({ ...profileForm, dailyCarbsGoal: parseInt(e.target.value, 10) || 0 })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
               />
             </div>
@@ -405,8 +488,8 @@ export default function GymTrackProfileView({
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Fat Goal (g)</label>
               <input
                 type="number"
-                value={profileForm.dailyFatGoal || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, dailyFatGoal: parseInt(e.target.value, 10) })}
+                value={profileForm.dailyFatGoal ?? ''}
+                onChange={(e) => setProfileForm({ ...profileForm, dailyFatGoal: parseInt(e.target.value, 10) || 0 })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-xs font-bold focus:border-[#ccff00] focus:outline-none"
               />
             </div>

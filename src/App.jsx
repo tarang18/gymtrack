@@ -14,9 +14,10 @@ import BodyMeasurementsView from './components/BodyMeasurementsView';
 import AnalyticsView from './components/AnalyticsView';
 import FloatingRestTimer from './components/FloatingRestTimer';
 import ConfirmDialog from './components/ConfirmDialog';
+import ProfileManagerModal from './components/ProfileManagerModal';
 
 import { fetchBackendData, syncBackendData, logActivityToBackend, apiResetDatabase } from './utils/apiClient';
-import { DEFAULT_DATABASE } from './data/defaultData';
+import { DEFAULT_DATABASE, createFreshProfileSnapshot } from './data/defaultData';
 
 export default function App() {
   // Master State loaded from backend or local fallback
@@ -106,8 +107,22 @@ export default function App() {
     return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.appleWatchData || {});
   });
 
-    const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
+  const [profileModalState, setProfileModalState] = useState({ isOpen: false, mode: 'list' });
+  const [activeProfileId, setActiveProfileId] = useState(() => localStorage.getItem('gymtrack_active_profile_id') || 'profile_1');
+  const [profiles, setProfiles] = useState(() => {
+    try {
+      const saved = localStorage.getItem('gymtrack_profiles');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Ignore malformed stored profiles
+    }
+    return [];
+  });
 
   // Current navigation tab: 'home', 'workouts', 'nutrition', 'progress', 'profile'
   const [currentTab, setCurrentTab] = useState('home');
@@ -154,9 +169,16 @@ export default function App() {
   const lastSyncedFingerprintRef = useRef('');
   const syncTimerRef = useRef(null);
 
+  const activeProfileIdRef = useRef(activeProfileId);
+  activeProfileIdRef.current = activeProfileId;
+  const profilesRef = useRef(profiles);
+  profilesRef.current = profiles;
+
   const computeSyncFingerprint = useCallback((obj) => {
     try {
       return JSON.stringify({
+        activeProfileId: obj.activeProfileId || activeProfileIdRef.current,
+        profiles: obj.profiles || profilesRef.current,
         userProfile: obj.userProfile,
         weeklySplit: obj.weeklySplit,
         nutritionToday: obj.nutritionToday,
@@ -218,6 +240,151 @@ export default function App() {
     ]
   );
 
+  const applySnapshotToState = useCallback((data, { skipSteps = false } = {}) => {
+    if (!data) return;
+    if (data.userProfile) setUserProfile(data.userProfile);
+    if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
+    if (data.nutritionToday) setNutritionToday(data.nutritionToday);
+    if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
+    if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
+    if (data.weightLogs) setWeightLogs(data.weightLogs);
+    if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
+    if (data.personalRecords) setPersonalRecords(data.personalRecords);
+    if (data.activityLogs) setActivityLogs(data.activityLogs);
+    if (data.measurements) setMeasurements(data.measurements);
+    if (data.photos) setPhotos(data.photos);
+    if (data.customRoutines) setCustomRoutines(data.customRoutines);
+    if (data.spotifyState) setSpotifyState(data.spotifyState);
+    if (data.appleWatchData) setAppleWatchData(data.appleWatchData);
+    if (!skipSteps && data.todaySteps) setTodaySteps(data.todaySteps);
+    if (!skipSteps && data.stepLogs) setStepLogs(data.stepLogs);
+  }, []);
+
+  const mergeActiveIntoProfiles = useCallback((list, actId, profileObj, snapshotObj) => {
+    if (!Array.isArray(list) || list.length === 0) {
+      return [
+        {
+          id: actId || 'profile_1',
+          name: profileObj?.name || 'Athlete 1',
+          avatarColor: '#ccff00',
+          goal: 'lean_bulk',
+          createdAt: new Date().toISOString(),
+          data: snapshotObj
+        }
+      ];
+    }
+    const exists = list.some((p) => p.id === actId);
+    if (!exists) {
+      return [
+        ...list,
+        {
+          id: actId || 'profile_1',
+          name: profileObj?.name || 'Athlete 1',
+          avatarColor: '#ccff00',
+          goal: 'maintain',
+          createdAt: new Date().toISOString(),
+          data: snapshotObj
+        }
+      ];
+    }
+    return list.map((p) =>
+      p.id === actId ? { ...p, name: profileObj?.name || p.name, data: snapshotObj } : p
+    );
+  }, []);
+
+  // Ensure initial profile list wraps existing data seamlessly on first run
+  useEffect(() => {
+    if (profiles.length === 0) {
+      const initialList = mergeActiveIntoProfiles([], activeProfileId, userProfile, buildCurrentSnapshot());
+      profilesRef.current = initialList;
+      setProfiles(initialList);
+      localStorage.setItem('gymtrack_profiles', JSON.stringify(initialList));
+      localStorage.setItem('gymtrack_active_profile_id', activeProfileId);
+    }
+  }, [profiles.length, activeProfileId, userProfile, buildCurrentSnapshot, mergeActiveIntoProfiles]);
+
+  const handleSwitchProfile = useCallback(
+    (targetId) => {
+      if (!targetId || targetId === activeProfileIdRef.current) return;
+      const currentSnap = buildCurrentSnapshot();
+      const updatedList = mergeActiveIntoProfiles(
+        profilesRef.current,
+        activeProfileIdRef.current,
+        userProfile,
+        currentSnap
+      );
+      const targetProf = updatedList.find((p) => p.id === targetId);
+      if (!targetProf?.data) return;
+
+      profilesRef.current = updatedList;
+      activeProfileIdRef.current = targetId;
+      setProfiles(updatedList);
+      setActiveProfileId(targetId);
+      setActiveWorkout(null);
+      localStorage.setItem('gymtrack_profiles', JSON.stringify(updatedList));
+      localStorage.setItem('gymtrack_active_profile_id', targetId);
+      localStorage.removeItem('gymtrack_active_workout');
+
+      applySnapshotToState(targetProf.data);
+    },
+    [applySnapshotToState, buildCurrentSnapshot, mergeActiveIntoProfiles, userProfile]
+  );
+
+  const handleCreateProfile = useCallback(
+    (form) => {
+      const currentSnap = buildCurrentSnapshot();
+      const syncedList = mergeActiveIntoProfiles(
+        profilesRef.current,
+        activeProfileIdRef.current,
+        userProfile,
+        currentSnap
+      );
+      const newId = `profile_${Date.now()}`;
+      const freshSnap = createFreshProfileSnapshot(form);
+      const newEntry = {
+        id: newId,
+        name: freshSnap.userProfile.name,
+        avatarColor: form.avatarColor || '#22d3ee',
+        goal: form.goal || 'maintain',
+        createdAt: new Date().toISOString(),
+        data: freshSnap
+      };
+      const updatedList = [...syncedList, newEntry];
+      profilesRef.current = updatedList;
+      activeProfileIdRef.current = newId;
+      setProfiles(updatedList);
+      setActiveProfileId(newId);
+      setActiveWorkout(null);
+      localStorage.setItem('gymtrack_profiles', JSON.stringify(updatedList));
+      localStorage.setItem('gymtrack_active_profile_id', newId);
+      localStorage.removeItem('gymtrack_active_workout');
+
+      applySnapshotToState(freshSnap);
+    },
+    [applySnapshotToState, buildCurrentSnapshot, mergeActiveIntoProfiles, userProfile]
+  );
+
+  const handleDeleteProfile = useCallback(
+    (targetId) => {
+      const list = profilesRef.current || [];
+      if (list.length <= 1) return;
+      const remaining = list.filter((p) => p.id !== targetId);
+      profilesRef.current = remaining;
+      setProfiles(remaining);
+      localStorage.setItem('gymtrack_profiles', JSON.stringify(remaining));
+
+      if (targetId === activeProfileIdRef.current && remaining[0]) {
+        const nextProf = remaining[0];
+        activeProfileIdRef.current = nextProf.id;
+        setActiveProfileId(nextProf.id);
+        setActiveWorkout(null);
+        localStorage.setItem('gymtrack_active_profile_id', nextProf.id);
+        applySnapshotToState(nextProf.data);
+      }
+    },
+    [applySnapshotToState]
+  );
+
   const pullFromBackend = useCallback(async () => {
     // Wait until any pending local debounced edit finishes pushing
     if (syncTimerRef.current) return;
@@ -235,26 +402,22 @@ export default function App() {
       suppressNextUploadRef.current = true;
       lastSyncedFingerprintRef.current = remoteFingerprint;
 
-      if (data.userProfile) setUserProfile(data.userProfile);
-      if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
-      if (data.nutritionToday) setNutritionToday(data.nutritionToday);
-      if (data.nutritionLogs) setNutritionLogs(data.nutritionLogs);
-      if (data.aiSuggestion) setAiSuggestion(data.aiSuggestion);
-      if (data.weightLogs) setWeightLogs(data.weightLogs);
-      if (data.workoutLogs) setWorkoutLogs(data.workoutLogs);
-      if (data.personalRecords) setPersonalRecords(data.personalRecords);
-      if (data.activityLogs) setActivityLogs(data.activityLogs);
-      if (data.measurements) setMeasurements(data.measurements);
-      if (data.photos) setPhotos(data.photos);
-      if (data.customRoutines) setCustomRoutines(data.customRoutines);
-      if (data.spotifyState) setSpotifyState(data.spotifyState);
-      if (data.appleWatchData) setAppleWatchData(data.appleWatchData);
-      if (!hasUrlStepsOverride && data.todaySteps) setTodaySteps(data.todaySteps);
-      if (!hasUrlStepsOverride && data.stepLogs) setStepLogs(data.stepLogs);
+      if (Array.isArray(data.profiles) && data.profiles.length > 0) {
+        profilesRef.current = data.profiles;
+        setProfiles(data.profiles);
+        localStorage.setItem('gymtrack_profiles', JSON.stringify(data.profiles));
+      }
+      if (data.activeProfileId) {
+        activeProfileIdRef.current = data.activeProfileId;
+        setActiveProfileId(data.activeProfileId);
+        localStorage.setItem('gymtrack_active_profile_id', data.activeProfileId);
+      }
+
+      applySnapshotToState(data, { skipSteps: hasUrlStepsOverride });
     } finally {
       hasHydratedRef.current = true;
     }
-  }, [computeSyncFingerprint]);
+  }, [applySnapshotToState, computeSyncFingerprint]);
 
   useEffect(() => {
     pullFromBackend();
@@ -361,9 +524,24 @@ export default function App() {
     localStorage.setItem('gymtrack_spotify_state', JSON.stringify(spotifyState));
     localStorage.setItem('gymtrack_apple_watch', JSON.stringify(appleWatchData));
 
+    const syncedProfiles = mergeActiveIntoProfiles(
+      profilesRef.current,
+      activeProfileIdRef.current,
+      userProfile,
+      snapshot
+    );
+    profilesRef.current = syncedProfiles;
+    localStorage.setItem('gymtrack_profiles', JSON.stringify(syncedProfiles));
+    localStorage.setItem('gymtrack_active_profile_id', activeProfileIdRef.current);
+
     if (!hasHydratedRef.current) return;
 
-    const localFingerprint = computeSyncFingerprint(snapshot);
+    const fullSnapshot = {
+      ...snapshot,
+      activeProfileId: activeProfileIdRef.current,
+      profiles: syncedProfiles
+    };
+    const localFingerprint = computeSyncFingerprint(fullSnapshot);
     if (suppressNextUploadRef.current) {
       suppressNextUploadRef.current = false;
       lastSyncedFingerprintRef.current = localFingerprint;
@@ -377,14 +555,14 @@ export default function App() {
     syncTimerRef.current = setTimeout(async () => {
       try {
         await syncBackendData({
-          ...snapshot,
+          ...fullSnapshot,
           lastUpdated: new Date().toISOString()
         });
       } finally {
         syncTimerRef.current = null;
       }
     }, 900);
-  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData, buildCurrentSnapshot, computeSyncFingerprint]);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData, activeProfileId, buildCurrentSnapshot, computeSyncFingerprint, mergeActiveIntoProfiles]);
 
   // Start Workout helper dynamically synced with today's real routine
   const handleStartWorkout = (targetSplit) => {
@@ -618,13 +796,16 @@ export default function App() {
       )}
       
       {/* Mobile-First Centered Container */}
-      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-20">
+      <main key={activeProfileId} className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-20">
         
         {/* TAB 1: HOME (Screenshot Native Recreation) */}
         {currentTab === 'home' && (
           <GymTrackHome
             userProfile={userProfile}
             setUserProfile={setUserProfile}
+            profiles={profiles}
+            activeProfileId={activeProfileId}
+            onOpenProfileModal={(mode = 'list') => setProfileModalState({ isOpen: true, mode })}
             weeklySplit={weeklySplit}
             setWeeklySplit={setWeeklySplit}
             nutritionToday={nutritionToday}
@@ -801,12 +982,19 @@ export default function App() {
               >
                 ← Back to Home
               </button>
-              <span className="text-xs font-mono font-bold text-slate-400">Tarang's Profile</span>
+              <span className="text-xs font-mono font-bold text-slate-400">
+                {userProfile?.name ? `${userProfile.name}'s Profile` : 'Athlete Profile'}
+              </span>
             </div>
 
             <GymTrackProfileView
               userProfile={userProfile}
               setUserProfile={setUserProfile}
+              profiles={profiles}
+              activeProfileId={activeProfileId}
+              onSwitchProfile={handleSwitchProfile}
+              onDeleteProfile={handleDeleteProfile}
+              onOpenProfileModal={(mode = 'list') => setProfileModalState({ isOpen: true, mode })}
               allState={{
                 userProfile,
                 weeklySplit,
@@ -903,6 +1091,18 @@ export default function App() {
         isOpen={showMobileConnectModal}
         onClose={() => setShowMobileConnectModal(false)}
         tunnelUrl="https://tarang18.github.io/gymtrack/"
+      />
+
+      {/* Multi-Profile Switcher & Creator Modal */}
+      <ProfileManagerModal
+        isOpen={profileModalState.isOpen}
+        initialMode={profileModalState.mode}
+        onClose={() => setProfileModalState({ isOpen: false, mode: 'list' })}
+        profiles={profiles}
+        activeProfileId={activeProfileId}
+        onSwitchProfile={handleSwitchProfile}
+        onCreateProfile={handleCreateProfile}
+        onDeleteProfile={handleDeleteProfile}
       />
 
     </div>

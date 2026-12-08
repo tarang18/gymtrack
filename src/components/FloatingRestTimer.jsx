@@ -7,21 +7,19 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
   const { isRunning, timeLeft, totalTime } = timerState;
 
   useEffect(() => {
-    let interval = null;
-    if (isRunning && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimerState(prev => {
-          if (prev.timeLeft <= 1) {
-            playBeepSound(900, 0.4);
-            setTimeout(() => playBeepSound(1200, 0.5), 150);
-            return { ...prev, timeLeft: 0, isRunning: false };
-          }
-          return { ...prev, timeLeft: prev.timeLeft - 1 };
-        });
-      }, 1000);
-    }
+    if (!isRunning) return;
+    const interval = setInterval(() => {
+      setTimerState(prev => {
+        if (prev.timeLeft <= 1) {
+          playBeepSound(900, 0.4);
+          setTimeout(() => playBeepSound(1200, 0.5), 150);
+          return { ...prev, timeLeft: 0, isRunning: false };
+        }
+        return { ...prev, timeLeft: prev.timeLeft - 1 };
+      });
+    }, 1000);
     return () => clearInterval(interval);
-  }, [isRunning, timeLeft, setTimerState]);
+  }, [isRunning, setTimerState]);
 
   if (!timerState.visible) return null;
 

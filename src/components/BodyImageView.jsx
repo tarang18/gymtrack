@@ -152,8 +152,10 @@ export default function BodyImageView({
     }
   };
 
-  const beforePhoto = photos[beforeIndex] || photos[0];
-  const afterPhoto = photos[afterIndex] || photos[photos.length - 1];
+  const safeBeforeIdx = photos.length > 0 ? Math.min(beforeIndex, photos.length - 1) : 0;
+  const safeAfterIdx = photos.length > 0 ? Math.min(afterIndex, photos.length - 1) : 0;
+  const beforePhoto = photos[safeBeforeIdx] || photos[0] || null;
+  const afterPhoto = photos[safeAfterIdx] || photos[photos.length - 1] || null;
 
   // Compare diff stats
   const daysDiff = beforePhoto && afterPhoto 

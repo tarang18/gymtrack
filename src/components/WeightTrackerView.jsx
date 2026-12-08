@@ -61,11 +61,11 @@ export default function WeightTrackerView({
   }, [sortedLogs, selectedRange]);
 
   // Latest and starting stats
-  const latestLog = sortedLogs[sortedLogs.length - 1] || { weightKg: userProfile.startingWeightKg };
-  const firstLog = sortedLogs[0] || { weightKg: userProfile.startingWeightKg };
-  const currentWeightKg = userProfile.currentWeightKg ?? latestLog.weightKg;
-  const targetWeightKg = userProfile.targetWeightKg;
-  const startingWeightKg = userProfile.startingWeightKg || firstLog.weightKg;
+  const latestLog = sortedLogs[sortedLogs.length - 1] || { weightKg: userProfile.startingWeightKg || userProfile.currentWeightKg || 70 };
+  const firstLog = sortedLogs[0] || { weightKg: userProfile.startingWeightKg || userProfile.currentWeightKg || 70 };
+  const currentWeightKg = Number(userProfile.currentWeightKg ?? latestLog.weightKg) || 70;
+  const targetWeightKg = Number(userProfile.targetWeightKg) || currentWeightKg;
+  const startingWeightKg = Number(userProfile.startingWeightKg || firstLog.weightKg) || currentWeightKg;
 
   // Conversions for display
   const currentDisplay = isMetric ? currentWeightKg : kgToLbs(currentWeightKg);
