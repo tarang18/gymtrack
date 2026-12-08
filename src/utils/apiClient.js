@@ -2,9 +2,11 @@
 
 const API_BASE = '/api';
 
-// Static hosts like GitHub Pages have no /api server and rely on client storage + local AI engine
+// Static hosts (GitHub Pages, offline Android WebView) have no /api server and rely on client storage + local AI engine
 function isStaticOnlyHost() {
-  return typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host.endsWith('github.io') || host === 'appassets.androidplatform.net';
 }
 
 export async function fetchBackendData() {
