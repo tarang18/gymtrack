@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Play, 
   X, 
@@ -16,9 +16,15 @@ export default function ExerciseTutorialModal({
   onClose,
   onAddToWorkout
 }) {
-  if (!exercise) return null;
-
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setIsPlayingVideo(false);
+    setImgError(false);
+  }, [exercise?.id]);
+
+  if (!exercise) return null;
 
   return (
     <div 
@@ -45,8 +51,9 @@ export default function ExerciseTutorialModal({
           ) : (
             <div className="relative w-full h-full group">
               <img
-                src={exercise.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'}
+                src={!imgError && exercise.thumbnailUrl ? exercise.thumbnailUrl : 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'}
                 alt={exercise.name}
+                onError={() => setImgError(true)}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d11] via-black/40 to-black/30"></div>
