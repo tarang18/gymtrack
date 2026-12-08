@@ -497,8 +497,8 @@ export default function NutritionTrackerView({
         )}
 
         {/* Quick Suggestion Chips */}
-        <div className="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          <span className="text-slate-500 font-bold shrink-0 text-[11px] uppercase tracking-wider font-mono">Try:</span>
+        <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-slate-500 font-bold shrink-0 text-[11px] uppercase tracking-wider font-mono mr-1">Try:</span>
           {examplePrompts.map((prompt, i) => (
             <button
               key={i}
@@ -506,9 +506,9 @@ export default function NutritionTrackerView({
                 setNaturalInput(prompt);
                 handleAnalyzeSentence(prompt);
               }}
-              className="px-3 py-1 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] text-slate-300 hover:text-white border border-[#232734] whitespace-nowrap text-xs transition-colors font-mono"
+              className="px-2.5 py-1 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] text-slate-300 hover:text-white border border-[#232734] text-[11px] transition-colors font-mono text-left"
             >
-              "{prompt.slice(0, 36)}..."
+              {prompt.length > 34 ? `${prompt.slice(0, 34).trim()}…` : prompt}
             </button>
           ))}
         </div>

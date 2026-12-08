@@ -414,13 +414,16 @@ export default function WorkoutTrackerView({
 
               return (
                 <div className="space-y-4 animate-fade-in">
-                  {/* TOP HEADER: PUSH (left) & 01 / 07 (right) */}
+                  {/* TOP HEADER: PUSH + Back pill (left) & 01 / 07 (right) */}
                   <div className="flex items-center justify-between pt-1">
                     <button
                       onClick={() => onNavigateTab ? onNavigateTab('home') : handleCancelWorkout()}
-                      className="flex items-center gap-2 group text-left"
+                      className="flex items-center gap-2.5 group text-left"
                       title="Back to Home"
                     >
+                      <span className="px-2 py-1 rounded-lg bg-[#14161f] border border-[#232734] text-[10px] font-mono font-bold text-[#ccff00] group-hover:border-[#ccff00]/60">
+                        ← HOME
+                      </span>
                       <h1 className="font-condensed text-3xl sm:text-4xl font-black text-white uppercase tracking-wider group-hover:text-[#ccff00] transition-colors">
                         {routineDisplay}
                       </h1>
