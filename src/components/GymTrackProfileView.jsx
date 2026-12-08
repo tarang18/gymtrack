@@ -22,15 +22,23 @@ import {
   isStaticOnlyHost
 } from '../utils/apiClient';
 import { calculateBMI } from '../utils/helpers';
+import SpotifyMonitorCard from './SpotifyMonitorCard';
+import AppleWatchSyncCard from './AppleWatchSyncCard';
 
 export default function GymTrackProfileView({
   userProfile,
   setUserProfile,
   allState,
   onResetDatabase,
-  onOpenActivityFeed
+  onOpenActivityFeed,
+  spotifyProps,
+  appleWatchProps
 }) {
   const [profileForm, setProfileForm] = useState(userProfile);
+
+  useEffect(() => {
+    setProfileForm(userProfile);
+  }, [userProfile]);
   const [syncStatus, setSyncStatus] = useState('saved'); // 'saved', 'syncing', 'error'
   const [successMsg, setSuccessMsg] = useState('');
   const [backendUrlInput, setBackendUrlInput] = useState(() => getConfiguredBackendUrl());
@@ -330,42 +338,7 @@ export default function GymTrackProfileView({
           {/* Live Dynamic BMI Calculator Card */}
           {(() => {
             const calculated = calculateBMI(profileForm.currentWeightKg, profileForm.heightCm);
-            const handleTestAndSaveBackendUrl = async (e) => {
-    e.preventDefault();
-    const cleaned = backendUrlInput.trim().replace(/\/+$/, '');
-    setConfiguredBackendUrl(cleaned);
-    setBackendUrlInput(cleaned);
-    if (!cleaned) {
-      if (isStaticOnlyHost()) {
-        setBackendLive(false);
-        showNotice('Cleared custom backend URL — using local device storage.');
-      } else {
-        const res = await checkBackendHealth();
-        setBackendLive(Boolean(res?.status === 'ok'));
-        showNotice(res?.status === 'ok' ? 'Connected to default /api backend!' : 'Default /api backend offline.');
-      }
-      return;
-    }
-    setSyncStatus('syncing');
-    const health = await checkBackendHealth();
-    if (health?.status === 'ok') {
-      setBackendLive(true);
-      await syncBackendData(allState);
-      setSyncStatus('saved');
-      showNotice(`Connected & synced to ${cleaned}!`);
-    } else {
-      setBackendLive(false);
-      setSyncStatus('error');
-      showNotice(`Could not reach ${cleaned}/api/health — saved offline locally.`);
-    }
-  };
-
-  const host = typeof window !== 'undefined' ? window.location.hostname : '';
-  const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
-  const configuredUrl = getConfiguredBackendUrl();
-  const isStaticCloud = host.endsWith('github.io') && !configuredUrl;
-
-  return (
+            return (
               <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono font-bold text-[#8e95a5] uppercase tracking-widest flex items-center gap-1.5">
@@ -447,6 +420,14 @@ export default function GymTrackProfileView({
           </div>
         </form>
       </div>
+
+      {/* Connected Apps & Wearables Hub */}
+      {spotifyProps && (
+        <SpotifyMonitorCard {...spotifyProps} />
+      )}
+      {appleWatchProps && (
+        <AppleWatchSyncCard {...appleWatchProps} />
+      )}
 
     </div>
   );

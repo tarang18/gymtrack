@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Ruler, Plus, Calendar, TrendingDown, TrendingUp, Sparkles, Trash2 } from 'lucide-react';
 import { cmToInches, inchesToCm } from '../utils/helpers';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function BodyMeasurementsView({ 
   measurements, 
@@ -14,6 +15,7 @@ export default function BodyMeasurementsView({
   const [showLogModal, setShowLogModal] = useState(false);
   const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
   const [activeHighlight, setActiveHighlight] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   // Form fields (in current display unit)
   const [formFields, setFormFields] = useState({
@@ -75,9 +77,7 @@ export default function BodyMeasurementsView({
   };
 
   const handleDelete = (id) => {
-    if (confirm('Delete this measurement log?')) {
-      setMeasurements(measurements.filter(m => m.id !== id));
-    }
+    setPendingDeleteId(id);
   };
 
   const getDisplayVal = (cmVal) => {
@@ -392,6 +392,18 @@ export default function BodyMeasurementsView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDeleteId)}
+        title="Delete Measurement Log?"
+        message="This will permanently remove this body measurement snapshot."
+        confirmText="Delete"
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={() => {
+          setMeasurements(measurements.filter(m => m.id !== pendingDeleteId));
+          setPendingDeleteId(null);
+        }}
+      />
 
     </div>
   );

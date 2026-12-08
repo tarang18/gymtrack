@@ -124,3 +124,19 @@ export function apiSyncSteps(stepsData) {
     body: JSON.stringify(stepsData)
   });
 }
+
+export function apiSyncAppleWatch(watchData) {
+  return apiRequest('/integrations/apple-watch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(watchData)
+  });
+}
+
+export function apiSyncSpotify(spotifyData) {
+  return apiRequest('/integrations/spotify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(spotifyData)
+  });
+}

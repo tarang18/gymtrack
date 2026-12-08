@@ -14,7 +14,9 @@ import {
   Flame,
   Sparkles,
   ArrowRight,
-  Trash2
+  Trash2,
+  Music,
+  Watch
 } from 'lucide-react';
 import { formatRelativeTimestamp } from '../utils/dateUtils';
 
@@ -51,6 +53,10 @@ export default function ActivityFeedModal({
         return <Scale className="w-4 h-4 text-[#ccff00]" />;
       case 'split':
         return <Calendar className="w-4 h-4 text-indigo-400" />;
+      case 'spotify':
+        return <Music className="w-4 h-4 text-[#1DB954]" />;
+      case 'watch':
+        return <Watch className="w-4 h-4 text-cyan-400" />;
       default:
         return <Sparkles className="w-4 h-4 text-[#ccff00]" />;
     }
@@ -70,6 +76,10 @@ export default function ActivityFeedModal({
         return 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]';
       case 'split':
         return 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300';
+      case 'spotify':
+        return 'bg-[#1DB954]/15 border-[#1DB954]/30 text-[#1DB954]';
+      case 'watch':
+        return 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300';
       default:
         return 'bg-slate-800 border-slate-700 text-slate-300';
     }

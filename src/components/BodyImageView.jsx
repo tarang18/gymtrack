@@ -17,6 +17,7 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { processUploadedImage, kgToLbs } from '../utils/helpers';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function BodyImageView({ 
   photos, 
@@ -32,6 +33,7 @@ export default function BodyImageView({
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [filterPose, setFilterPose] = useState('all');
   const [selectedPhotoForZoom, setSelectedPhotoForZoom] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   // Before & After comparison state
   const [beforeIndex, setBeforeIndex] = useState(0);
@@ -126,13 +128,7 @@ export default function BodyImageView({
   };
 
   const handleDeletePhoto = (id) => {
-    if (confirm('Delete this progress photo?')) {
-      const updated = photos.filter(p => p.id !== id);
-      setPhotos(updated);
-      setBeforeIndex(0);
-      setAfterIndex(Math.max(0, updated.length - 1));
-      if (selectedPhotoForZoom?.id === id) setSelectedPhotoForZoom(null);
-    }
+    setPendingDeleteId(id);
   };
 
   // Slider dragging logic
@@ -645,6 +641,22 @@ export default function BodyImageView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDeleteId)}
+        title="Delete Progress Photo?"
+        message="Remove this transformation photo from your gallery?"
+        confirmText="Delete Photo"
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={() => {
+          const updated = photos.filter(p => p.id !== pendingDeleteId);
+          setPhotos(updated);
+          setBeforeIndex(0);
+          setAfterIndex(Math.max(0, updated.length - 1));
+          if (selectedPhotoForZoom?.id === pendingDeleteId) setSelectedPhotoForZoom(null);
+          setPendingDeleteId(null);
+        }}
+      />
 
     </div>
   );

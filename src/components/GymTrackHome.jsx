@@ -19,10 +19,13 @@ import {
   Check,
   Edit2,
   Clock,
-  Smartphone
+  Smartphone,
+  Sliders
 } from 'lucide-react';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
 import StepTrackerCard from './StepTrackerCard';
+import SpotifyMonitorCard from './SpotifyMonitorCard';
+import AppleWatchSyncCard from './AppleWatchSyncCard';
 import { EXERCISE_LIBRARY } from '../data/initialData';
 import { calculateBMI } from '../utils/helpers';
 import { 
@@ -50,14 +53,28 @@ export default function GymTrackHome({
   onStartWorkout,
   onNavigateTab,
   onOpenQuickAdd,
-  onOpenMobileModal
+  onOpenMobileModal,
+  spotifyState,
+  setSpotifyState,
+  appleWatchData,
+  setAppleWatchData,
+  setWeightLogs,
+  onRecordActivity
 }) {
   const [selectedTutorial, setSelectedTutorial] = useState(null);
   const [showSplitEditor, setShowSplitEditor] = useState(false);
   const [showRoutinePreview, setShowRoutinePreview] = useState(false);
   const [showHeightWeightModal, setShowHeightWeightModal] = useState(false);
+  const [showMacroModal, setShowMacroModal] = useState(false);
   const [tempHeight, setTempHeight] = useState(userProfile?.heightCm || 175);
   const [tempWeight, setTempWeight] = useState(userProfile?.currentWeightKg || 61.4);
+  const [tempMacros, setTempMacros] = useState({
+    dailyCalorieGoal: userProfile?.dailyCalorieGoal || 2850,
+    dailyProteinGoal: userProfile?.dailyProteinGoal || 125,
+    dailyCarbsGoal: userProfile?.dailyCarbsGoal || 380,
+    dailyFatGoal: userProfile?.dailyFatGoal || 85,
+    dailyWaterGoalMl: userProfile?.dailyWaterGoalMl || 3500
+  });
   const [tempSplit, setTempSplit] = useState(weeklySplit || []);
 
   // Live real-time clock synced every second
@@ -234,37 +251,59 @@ export default function GymTrackHome({
       </div>
 
       {/* ========================================================================= */}
-      {/* WEEKLY SPLIT TAB STRIP (5 SEGMENTS AS IN MOCKUP) */}
+      {/* WEEKLY SPLIT TAB STRIP (FULL 7 DAYS MON-SUN + QUICK EDIT & EXERCISES) */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-5 bg-[#0c0d12] border border-[#1a1d26] rounded-2xl overflow-hidden divide-x divide-[#1a1d26] shadow-lg">
-        {effectiveSplit?.slice(0, 5).map((item, idx) => {
-          const isSelected = item.day === selectedDay;
-          const isCompleted = item.status === 'completed';
-          return (
-            <button
-              key={idx}
-              onClick={() => setSelectedDay(item.day)}
-              className={`py-3 px-1 flex flex-col items-center justify-center text-center transition-all relative ${
-                isSelected
-                  ? 'bg-[#151722] text-white'
-                  : 'bg-transparent text-slate-400 hover:text-white'
-              }`}
-            >
-              {isSelected && (
-                <span className="absolute top-0 left-0 right-0 h-0.5 bg-[#ccff00]" />
-              )}
-              <span className="text-[10px] font-condensed font-black uppercase tracking-wider text-slate-400">
-                {item.day}
-              </span>
-              <span className="text-[11px] font-condensed font-black uppercase mt-0.5 flex items-center gap-1 text-white">
-                {item.focus}
-                {isCompleted && (
-                  <Check className="w-3 h-3 text-[#ccff00] stroke-[3.5]" />
+      <div className="space-y-2">
+        <div className="grid grid-cols-7 bg-[#0c0d12] border border-[#1a1d26] rounded-2xl overflow-hidden divide-x divide-[#1a1d26] shadow-lg">
+          {effectiveSplit?.slice(0, 7).map((item, idx) => {
+            const isSelected = item.day === selectedDay;
+            const isCompleted = item.status === 'completed';
+            return (
+              <button
+                key={idx}
+                onClick={() => setSelectedDay(item.day)}
+                className={`py-2.5 px-0.5 flex flex-col items-center justify-center text-center transition-all relative ${
+                  isSelected
+                    ? 'bg-[#151722] text-white'
+                    : 'bg-transparent text-slate-400 hover:text-white'
+                }`}
+              >
+                {isSelected && (
+                  <span className="absolute top-0 left-0 right-0 h-0.5 bg-[#ccff00]" />
                 )}
-              </span>
-            </button>
-          );
-        })}
+                <span className="text-[9px] font-condensed font-black uppercase tracking-wider text-slate-400">
+                  {item.day}
+                </span>
+                <span className="text-[10px] font-condensed font-black uppercase mt-0.5 flex items-center gap-0.5 text-white truncate max-w-full px-0.5">
+                  <span className="truncate">{item.focus}</span>
+                  {isCompleted && (
+                    <Check className="w-2.5 h-2.5 text-[#ccff00] stroke-[3.5] shrink-0" />
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-1">
+          <button
+            type="button"
+            onClick={() => {
+              setTempSplit(weeklySplit || []);
+              setShowSplitEditor(true);
+            }}
+            className="text-[11px] font-bold text-slate-400 hover:text-[#ccff00] flex items-center gap-1 transition-colors"
+          >
+            <Edit2 className="w-3 h-3" /> Edit 7-Day Split
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRoutinePreview(true)}
+            className="text-[11px] font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+          >
+            <Eye className="w-3 h-3" /> Preview {displayFocus} Exercises →
+          </button>
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -284,9 +323,24 @@ export default function GymTrackHome({
             <div className="text-xs font-condensed font-black text-white uppercase tracking-wider mt-0.5">
               KCAL
             </div>
-            <div className="text-[10px] font-mono font-bold text-slate-500 uppercase mt-1.5">
-              TARGET {calGoal.toLocaleString()}
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTempMacros({
+                  dailyCalorieGoal: calGoal,
+                  dailyProteinGoal: proteinGoal,
+                  dailyCarbsGoal: carbsGoal,
+                  dailyFatGoal: fatGoal,
+                  dailyWaterGoalMl: userProfile?.dailyWaterGoalMl || 3500
+                });
+                setShowMacroModal(true);
+              }}
+              className="text-[10px] font-mono font-bold text-slate-400 hover:text-[#ccff00] uppercase mt-1.5 flex items-center gap-1 transition-colors"
+              title="Edit Nutrition Targets"
+            >
+              <span>TARGET {calGoal.toLocaleString()}</span>
+              <Sliders className="w-2.5 h-2.5 text-[#ccff00]" />
+            </button>
           </div>
 
           {/* Right: 3 Neon Lime Macro Progress Bars */}
@@ -350,6 +404,30 @@ export default function GymTrackHome({
       />
 
       {/* ========================================================================= */}
+      {/* CONNECTED ECOSYSTEM: SPOTIFY LIVE MONITOR & APPLE WATCH VITALS */}
+      {/* ========================================================================= */}
+      <SpotifyMonitorCard
+        spotifyState={spotifyState}
+        setSpotifyState={setSpotifyState}
+        onRecordActivity={onRecordActivity}
+        compact
+      />
+
+      <AppleWatchSyncCard
+        appleWatchData={appleWatchData}
+        setAppleWatchData={setAppleWatchData}
+        todaySteps={todaySteps}
+        setTodaySteps={setTodaySteps}
+        stepLogs={stepLogs}
+        setStepLogs={setStepLogs}
+        userProfile={userProfile}
+        setWeightLogs={setWeightLogs}
+        setUserProfile={setUserProfile}
+        onRecordActivity={onRecordActivity}
+        compact
+      />
+
+      {/* ========================================================================= */}
       {/* FOOD LOG SECTION (WITH DISH THUMBNAILS) */}
       {/* ========================================================================= */}
       <div className="space-y-3 pt-1">
@@ -384,10 +462,11 @@ export default function GymTrackHome({
                 className="p-3.5 rounded-2xl bg-[#0c0d12] border border-[#1a1d26] hover:border-[#ccff00]/40 flex items-center justify-between gap-3 cursor-pointer transition-all group"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1c202a] shrink-0 border border-[#232733]">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1c202a] shrink-0 border border-[#232733] flex items-center justify-center">
                     <img 
                       src={resolvedImage}
                       alt={meal.name}
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
                   </div>
@@ -659,12 +738,30 @@ export default function GymTrackHome({
               <button
                 onClick={() => {
                   if (tempHeight > 0 && tempWeight > 0) {
+                    const prevWeight = userProfile?.currentWeightKg;
                     if (setUserProfile) {
                       setUserProfile(prev => ({
                         ...prev,
                         heightCm: tempHeight,
                         currentWeightKg: tempWeight
                       }));
+                    }
+                    if (setWeightLogs && tempWeight !== prevWeight) {
+                      const todayStr = getLocalDateString();
+                      setWeightLogs(prev => [
+                        ...(prev || []).filter(w => w.date !== todayStr),
+                        { id: `w_${todayStr}_${Date.now()}`, date: todayStr, weightKg: Number(tempWeight.toFixed(1)), notes: 'Updated from Home' }
+                      ]);
+                    }
+                    if (onRecordActivity && tempWeight !== prevWeight) {
+                      onRecordActivity({
+                        type: 'weight',
+                        date: getLocalDateString(),
+                        title: 'Updated Body Metrics',
+                        description: `${tempWeight} kg • ${tempHeight} cm`,
+                        icon: 'Scale',
+                        badgeColor: 'lime'
+                      });
                     }
                     setShowHeightWeightModal(false);
                   }
@@ -674,6 +771,104 @@ export default function GymTrackHome({
                 Save & Update Metrics
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Edit Macros & Nutrition Targets Modal */}
+      {showMacroModal && (
+        <div
+          onClick={() => setShowMacroModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#0c0d12] border border-[#232734] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative space-y-4"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
+              <h3 className="text-lg font-condensed font-black text-white uppercase tracking-wider">
+                Edit Nutrition Targets
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowMacroModal(false)}
+                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-mono font-bold uppercase text-[#ccff00] mb-1">Calories (kcal)</label>
+                <input
+                  type="number"
+                  value={tempMacros.dailyCalorieGoal}
+                  onChange={(e) => setTempMacros({ ...tempMacros, dailyCalorieGoal: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">Protein (g)</label>
+                <input
+                  type="number"
+                  value={tempMacros.dailyProteinGoal}
+                  onChange={(e) => setTempMacros({ ...tempMacros, dailyProteinGoal: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">Carbs (g)</label>
+                <input
+                  type="number"
+                  value={tempMacros.dailyCarbsGoal}
+                  onChange={(e) => setTempMacros({ ...tempMacros, dailyCarbsGoal: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">Fats (g)</label>
+                <input
+                  type="number"
+                  value={tempMacros.dailyFatGoal}
+                  onChange={(e) => setTempMacros({ ...tempMacros, dailyFatGoal: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[10px] font-mono font-bold uppercase text-cyan-400 mb-1">Water Goal (ml)</label>
+                <input
+                  type="number"
+                  step="250"
+                  value={tempMacros.dailyWaterGoalMl}
+                  onChange={(e) => setTempMacros({ ...tempMacros, dailyWaterGoalMl: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-cyan-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (setUserProfile) {
+                  setUserProfile(prev => ({ ...prev, ...tempMacros }));
+                }
+                if (onRecordActivity) {
+                  onRecordActivity({
+                    type: 'nutrition',
+                    date: getLocalDateString(),
+                    title: 'Updated Nutrition Targets',
+                    description: `${tempMacros.dailyCalorieGoal} kcal • ${tempMacros.dailyProteinGoal}g P • ${tempMacros.dailyCarbsGoal}g C`,
+                    icon: 'Sparkles',
+                    badgeColor: 'lime'
+                  });
+                }
+                setShowMacroModal(false);
+              }}
+              className="w-full py-3 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-sm uppercase tracking-wider"
+            >
+              Save Nutrition Targets
+            </button>
           </div>
         </div>
       )}

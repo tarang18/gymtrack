@@ -13,6 +13,7 @@ import BodyImageView from './components/BodyImageView';
 import BodyMeasurementsView from './components/BodyMeasurementsView';
 import AnalyticsView from './components/AnalyticsView';
 import FloatingRestTimer from './components/FloatingRestTimer';
+import ConfirmDialog from './components/ConfirmDialog';
 
 import { fetchBackendData, syncBackendData, logActivityToBackend } from './utils/apiClient';
 import { DEFAULT_DATABASE } from './data/defaultData';
@@ -90,6 +91,23 @@ export default function App() {
     return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.stepLogs || []);
   });
 
+  const [customRoutines, setCustomRoutines] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_custom_routines');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.customRoutines || []);
+  });
+
+  const [spotifyState, setSpotifyState] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_spotify_state');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.spotifyState || {});
+  });
+
+  const [appleWatchData, setAppleWatchData] = useState(() => {
+    const saved = localStorage.getItem('gymtrack_apple_watch');
+    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.appleWatchData || {});
+  });
+
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
   // Current navigation tab: 'home', 'workouts', 'nutrition', 'progress', 'profile'
   const [currentTab, setCurrentTab] = useState('home');
   const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
@@ -150,6 +168,9 @@ export default function App() {
           if (data.activityLogs) setActivityLogs(data.activityLogs);
           if (data.measurements) setMeasurements(data.measurements);
           if (data.photos) setPhotos(data.photos);
+          if (data.customRoutines) setCustomRoutines(data.customRoutines);
+          if (data.spotifyState) setSpotifyState(data.spotifyState);
+          if (data.appleWatchData) setAppleWatchData(data.appleWatchData);
           if (!hasUrlStepsOverride && data.todaySteps) setTodaySteps(data.todaySteps);
           if (!hasUrlStepsOverride && data.stepLogs) setStepLogs(data.stepLogs);
         }
@@ -177,6 +198,9 @@ export default function App() {
     localStorage.setItem('gymtrack_photos', JSON.stringify(photos));
     localStorage.setItem('gymtrack_today_steps', JSON.stringify(todaySteps));
     localStorage.setItem('gymtrack_step_logs', JSON.stringify(stepLogs));
+    localStorage.setItem('gymtrack_custom_routines', JSON.stringify(customRoutines));
+    localStorage.setItem('gymtrack_spotify_state', JSON.stringify(spotifyState));
+    localStorage.setItem('gymtrack_apple_watch', JSON.stringify(appleWatchData));
 
     if (!hasHydratedRef.current) return;
 
@@ -196,10 +220,13 @@ export default function App() {
         measurements,
         photos,
         todaySteps,
-        stepLogs
+        stepLogs,
+        customRoutines,
+        spotifyState,
+        appleWatchData
       });
     }, 1500);
-  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs]);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData]);
 
   // Start Workout helper dynamically synced with today's real routine
   const handleStartWorkout = (targetSplit) => {
@@ -450,6 +477,12 @@ export default function App() {
             onNavigateTab={(tab) => setCurrentTab(tab)}
             onOpenQuickAdd={() => setShowQuickActionModal(true)}
             onOpenMobileModal={() => setShowMobileConnectModal(true)}
+            spotifyState={spotifyState}
+            setSpotifyState={setSpotifyState}
+            appleWatchData={appleWatchData}
+            setAppleWatchData={setAppleWatchData}
+            setWeightLogs={setWeightLogs}
+            onRecordActivity={recordActivity}
           />
         )}
 
@@ -482,6 +515,10 @@ export default function App() {
               weeklySplit={weeklySplit}
               setWeeklySplit={setWeeklySplit}
               onRecordActivity={recordActivity}
+              customRoutines={customRoutines}
+              setCustomRoutines={setCustomRoutines}
+              spotifyState={spotifyState}
+              setSpotifyState={setSpotifyState}
             />
           </div>
         )}
@@ -615,19 +652,29 @@ export default function App() {
                 measurements,
                 photos,
                 todaySteps,
-                stepLogs
+                stepLogs,
+                customRoutines,
+                spotifyState,
+                appleWatchData
               }}
               onOpenActivityFeed={() => setShowActivityFeed(true)}
-              onResetDatabase={async () => {
-                if (confirm('Reset database to default state?')) {
-                  localStorage.clear();
-                  try {
-                    await fetch('/api/reset', { method: 'POST' });
-                  } catch {
-                    // Static deployments reset cleanly via localStorage
-                  }
-                  window.location.reload();
-                }
+              onResetDatabase={() => setShowResetConfirm(true)}
+              spotifyProps={{
+                spotifyState,
+                setSpotifyState,
+                onRecordActivity: recordActivity
+              }}
+              appleWatchProps={{
+                appleWatchData,
+                setAppleWatchData,
+                todaySteps,
+                setTodaySteps,
+                stepLogs,
+                setStepLogs,
+                userProfile,
+                setWeightLogs,
+                setUserProfile,
+                onRecordActivity: recordActivity
               }}
             />
           </div>
@@ -664,6 +711,23 @@ export default function App() {
         activityLogs={activityLogs}
         onDeleteActivity={(id) => setActivityLogs(prev => (prev || []).filter(a => a.id !== id))}
         onNavigateTab={setCurrentTab}
+      />
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Reset All Data to Default?"
+        message="This will restore TRIBE back to default seed data across local storage and your connected backend."
+        confirmText="Reset Database"
+        onCancel={() => setShowResetConfirm(false)}
+        onConfirm={async () => {
+          localStorage.clear();
+          try {
+            await fetch('/api/reset', { method: 'POST' });
+          } catch {
+            // Static deployments reset cleanly via localStorage
+          }
+          window.location.reload();
+        }}
       />
 
       {/* Mobile Phone QR & PWA Setup Modal */}

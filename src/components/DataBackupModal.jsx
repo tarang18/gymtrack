@@ -10,17 +10,21 @@ import {
   INITIAL_NUTRITION_TODAY 
 } from '../data/initialData';
 
+import ConfirmDialog from './ConfirmDialog';
+
 export default function DataBackupModal({
   isOpen,
   onClose,
   allState,
   restoreAllState
 }) {
-  if (!isOpen) return null;
-
   const [activeTab, setActiveTab] = useState('data'); // 'data' or 'profile'
   const [profileForm, setProfileForm] = useState(allState.userProfile);
   const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [confirmAction, setConfirmAction] = useState(null); // 'demo' | 'reset' | null
+
+  if (!isOpen) return null;
 
   // Export all data to JSON
   const handleExportJSON = () => {
@@ -51,12 +55,13 @@ export default function DataBackupModal({
         const parsed = JSON.parse(event.target.result);
         if (parsed.weightLogs && parsed.workoutLogs) {
           restoreAllState(parsed);
+          setErrorMsg('');
           showNotice('Data restored successfully from backup!');
         } else {
-          alert('Invalid FitPulse backup file.');
+          setErrorMsg('Invalid FitPulse backup file.');
         }
       } catch (err) {
-        alert('Failed to parse JSON file.');
+        setErrorMsg('Failed to parse JSON file.');
       }
     };
     reader.readAsText(file);
@@ -64,35 +69,12 @@ export default function DataBackupModal({
 
   // Load 30-Day Elite Demo Data
   const handleLoadDemoData = () => {
-    if (confirm('Load 30-day realistic sample data? This will populate daily weigh-ins, progress photos, workout history, PRs, and body measurements.')) {
-      const demoData = {
-        userProfile: INITIAL_USER_PROFILE,
-        weightLogs: generateSampleWeightLogs(),
-        photos: generateSampleProgressPhotos(),
-        workoutLogs: SAMPLE_WORKOUT_LOGS,
-        personalRecords: INITIAL_PERSONAL_RECORDS,
-        measurements: INITIAL_BODY_MEASUREMENTS,
-        nutritionToday: INITIAL_NUTRITION_TODAY
-      };
-      restoreAllState(demoData);
-      showNotice('Loaded 30-Day Elite Demo Data!');
-    }
+    setConfirmAction('demo');
   };
 
   // Clear / Reset All Data
   const handleResetData = () => {
-    if (confirm('Are you sure you want to erase all data? This cannot be undone.')) {
-      restoreAllState({
-        userProfile: INITIAL_USER_PROFILE,
-        weightLogs: [],
-        photos: [],
-        workoutLogs: [],
-        personalRecords: {},
-        measurements: [],
-        nutritionToday: { date: new Date().toISOString().split('T')[0], waterGlasses: 0, meals: [] }
-      });
-      showNotice('All data has been reset.');
-    }
+    setConfirmAction('reset');
   };
 
   const handleSaveProfile = (e) => {
@@ -281,6 +263,51 @@ export default function DataBackupModal({
         )}
 
       </div>
+
+      {errorMsg && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-rose-500/90 text-white text-xs font-bold shadow-xl">
+          {errorMsg}
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction === 'demo' ? 'Load 30-Day Demo Data?' : 'Erase All Data?'}
+        message={
+          confirmAction === 'demo'
+            ? 'This will populate daily weigh-ins, progress photos, workout history, PRs, and body measurements.'
+            : 'Are you sure you want to erase all logged workouts, weights, meals, and measurements? This cannot be undone.'
+        }
+        confirmText={confirmAction === 'demo' ? 'Load Demo' : 'Erase Data'}
+        variant={confirmAction === 'demo' ? 'accent' : 'danger'}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          if (confirmAction === 'demo') {
+            restoreAllState({
+              userProfile: INITIAL_USER_PROFILE,
+              weightLogs: generateSampleWeightLogs(),
+              photos: generateSampleProgressPhotos(),
+              workoutLogs: SAMPLE_WORKOUT_LOGS,
+              personalRecords: INITIAL_PERSONAL_RECORDS,
+              measurements: INITIAL_BODY_MEASUREMENTS,
+              nutritionToday: INITIAL_NUTRITION_TODAY
+            });
+            showNotice('Loaded 30-Day Elite Demo Data!');
+          } else {
+            restoreAllState({
+              userProfile: INITIAL_USER_PROFILE,
+              weightLogs: [],
+              photos: [],
+              workoutLogs: [],
+              personalRecords: {},
+              measurements: [],
+              nutritionToday: { date: new Date().toISOString().split('T')[0], waterGlasses: 0, meals: [] }
+            });
+            showNotice('All data has been reset.');
+          }
+          setConfirmAction(null);
+        }}
+      />
     </div>
   );
 }

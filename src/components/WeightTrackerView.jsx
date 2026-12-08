@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { calculateBMI, kgToLbs, lbsToKg, calculateMovingAverage } from '../utils/helpers';
 import { apiLogWeight } from '../utils/apiClient';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function WeightTrackerView({ 
   weightLogs, 
@@ -31,6 +32,7 @@ export default function WeightTrackerView({
   // Modal / Form state
   const [showLogModal, setShowLogModal] = useState(false);
   const [showHeightModal, setShowHeightModal] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [tempHeight, setTempHeight] = useState(userProfile.heightCm || 175);
   const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
   const [formWeight, setFormWeight] = useState('');
@@ -149,9 +151,7 @@ export default function WeightTrackerView({
   };
 
   const handleDelete = (id) => {
-    if (confirm('Delete this weight entry?')) {
-      setWeightLogs(weightLogs.filter(l => l.id !== id));
-    }
+    setPendingDeleteId(id);
   };
 
   // Export CSV
@@ -746,6 +746,18 @@ export default function WeightTrackerView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDeleteId)}
+        title="Delete Weight Entry?"
+        message="This will remove the selected weigh-in from your history."
+        confirmText="Delete"
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={() => {
+          setWeightLogs(weightLogs.filter(l => l.id !== pendingDeleteId));
+          setPendingDeleteId(null);
+        }}
+      />
 
     </div>
   );

@@ -201,5 +201,28 @@ export const DEFAULT_DATABASE = {
     { date: daysAgo(2), steps: 8750, goal: 10000, distanceKm: 6.35, caloriesBurned: 350, activeMinutes: 80 },
     { date: daysAgo(1), steps: 10240, goal: 10000, distanceKm: 7.44, caloriesBurned: 410, activeMinutes: 93 },
     { date: daysAgo(0), steps: 8420, goal: 10000, distanceKm: 6.12, caloriesBurned: 337, activeMinutes: 77 }
-  ]
+  ],
+  customRoutines: [],
+  spotifyState: {
+    connected: false,
+    mode: 'disconnected',
+    clientId: '',
+    currentTrack: null,
+    playlists: [],
+    lastSyncedAt: null
+  },
+  appleWatchData: {
+    connected: false,
+    deviceName: 'Apple Watch',
+    date: daysAgo(0),
+    steps: 8420,
+    activeCalories: 460,
+    avgHeartRate: 74,
+    restingHeartRate: 58,
+    exerciseMinutes: 42,
+    sleepHours: 7.4,
+    recentDays: [],
+    syncedAt: null,
+    source: 'default'
+  }
 };
