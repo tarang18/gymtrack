@@ -18,12 +18,28 @@ import {
   ArrowRight,
   CheckCircle2,
   Layers,
-  Eye
+  Eye,
+  Calculator
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
+import ConfirmDialog from './ConfirmDialog';
+import SpotifyMonitorCard from './SpotifyMonitorCard';
 import { apiLogWorkout } from '../utils/apiClient';
+
+function computePlatesPerSide(targetWeight, barWeight, isMetric) {
+  const plates = isMetric ? [25, 20, 15, 10, 5, 2.5, 1.25] : [45, 35, 25, 10, 5, 2.5];
+  let perSide = Math.max(0, (targetWeight - barWeight) / 2);
+  const loaded = [];
+  for (const p of plates) {
+    while (perSide + 0.001 >= p) {
+      loaded.push(p);
+      perSide -= p;
+    }
+  }
+  return { loaded, remainder: Math.round(perSide * 100) / 100 };
+}
 
 export default function WorkoutTrackerView({
   activeWorkout,
@@ -38,7 +54,11 @@ export default function WorkoutTrackerView({
   setUserProfile,
   weeklySplit,
   setWeeklySplit,
-  onRecordActivity
+  onRecordActivity,
+  customRoutines = [],
+  setCustomRoutines,
+  spotifyState,
+  setSpotifyState
 }) {
   const isMetric = unitSystem === 'metric';
   const unitLabel = isMetric ? 'kg' : 'lbs';
@@ -52,6 +72,15 @@ export default function WorkoutTrackerView({
   const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
   const [newPRNotification, setNewPRNotification] = useState(null);
   const [completedSummary, setCompletedSummary] = useState(null);
+  const [noticeBanner, setNoticeBanner] = useState('');
+  const [confirmState, setConfirmState] = useState(null);
+  const [showPlateModal, setShowPlateModal] = useState(false);
+  const [plateTargetWeight, setPlateTargetWeight] = useState(isMetric ? 100 : 225);
+  const [plateBarWeight, setPlateBarWeight] = useState(isMetric ? 20 : 45);
+  const [showCreateRoutineModal, setShowCreateRoutineModal] = useState(false);
+  const [newRoutineName, setNewRoutineName] = useState('');
+  const [newRoutineCategory, setNewRoutineCategory] = useState('Custom Split');
+  const [newRoutineExIds, setNewRoutineExIds] = useState(['bench_press', 'incline_db_press']);
   const [selectedTutorialExercise, setSelectedTutorialExercise] = useState(null);
   const [expandedWorkoutId, setExpandedWorkoutId] = useState(null);
 
@@ -129,7 +158,8 @@ export default function WorkoutTrackerView({
     if (!activeWorkout) return;
     const exists = activeWorkout.exercises.find(e => e.exerciseId === exercise.id);
     if (exists) {
-      alert(`${exercise.name} is already in this workout!`);
+      setNoticeBanner(`${exercise.name} is already in this workout.`);
+      setTimeout(() => setNoticeBanner(''), 3500);
       return;
     }
 
@@ -331,18 +361,54 @@ export default function WorkoutTrackerView({
 
   // Discard workout
   const handleCancelWorkout = () => {
-    if (confirm('Discard this workout in progress? All uncompleted sets will be lost.')) {
-      setActiveWorkout(null);
-      setSubTab('routines');
-    }
+    setConfirmState({
+      title: 'Discard Active Workout?',
+      message: 'All uncompleted sets in this live workout will be lost.',
+      confirmText: 'Discard',
+      onConfirm: () => {
+        setActiveWorkout(null);
+        setSubTab('routines');
+        setConfirmState(null);
+      }
+    });
   };
 
   // Delete completed workout from history
   const handleDeleteWorkout = (id) => {
-    if (confirm('Delete this workout session from history?')) {
-      const updated = workoutLogs.filter(w => w.id !== id);
-      setWorkoutLogs(updated);
+    setConfirmState({
+      title: 'Delete Workout Log?',
+      message: 'Remove this completed session from your workout history?',
+      confirmText: 'Delete',
+      onConfirm: () => {
+        setWorkoutLogs(workoutLogs.filter(w => w.id !== id));
+        setConfirmState(null);
+      }
+    });
+  };
+
+  const handleSaveCustomRoutine = (e) => {
+    e.preventDefault();
+    if (!newRoutineName.trim() || newRoutineExIds.length === 0 || !setCustomRoutines) return;
+    const routineObj = {
+      id: `custom_${Date.now()}`,
+      name: newRoutineName.trim(),
+      category: newRoutineCategory.trim() || 'Custom',
+      description: `Custom ${newRoutineExIds.length}-exercise routine created in TRIBE`,
+      isCustom: true,
+      exercises: newRoutineExIds.map(id => ({ exerciseId: id, targetSets: 3, targetReps: '8-12' }))
+    };
+    setCustomRoutines([routineObj, ...(customRoutines || [])]);
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'workout',
+        title: `Created Routine: ${routineObj.name}`,
+        description: `${routineObj.exercises.length} exercises (${routineObj.category})`,
+        icon: 'Dumbbell',
+        badgeColor: 'lime'
+      });
     }
+    setNewRoutineName('');
+    setShowCreateRoutineModal(false);
   };
 
   // Filter exercises
@@ -444,6 +510,15 @@ export default function WorkoutTrackerView({
         </div>
       )}
 
+      {noticeBanner && (
+        <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-bold flex items-center justify-between gap-2">
+          <span>{noticeBanner}</span>
+          <button type="button" onClick={() => setNoticeBanner('')} className="text-amber-300 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* PR Celebration Banner */}
       {newPRNotification && (
         <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border border-amber-500/40 text-amber-300 flex items-center justify-between shadow-xl animate-bounce-short">
@@ -506,14 +581,34 @@ export default function WorkoutTrackerView({
                       </h1>
                     </button>
 
-                    <button
-                      onClick={() => setShowExerciseDrawer(true)}
-                      className="text-xs font-mono font-bold text-slate-400 tracking-wider hover:text-white transition-colors"
-                      title="Click to switch exercise"
-                    >
-                      <span>{counterDisplay}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowPlateModal(true)}
+                        className="p-1.5 rounded-lg bg-[#14161f] border border-[#232734] text-slate-300 hover:text-[#ccff00] transition-colors"
+                        title="Barbell Plate Calculator"
+                      >
+                        <Calculator className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setShowExerciseDrawer(true)}
+                        className="text-xs font-mono font-bold text-slate-400 tracking-wider hover:text-white transition-colors"
+                        title="Click to switch exercise"
+                      >
+                        <span>{counterDisplay}</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {/* Mini Live Spotify Monitor during Active Set */}
+                  {(spotifyState?.connected || spotifyState?.currentTrack) && (
+                    <SpotifyMonitorCard
+                      spotifyState={spotifyState}
+                      setSpotifyState={setSpotifyState}
+                      onRecordActivity={onRecordActivity}
+                      compact
+                    />
+                  )}
 
                   {/* HERO EXERCISE CARD: Photo Backdrop + Big Bold Condensed Title */}
                   <div className="relative overflow-hidden rounded-3xl bg-[#0c0d12] border border-[#1a1d26] min-h-[220px] flex flex-col justify-end p-5 shadow-2xl">
@@ -790,33 +885,67 @@ export default function WorkoutTrackerView({
       {/* ========================================================================= */}
       {subTab === 'routines' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-white">Preset Workout Routines</h2>
-              <p className="text-xs text-slate-400">Launch a curated routine or build a custom session from scratch.</p>
+              <h2 className="text-lg font-extrabold text-white">Workout Routines &amp; Tools</h2>
+              <p className="text-xs text-slate-400">Launch a routine, create custom splits, or compute barbell plates.</p>
             </div>
-            <button
-              onClick={() => handleStartWorkout(null)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold"
-            >
-              <Plus className="w-4 h-4" /> Start Empty Workout
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPlateModal(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#12141c] hover:bg-[#191d28] text-slate-200 border border-[#232734] text-xs font-bold"
+              >
+                <Calculator className="w-3.5 h-3.5 text-[#ccff00]" /> Plate Calc
+              </button>
+              {setCustomRoutines && (
+                <button
+                  type="button"
+                  onClick={() => setShowCreateRoutineModal(true)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black text-xs font-black uppercase"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Custom Routine
+                </button>
+              )}
+              <button
+                onClick={() => handleStartWorkout(null)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold"
+              >
+                <Plus className="w-3.5 h-3.5" /> Empty Session
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {PRESET_ROUTINES.map(routine => (
+            {[...(customRoutines || []), ...PRESET_ROUTINES].map(routine => (
               <div 
                 key={routine.id}
                 className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between shadow-lg"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+                    <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${
+                      routine.isCustom
+                        ? 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]'
+                        : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                    }`}>
                       {routine.category}
                     </span>
-                    <span className="text-xs text-slate-500 font-mono font-semibold">
-                      {routine.exercises.length} Exercises
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-slate-500 font-mono font-semibold">
+                        {routine.exercises.length} Exercises
+                      </span>
+                      {routine.isCustom && setCustomRoutines && (
+                        <button
+                          type="button"
+                          onClick={() => setCustomRoutines(customRoutines.filter(r => r.id !== routine.id))}
+                          className="text-slate-500 hover:text-rose-400 transition-colors"
+                          title="Delete custom routine"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <h3 className="text-lg font-black text-white">{routine.name}</h3>
                   <p className="text-xs text-slate-400 mt-1 mb-4">{routine.description}</p>
@@ -1241,6 +1370,180 @@ export default function WorkoutTrackerView({
           onAddToWorkout={activeWorkout ? handleAddExerciseToActive : null}
         />
       )}
+
+      {/* Barbell Plate Loader Calculator Modal */}
+      {showPlateModal && (
+        <div
+          onClick={() => setShowPlateModal(false)}
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
+              <div className="flex items-center gap-2">
+                <Calculator className="w-5 h-5 text-[#ccff00]" />
+                <h3 className="font-condensed font-black text-base text-white uppercase tracking-wider">
+                  Barbell Plate Calculator
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPlateModal(false)}
+                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#ccff00] mb-1">
+                  Target ({unitLabel})
+                </label>
+                <input
+                  type="number"
+                  step="2.5"
+                  value={plateTargetWeight}
+                  onChange={(e) => setPlateTargetWeight(parseFloat(e.target.value) || 0)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-base font-bold text-center focus:border-[#ccff00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">
+                  Barbell ({unitLabel})
+                </label>
+                <input
+                  type="number"
+                  value={plateBarWeight}
+                  onChange={(e) => setPlateBarWeight(parseFloat(e.target.value) || 0)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-base font-bold text-center focus:border-[#ccff00] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {(() => {
+              const { loaded, remainder } = computePlatesPerSide(plateTargetWeight, plateBarWeight, isMetric);
+              return (
+                <div className="p-4 rounded-2xl bg-[#12141c] border border-[#1f2330] space-y-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Load Per Side</div>
+                  {loaded.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {loaded.map((p, i) => (
+                        <span
+                          key={i}
+                          className="px-3 py-1.5 rounded-xl bg-[#ccff00] text-black font-mono font-black text-xs shadow"
+                        >
+                          {p} {unitLabel}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-slate-400">Empty bar (or increase target above barbell weight).</div>
+                  )}
+                  {remainder > 0 && (
+                    <div className="text-[10px] text-amber-300 font-mono">
+                      Remaining per side: {remainder} {unitLabel}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* Create Custom Routine Modal */}
+      {showCreateRoutineModal && (
+        <div
+          onClick={() => setShowCreateRoutineModal(false)}
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
+              <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
+                Create Custom Routine
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateRoutineModal(false)}
+                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveCustomRoutine} className="space-y-3 flex-1 flex flex-col overflow-hidden">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={newRoutineName}
+                  onChange={(e) => setNewRoutineName(e.target.value)}
+                  placeholder="Routine Name (e.g. Arms + Abs)"
+                  className="px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                  required
+                />
+                <input
+                  type="text"
+                  value={newRoutineCategory}
+                  onChange={(e) => setNewRoutineCategory(e.target.value)}
+                  placeholder="Category"
+                  className="px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                />
+              </div>
+
+              <div className="text-[10px] font-mono uppercase text-slate-400">
+                Select Exercises ({newRoutineExIds.length} chosen)
+              </div>
+              <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
+                {EXERCISE_LIBRARY.map(ex => {
+                  const selected = newRoutineExIds.includes(ex.id);
+                  return (
+                    <button
+                      type="button"
+                      key={ex.id}
+                      onClick={() =>
+                        setNewRoutineExIds(prev =>
+                          prev.includes(ex.id) ? prev.filter(id => id !== ex.id) : [...prev, ex.id]
+                        )
+                      }
+                      className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between text-xs transition-all ${
+                        selected
+                          ? 'bg-[#ccff00]/15 border-[#ccff00]/50 text-white'
+                          : 'bg-[#14161f] border-[#232734] text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <span>{ex.name} <span className="text-[10px] text-slate-500">({ex.muscle})</span></span>
+                      {selected && <Check className="w-4 h-4 text-[#ccff00]" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="submit"
+                disabled={!newRoutineName.trim() || newRoutineExIds.length === 0}
+                className="w-full py-3 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] disabled:opacity-50 text-black font-black text-xs uppercase tracking-wider"
+              >
+                Save Custom Routine
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title}
+        message={confirmState?.message}
+        confirmText={confirmState?.confirmText}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => confirmState?.onConfirm?.()}
+      />
 
     </div>
   );
