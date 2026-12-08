@@ -51,6 +51,7 @@ export default function StepTrackerCard({
   const [syncNotice, setSyncNotice] = useState('');
   const [copiedShortcutUrl, setCopiedShortcutUrl] = useState(false);
   const [liveSessionSteps, setLiveSessionSteps] = useState(0);
+  const [nativeBridgeState, setNativeBridgeState] = useState(null);
 
   // Stride length formula: height in meters * 0.415
   const heightM = (userProfile?.heightCm || 175) / 100;
@@ -105,6 +106,38 @@ export default function StepTrackerCard({
       const nextUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', nextUrl);
     }
+  }, [commitStepsUpdate, strideM]);
+
+  // 1.5 Native Android Health Connect & OnePlus Hardware Step Counter Bridge
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const applyNativeSteps = (detail) => {
+      if (!detail || !detail.isNativeAndroid) return;
+      setNativeBridgeState(detail);
+      if (typeof detail.steps === 'number' && detail.steps >= 0) {
+        commitStepsUpdate((prev) =>
+          buildStepSnapshot(prev, detail.steps, prev?.goal || 10000, strideM, detail.source || 'health-connect')
+        );
+      }
+    };
+
+    const handleNativeEvent = (event) => applyNativeSteps(event.detail);
+    window.addEventListener('nativePhoneSteps', handleNativeEvent);
+
+    if (window.TribeAndroidBridge) {
+      try {
+        const initial = JSON.parse(window.TribeAndroidBridge.getStepStatusJson());
+        applyNativeSteps(initial);
+      } catch {
+        // Ignore parse error
+      }
+      window.TribeAndroidBridge.refreshStepsNow();
+    }
+
+    return () => {
+      window.removeEventListener('nativePhoneSteps', handleNativeEvent);
+    };
   }, [commitStepsUpdate, strideM]);
 
   // 2. Auto-start mobile hardware accelerometer on mount when permitted without gesture (Android/Chrome)
@@ -345,7 +378,13 @@ export default function StepTrackerCard({
               Daily Steps Counter
             </h3>
             <p className="text-[10px] font-mono text-[#8e95a5] uppercase mt-0.5 truncate">
-              {isSensorActive
+              {nativeBridgeState?.isNativeAndroid
+                ? nativeBridgeState.source === 'health-connect'
+                  ? `Health Connect · ${nativeBridgeState.deviceModel || 'Phone Sync'}`
+                  : nativeBridgeState.source === 'hardware-step-counter'
+                  ? `Hardware Step Sensor · ${nativeBridgeState.deviceModel || 'Live'}`
+                  : 'Tap Allow Health to read phone steps'
+                : isSensorActive
                 ? `Auto Sensor Live${liveSessionSteps > 0 ? ` · +${liveSessionSteps} walked` : ''}`
                 : sensorStatus === 'needs_tap'
                 ? 'Tap Sensor to Allow iPhone Motion'
@@ -379,7 +418,15 @@ export default function StepTrackerCard({
 
           {/* Phone Health Sync Button */}
           <button
-            onClick={() => setShowHealthSyncModal(true)}
+            onClick={() => {
+              if (window.TribeAndroidBridge) {
+                window.TribeAndroidBridge.refreshStepsNow();
+                setSyncNotice('Refreshing steps from OnePlus / Health Connect...');
+                setTimeout(() => setSyncNotice(''), 2500);
+              } else {
+                setShowHealthSyncModal(true);
+              }
+            }}
             className="p-1.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00]/50 text-[#ccff00] transition-colors"
             title="Fetch Steps from Phone Health (Apple Health / Google Fit)"
           >
@@ -402,7 +449,9 @@ export default function StepTrackerCard({
       </div>
 
       {/* Sync / Sensor Feedback Banner */}
-      {(syncNotice || sensorStatus === 'needs_tap' || sensorStatus === 'denied') && (
+      {(syncNotice ||
+        (nativeBridgeState?.isNativeAndroid && nativeBridgeState.source === 'permission-needed') ||
+        (!nativeBridgeState?.isNativeAndroid && (sensorStatus === 'needs_tap' || sensorStatus === 'denied'))) && (
         <div
           className={`mt-3 px-3 py-2 rounded-xl text-[11px] font-mono flex items-center justify-between gap-2 border ${
             syncNotice
@@ -412,16 +461,24 @@ export default function StepTrackerCard({
         >
           <span className="truncate">
             {syncNotice ||
-              (sensorStatus === 'needs_tap'
+              (nativeBridgeState?.isNativeAndroid
+                ? 'Grant Physical Activity & Health Connect permissions to read phone steps.'
+                : sensorStatus === 'needs_tap'
                 ? 'iOS requires 1 tap to stream live steps from your iPhone motion sensor.'
                 : 'Motion access blocked. Enable Motion & Orientation in browser settings or use Phone Health Sync.')}
           </span>
           {!syncNotice && (
             <button
-              onClick={sensorStatus === 'needs_tap' ? handleToggleSensor : () => setShowHealthSyncModal(true)}
+              onClick={
+                nativeBridgeState?.isNativeAndroid
+                  ? () => window.TribeAndroidBridge?.requestStepPermissions()
+                  : sensorStatus === 'needs_tap'
+                  ? handleToggleSensor
+                  : () => setShowHealthSyncModal(true)
+              }
               className="px-2 py-0.5 rounded-lg bg-[#ccff00] text-black font-bold text-[10px] shrink-0"
             >
-              {sensorStatus === 'needs_tap' ? 'Enable' : 'Sync'}
+              {nativeBridgeState?.isNativeAndroid || sensorStatus === 'needs_tap' ? 'Enable' : 'Sync'}
             </button>
           )}
         </div>
@@ -590,6 +647,37 @@ export default function StepTrackerCard({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {/* Method 0 (Inside OnePlus / Android Native App): Direct Health Connect */}
+            {nativeBridgeState?.isNativeAndroid && (
+              <div className="p-3.5 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/40 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-condensed font-black text-[#ccff00] uppercase tracking-wider">
+                    OnePlus / Android Direct Sync
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-[#ccff00]/20 text-[#ccff00]">
+                    {nativeBridgeState.source}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300">
+                  Reads today&apos;s total directly from Android Health Connect &amp; hardware step sensor.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => window.TribeAndroidBridge?.refreshStepsNow()}
+                    className="py-2 rounded-xl bg-[#ccff00] text-black font-condensed font-black uppercase text-xs tracking-wider"
+                  >
+                    Fetch Now
+                  </button>
+                  <button
+                    onClick={() => window.TribeAndroidBridge?.requestStepPermissions()}
+                    className="py-2 rounded-xl bg-[#0c0d12] border border-[#ccff00]/40 text-[#ccff00] font-condensed font-black uppercase text-xs tracking-wider"
+                  >
+                    Permissions
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Method 1: Live Phone Accelerometer */}
             <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] space-y-2">
