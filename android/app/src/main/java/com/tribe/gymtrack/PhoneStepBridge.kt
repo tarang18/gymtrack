@@ -108,11 +108,11 @@ class PhoneStepBridge(
             prefs.edit().putLong("daily_steps", dailySteps).apply()
         }
 
-        // Only emit hardware steps directly if Health Connect hasn't synced a larger OS total
-        val lastHcSteps = prefs.getLong("last_hc_steps", -1L)
-        if (lastHcSteps <= 0L) {
-            emitToWeb(buildStatusJson(steps = dailySteps, source = "hardware-step-counter", hcGranted = false))
-        }
+        val hcDate = prefs.getString("hc_date", null)
+        val lastHcSteps = if (hcDate == today) prefs.getLong("last_hc_steps", -1L) else -1L
+        val bestSteps = if (lastHcSteps >= 0L) maxOf(dailySteps, lastHcSteps) else dailySteps
+        val activeSource = if (lastHcSteps >= dailySteps && lastHcSteps > 0L) "health-connect" else "hardware-step-counter"
+        emitToWeb(buildStatusJson(steps = bestSteps, source = activeSource, hcGranted = lastHcSteps >= 0L))
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

@@ -59,7 +59,7 @@ export default function WeightTrackerView({
   // Latest and starting stats
   const latestLog = sortedLogs[sortedLogs.length - 1] || { weightKg: userProfile.startingWeightKg };
   const firstLog = sortedLogs[0] || { weightKg: userProfile.startingWeightKg };
-  const currentWeightKg = latestLog.weightKg;
+  const currentWeightKg = userProfile.currentWeightKg ?? latestLog.weightKg;
   const targetWeightKg = userProfile.targetWeightKg;
   const startingWeightKg = userProfile.startingWeightKg || firstLog.weightKg;
 
@@ -222,17 +222,17 @@ export default function WeightTrackerView({
             <span className="text-3xl sm:text-4xl font-condensed font-black text-white">{currentDisplay}</span>
             <span className="text-xs font-mono font-bold text-[#8e95a5]">{unitLabel}</span>
           </div>
-          <div className="flex items-center gap-1 mt-2 text-xs font-mono font-bold">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-2 text-xs font-mono font-bold">
             {totalChangeKg <= 0 ? (
-              <span className="text-[#ccff00] flex items-center">
-                <TrendingDown className="w-3.5 h-3.5 mr-0.5" /> {totalChangeDisplay} {unitLabel}
+              <span className="text-[#ccff00] inline-flex items-center whitespace-nowrap">
+                <TrendingDown className="w-3.5 h-3.5 mr-0.5 shrink-0" /> {totalChangeDisplay} {unitLabel}
               </span>
             ) : (
-              <span className="text-rose-400 flex items-center">
-                <TrendingUp className="w-3.5 h-3.5 mr-0.5" /> +{totalChangeDisplay} {unitLabel}
+              <span className="text-[#ccff00] inline-flex items-center whitespace-nowrap">
+                <TrendingUp className="w-3.5 h-3.5 mr-0.5 shrink-0" /> +{totalChangeDisplay} {unitLabel}
               </span>
             )}
-            <span className="text-slate-500 font-normal">since start</span>
+            <span className="text-slate-500 font-normal whitespace-nowrap">since start</span>
           </div>
         </div>
 
@@ -311,14 +311,14 @@ export default function WeightTrackerView({
             <h3 className="text-lg font-condensed font-black text-white uppercase tracking-wider flex items-center gap-2">
               Weight Progression & 7-Day Trend
             </h3>
-            <div className="flex items-center gap-4 text-xs font-mono text-[#8e95a5] mt-1">
-              <span className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono text-[#8e95a5] mt-1.5">
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00]"></span> Daily Weigh-In
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="w-2.5 h-2.5 rounded-full bg-white"></span> 7-Day Smoothed
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="w-3 h-0.5 bg-rose-400 border-b border-dashed border-rose-400"></span> Goal Line
               </span>
             </div>

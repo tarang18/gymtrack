@@ -362,7 +362,7 @@ export default function StepTrackerCard({
       <div className="absolute top-0 right-0 w-36 h-36 bg-[#ccff00]/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Header Row */}
-      <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-[#1a1d26]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#1a1d26]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center transition-all ${
@@ -374,21 +374,21 @@ export default function StepTrackerCard({
             <Footprints className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base leading-none">
-              Daily Steps Counter
+            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base leading-none whitespace-nowrap">
+              Daily Steps
             </h3>
-            <p className="text-[10px] font-mono text-[#8e95a5] uppercase mt-0.5 truncate">
+            <p className="text-[10px] font-mono text-[#8e95a5] uppercase mt-1 leading-tight">
               {nativeBridgeState?.isNativeAndroid
                 ? nativeBridgeState.source === 'health-connect'
                   ? `Health Connect · ${nativeBridgeState.deviceModel || 'Phone Sync'}`
                   : nativeBridgeState.source === 'hardware-step-counter'
-                  ? `Hardware Step Sensor · ${nativeBridgeState.deviceModel || 'Live'}`
-                  : 'Tap Allow Health to read phone steps'
+                  ? `Step Sensor · ${nativeBridgeState.deviceModel || 'Live'}`
+                  : 'Allow Health to sync'
                 : isSensorActive
-                ? `Auto Sensor Live${liveSessionSteps > 0 ? ` · +${liveSessionSteps} walked` : ''}`
+                ? `Auto Sensor Live${liveSessionSteps > 0 ? ` · +${liveSessionSteps}` : ''}`
                 : sensorStatus === 'needs_tap'
-                ? 'Tap Sensor to Allow iPhone Motion'
-                : 'Active Walking & Calorie Burn'}
+                ? 'Motion Ready (Tap Sensor)'
+                : 'Walking & Calorie Burn'}
             </p>
           </div>
         </div>
@@ -459,13 +459,13 @@ export default function StepTrackerCard({
               : 'bg-amber-500/10 border-amber-400/30 text-amber-300'
           }`}
         >
-          <span className="truncate">
+          <span className="leading-snug">
             {syncNotice ||
               (nativeBridgeState?.isNativeAndroid
                 ? 'Grant Physical Activity & Health Connect permissions to read phone steps.'
                 : sensorStatus === 'needs_tap'
-                ? 'iOS requires 1 tap to stream live steps from your iPhone motion sensor.'
-                : 'Motion access blocked. Enable Motion & Orientation in browser settings or use Phone Health Sync.')}
+                ? 'Tap Enable to stream live walking steps from your phone motion sensor.'
+                : 'Motion access blocked. Enable Motion in browser settings or use Phone Health Sync.')}
           </span>
           {!syncNotice && (
             <button

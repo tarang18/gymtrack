@@ -76,6 +76,10 @@ export default function GymTrackProfileView({
     setTimeout(() => setSuccessMsg(''), 4000);
   };
 
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
+  const isStaticCloud = host.endsWith('github.io');
+
   return (
     <div className="space-y-5 pb-24 animate-fade-in select-none">
       
@@ -125,28 +129,33 @@ export default function GymTrackProfileView({
         </div>
       </div>
 
-      {/* Backend Real-Time Persistence Status Card */}
+      {/* Persistence & Sync Status Card */}
       <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1a1d26]">
           <div className="flex items-center gap-2">
             <Server className="w-4 h-4 text-[#ccff00]" />
-            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">Backend & Storage Status</h3>
+            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">Storage &amp; Sync Status</h3>
           </div>
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[11px] font-bold">
-            <span className="w-2 h-2 rounded-full bg-[#ccff00] animate-pulse"></span> Connected to Backend
+            <span className="w-2 h-2 rounded-full bg-[#ccff00] animate-pulse"></span>
+            {isAndroidNative ? 'OnePlus Native Active' : isStaticCloud ? 'Cloud PWA Active' : 'Backend Connected'}
           </span>
         </div>
 
         <div className="py-3 text-xs text-slate-300 space-y-1.5 font-mono">
-          <div className="flex justify-between">
-            <span className="text-slate-500">Database Engine:</span>
-            <span className="text-white font-bold">Node.js JSON Disk DB</span>
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-500">Storage Engine:</span>
+            <span className="text-white font-bold text-right">
+              {isAndroidNative ? 'On-Device + Health Connect' : isStaticCloud ? 'Browser LocalStorage (Offline)' : 'Node / Vercel Cloud DB'}
+            </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-500">File Storage Path:</span>
-            <span className="text-[#ccff00] truncate max-w-[200px]">data/database.json</span>
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-500">Data Scope:</span>
+            <span className="text-[#ccff00] truncate max-w-[200px]">
+              {isAndroidNative ? 'Android App Sandbox' : isStaticCloud ? 'This Device / Browser' : 'data/database.json'}
+            </span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <span className="text-slate-500">Sync State:</span>
             <span className="text-[#ccff00] font-bold">Auto-persisted on all changes</span>
           </div>
@@ -157,7 +166,7 @@ export default function GymTrackProfileView({
             onClick={handleForceSync}
             className="flex-1 py-2.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
           >
-            <ShieldCheck className="w-4 h-4 text-[#ccff00]" /> Force Sync All to Disk
+            <ShieldCheck className="w-4 h-4 text-[#ccff00]" /> {isStaticCloud || isAndroidNative ? 'Save & Verify Local Data' : 'Force Sync All to Disk'}
           </button>
           <button
             onClick={onResetDatabase}
@@ -241,7 +250,11 @@ export default function GymTrackProfileView({
           {/* Live Dynamic BMI Calculator Card */}
           {(() => {
             const calculated = calculateBMI(profileForm.currentWeightKg, profileForm.heightCm);
-            return (
+            const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
+  const isStaticCloud = host.endsWith('github.io');
+
+  return (
               <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono font-bold text-[#8e95a5] uppercase tracking-widest flex items-center gap-1.5">
@@ -259,11 +272,11 @@ export default function GymTrackProfileView({
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="text-[10px] font-mono text-slate-500">
+                <div className="text-right shrink-0">
+                  <div className="text-[10px] font-mono text-slate-500 whitespace-nowrap">
                     Formula: kg / m²
                   </div>
-                  <div className="text-[11px] font-mono font-bold text-[#ccff00] mt-0.5">
+                  <div className="text-[11px] font-mono font-bold text-[#ccff00] mt-0.5 whitespace-nowrap">
                     {profileForm.currentWeightKg || 0} kg / {((profileForm.heightCm || 175) / 100).toFixed(2)} m
                   </div>
                 </div>

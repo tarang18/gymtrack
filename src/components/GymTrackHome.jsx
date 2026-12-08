@@ -81,10 +81,10 @@ export default function GymTrackHome({
     return syncWeeklySplitWithRealDate(weeklySplit, clock);
   }, [weeklySplit, clock]);
 
-  // Selected day focus: Default to PUSH on Tuesday/today (as featured in mockup) or user's selected day
-  const isSelectedTueOrToday = selectedDay === 'Tue' || selectedDay === realTodayKey;
-  const displayFocus = isSelectedTueOrToday ? 'Push' : (effectiveSplit?.find(s => s.day === selectedDay)?.focus || 'Push');
-  const displayMuscle = isSelectedTueOrToday ? 'Chest · Shoulders · Triceps' : (effectiveSplit?.find(s => s.day === selectedDay)?.muscleGroup || 'Chest · Shoulders · Triceps');
+  // Selected day focus synced directly with the user's weekly split schedule
+  const selectedSplitItem = effectiveSplit?.find(s => s.day === selectedDay);
+  const displayFocus = selectedSplitItem?.focus || 'Push';
+  const displayMuscle = selectedSplitItem?.muscleGroup || 'Chest · Shoulders · Triceps';
 
   const activeDaySplit = {
     day: selectedDay,
@@ -99,11 +99,12 @@ export default function GymTrackHome({
     if (weeklySplit) setTempSplit(weeklySplit);
   }, [weeklySplit]);
 
-  // Current Nutrition totals
-  const totalCals = nutritionToday?.meals?.reduce((s, m) => s + (m.calories || 0), 0) || 2640;
-  const totalProtein = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.protein || 0), 0)) || 118;
-  const totalCarbs = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.carbs || 0), 0)) || 342;
-  const totalFat = Math.round(nutritionToday?.meals?.reduce((s, m) => s + (m.fat || 0), 0)) || 78;
+  // Current Nutrition totals (preserve 0 when user clears all meals)
+  const mealsList = nutritionToday?.meals;
+  const totalCals = Array.isArray(mealsList) ? mealsList.reduce((s, m) => s + (m.calories || 0), 0) : 2640;
+  const totalProtein = Array.isArray(mealsList) ? Math.round(mealsList.reduce((s, m) => s + (m.protein || 0), 0)) : 118;
+  const totalCarbs = Array.isArray(mealsList) ? Math.round(mealsList.reduce((s, m) => s + (m.carbs || 0), 0)) : 342;
+  const totalFat = Array.isArray(mealsList) ? Math.round(mealsList.reduce((s, m) => s + (m.fat || 0), 0)) : 78;
 
   const calGoal = userProfile?.dailyCalorieGoal || 2850;
   const proteinGoal = userProfile?.dailyProteinGoal || 125;
@@ -196,9 +197,21 @@ export default function GymTrackHome({
 
         {/* Big Bold Headline */}
         <div className="relative z-10 pt-1">
+          <div className="text-[11px] font-mono font-bold text-[#ccff00] uppercase tracking-widest mb-1">
+            {isViewingToday ? "TODAY'S SESSION" : `${selectedDay.toUpperCase()} SESSION`}
+          </div>
           <div className="font-condensed text-5xl sm:text-6xl font-black text-white tracking-tight uppercase leading-[0.88]">
-            TODAY'S<br />
-            SESSION<br />
+            {isViewingToday ? (
+              <>
+                TODAY&apos;S<br />
+                SESSION<br />
+              </>
+            ) : (
+              <>
+                {selectedDay.toUpperCase()}&apos;S<br />
+                SESSION<br />
+              </>
+            )}
             <span className="text-[#ccff00] italic font-black text-6xl sm:text-7xl drop-shadow-[0_0_35px_rgba(204,255,0,0.45)]">
               {displayFocus.toUpperCase()}
             </span>
@@ -226,7 +239,7 @@ export default function GymTrackHome({
       <div className="grid grid-cols-5 bg-[#0c0d12] border border-[#1a1d26] rounded-2xl overflow-hidden divide-x divide-[#1a1d26] shadow-lg">
         {effectiveSplit?.slice(0, 5).map((item, idx) => {
           const isSelected = item.day === selectedDay;
-          const isCompleted = item.status === 'completed' || item.day === 'Mon' || (item.day === 'Tue' && isViewingToday);
+          const isCompleted = item.status === 'completed';
           return (
             <button
               key={idx}
@@ -357,8 +370,11 @@ export default function GymTrackHome({
         <div className="space-y-2.5">
           {nutritionToday?.meals?.slice(0, 2).map((meal) => {
             const defaultThumb = meal.category === 'Breakfast'
-              ? 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&auto=format&fit=crop&q=80'
+              ? 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&auto=format&fit=crop&q=80'
               : 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=600&auto=format&fit=crop&q=80';
+            const resolvedImage = meal.imageUrl && !meal.imageUrl.includes('1517673132405')
+              ? meal.imageUrl
+              : defaultThumb;
             const subtitle = meal.subtitle || (meal.category === 'Breakfast' ? 'Milk · Oats · Banana' : 'Roti · Dal · Paneer · Curd');
 
             return (
@@ -370,7 +386,7 @@ export default function GymTrackHome({
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1c202a] shrink-0 border border-[#232733]">
                     <img 
-                      src={meal.imageUrl || defaultThumb}
+                      src={resolvedImage}
                       alt={meal.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
