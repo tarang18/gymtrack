@@ -394,6 +394,74 @@ export async function handleApiRoute({ pathname, method, getBody, loadDb, saveDb
     return { status: 200, body: EXERCISE_LIBRARY };
   }
 
+  // 11.5 Apple Watch Health Extraction & Shortcuts Webhook
+  if (pathname === '/api/integrations/apple-watch') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      return { status: 200, body: db.appleWatchData || DEFAULT_DATABASE.appleWatchData };
+    }
+    if (method === 'POST') {
+      const body = await getBody();
+      const today = body.date || new Date().toISOString().split('T')[0];
+      const nextWatch = {
+        ...(db.appleWatchData || DEFAULT_DATABASE.appleWatchData),
+        ...body,
+        connected: true,
+        date: today,
+        syncedAt: new Date().toISOString()
+      };
+      db.appleWatchData = nextWatch;
+
+      if (typeof body.steps === 'number' && body.steps >= 0) {
+        const heightM = (db.userProfile?.heightCm || 175) / 100;
+        const strideM = heightM * 0.415;
+        const updatedSteps = {
+          date: today,
+          steps: parseInt(body.steps, 10),
+          goal: db.todaySteps?.goal || 10000,
+          distanceKm: parseFloat(((body.steps * strideM) / 1000).toFixed(2)),
+          caloriesBurned: body.activeCalories || Math.round(body.steps * 0.04),
+          activeMinutes: body.exerciseMinutes || Math.round(body.steps / 110),
+          source: body.source || 'apple-watch'
+        };
+        db.todaySteps = updatedSteps;
+        if (!Array.isArray(db.stepLogs)) db.stepLogs = [];
+        db.stepLogs = [...db.stepLogs.filter(l => l.date !== today), updatedSteps];
+      }
+
+      appendActivity(db, {
+        type: 'watch',
+        title: `Apple Watch Synced`,
+        description: `${(nextWatch.steps || 0).toLocaleString()} steps • ${nextWatch.activeCalories || 0} kcal • ${nextWatch.avgHeartRate || 0} bpm`,
+        icon: 'Sparkles',
+        badgeColor: 'cyan',
+        date: today
+      });
+
+      await saveDb(db);
+      return { status: 200, body: { success: true, appleWatchData: nextWatch } };
+    }
+  }
+
+  // 11.6 Spotify Playback & State Sync
+  if (pathname === '/api/integrations/spotify') {
+    const db = await loadDb();
+    if (method === 'GET') {
+      return { status: 200, body: db.spotifyState || DEFAULT_DATABASE.spotifyState };
+    }
+    if (method === 'POST') {
+      const body = await getBody();
+      const nextSpotify = {
+        ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
+        ...body,
+        lastSyncedAt: new Date().toISOString()
+      };
+      db.spotifyState = nextSpotify;
+      await saveDb(db);
+      return { status: 200, body: { success: true, spotifyState: nextSpotify } };
+    }
+  }
+
   // 12. Reset to default
   if (pathname === '/api/reset' && method === 'POST') {
     const freshDb = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
