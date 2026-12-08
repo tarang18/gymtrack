@@ -150,7 +150,7 @@ export default function MobilePhoneConnectModal({
               className="w-full py-3.5 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ccff00]/25 flex items-center justify-center gap-2 transition-all"
             >
               <Download className="w-4 h-4 stroke-[3]" />
-              <span>Download Auto-Update APK (v1.2.0)</span>
+              <span>Download Final APK (v1.3.0)</span>
             </a>
           )}
 
