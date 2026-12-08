@@ -19,7 +19,8 @@ import {
   getConfiguredBackendUrl,
   setConfiguredBackendUrl,
   checkBackendHealth,
-  isStaticOnlyHost
+  isStaticOnlyHost,
+  DEFAULT_CLOUD_BACKEND_URL
 } from '../utils/apiClient';
 import { calculateBMI } from '../utils/helpers';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
@@ -138,7 +139,8 @@ export default function GymTrackProfileView({
   const host = typeof window !== 'undefined' ? window.location.hostname : '';
   const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
   const configuredUrl = getConfiguredBackendUrl();
-  const isStaticCloud = host.endsWith('github.io') && !configuredUrl;
+  const effectiveCloudUrl = configuredUrl || ((host.endsWith('github.io') || isAndroidNative) ? DEFAULT_CLOUD_BACKEND_URL : '');
+  const isStaticCloud = host.endsWith('github.io') && !backendLive;
 
   return (
     <div className="space-y-5 pb-24 animate-fade-in select-none">
@@ -198,7 +200,7 @@ export default function GymTrackProfileView({
           </div>
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[11px] font-bold">
             <span className={`w-2 h-2 rounded-full ${backendLive === false && !isAndroidNative && !isStaticCloud ? 'bg-amber-400' : 'bg-[#ccff00] animate-pulse'}`}></span>
-            {backendLive ? (configuredUrl ? 'Cloud API Synced' : 'Backend Connected') : isAndroidNative ? 'OnePlus Native Active' : isStaticCloud ? 'Cloud PWA Active' : 'Local Mode'}
+            {backendLive ? (effectiveCloudUrl ? 'Cloud API Synced' : 'Backend Connected') : isAndroidNative ? 'OnePlus Native Active' : isStaticCloud ? 'Cloud PWA Active' : 'Local Mode'}
           </span>
         </div>
 
@@ -206,13 +208,13 @@ export default function GymTrackProfileView({
           <div className="flex justify-between gap-2">
             <span className="text-slate-500">Storage Engine:</span>
             <span className="text-white font-bold text-right">
-              {backendLive ? (configuredUrl ? 'Custom Cloud API' : 'Node / Vercel Cloud DB') : isAndroidNative ? 'On-Device + Health Connect' : isStaticCloud ? 'Browser LocalStorage (Offline)' : 'LocalStorage Fallback'}
+              {backendLive ? (effectiveCloudUrl ? 'Vercel Cloud Blob DB' : 'Node / Vercel Cloud DB') : isAndroidNative ? 'On-Device + Health Connect' : isStaticCloud ? 'Browser LocalStorage (Offline)' : 'LocalStorage Fallback'}
             </span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-slate-500">Data Scope:</span>
             <span className="text-[#ccff00] truncate max-w-[200px]">
-              {configuredUrl ? configuredUrl : backendLive ? 'data/database.json' : isAndroidNative ? 'Android App Sandbox' : 'This Device / Browser'}
+              {effectiveCloudUrl ? effectiveCloudUrl : backendLive ? 'data/database.json' : isAndroidNative ? 'Android App Sandbox' : 'This Device / Browser'}
             </span>
           </div>
           <div className="flex justify-between gap-2">
