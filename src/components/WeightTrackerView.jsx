@@ -15,13 +15,15 @@ import {
   X
 } from 'lucide-react';
 import { calculateBMI, kgToLbs, lbsToKg, calculateMovingAverage } from '../utils/helpers';
+import { apiLogWeight } from '../utils/apiClient';
 
 export default function WeightTrackerView({ 
   weightLogs, 
   setWeightLogs, 
   userProfile, 
   setUserProfile, 
-  unitSystem 
+  unitSystem,
+  onRecordActivity
 }) {
   const isMetric = unitSystem === 'metric';
   const unitLabel = isMetric ? 'kg' : 'lbs';
@@ -114,6 +116,30 @@ export default function WeightTrackerView({
     const updated = weightLogs.filter(l => l.date !== formDate);
     updated.push(newEntry);
     setWeightLogs(updated);
+
+    // Sync userProfile current weight & body fat if this is the latest entry
+    const latestEntry = [...updated].sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (setUserProfile && latestEntry && latestEntry.date === newEntry.date) {
+      setUserProfile(prev => ({
+        ...prev,
+        currentWeightKg: newEntry.weightKg,
+        ...(newEntry.bodyFatPercent !== undefined ? { bodyFatPercent: newEntry.bodyFatPercent } : {})
+      }));
+    }
+
+    if (onRecordActivity) {
+      const displayW = isMetric ? `${newEntry.weightKg} kg` : `${kgToLbs(newEntry.weightKg)} lbs`;
+      onRecordActivity({
+        type: 'weight',
+        date: formDate,
+        title: 'Recorded Body Weight',
+        description: `${displayW}${newEntry.bodyFatPercent !== undefined ? ` • ${newEntry.bodyFatPercent}% Body Fat` : ''}`,
+        icon: 'Scale',
+        badgeColor: 'lime'
+      });
+    }
+
+    apiLogWeight(newEntry).catch(() => {});
 
     // Reset form
     setFormWeight('');

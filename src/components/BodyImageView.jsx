@@ -22,7 +22,8 @@ export default function BodyImageView({
   photos, 
   setPhotos, 
   weightLogs, 
-  unitSystem 
+  unitSystem,
+  onRecordActivity
 }) {
   const isMetric = unitSystem === 'metric';
   const unitLabel = isMetric ? 'kg' : 'lbs';
@@ -102,6 +103,17 @@ export default function BodyImageView({
 
     const updated = [...photos, newPhoto].sort((a, b) => new Date(a.date) - new Date(b.date));
     setPhotos(updated);
+
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'photo',
+        date: uploadDate,
+        title: `Added Progress Photo (${uploadPose})`,
+        description: weightKg > 0 ? `${isMetric ? `${newPhoto.weightKg} kg` : `${kgToLbs(newPhoto.weightKg)} lbs`}` : `Check-in on ${uploadDate}`,
+        icon: 'Sparkles',
+        badgeColor: 'purple'
+      });
+    }
 
     // Update after index to point to newest
     setAfterIndex(updated.length - 1);
