@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { FlutterScreen, SpringPillTabs } from './components/MotionPrimitives';
 import GymTrackHome from './components/GymTrackHome';
 import GymTrackBottomNav from './components/GymTrackBottomNav';
 import QuickActionModal from './components/QuickActionModal';
@@ -903,10 +905,11 @@ export default function App() {
       )}
       
       {/* Mobile-First Centered Container */}
-      <main key={activeProfileId} className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-20">
-        
-        {/* TAB 1: HOME (Screenshot Native Recreation) */}
+      <main key={activeProfileId} className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-24">
+        <AnimatePresence mode="wait">
+        {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (
+          <FlutterScreen key="tab-home" screenKey="tab-home">
           <GymTrackHome
             userProfile={userProfile}
             setUserProfile={setUserProfile}
@@ -942,11 +945,12 @@ export default function App() {
             setWeightLogs={setWeightLogs}
             onRecordActivity={recordActivity}
           />
+          </FlutterScreen>
         )}
 
         {/* TAB 2: WORKOUT */}
         {currentTab === 'workouts' && (
-          <div className="space-y-4 animate-fade-in pb-10">
+          <FlutterScreen key="tab-workouts" screenKey="tab-workouts" className="space-y-4 pb-10">
             {!activeWorkout && (
               <div className="flex items-center justify-between pt-1 mb-2">
                 <button 
@@ -978,12 +982,12 @@ export default function App() {
               spotifyState={spotifyState}
               setSpotifyState={setSpotifyState}
             />
-          </div>
+          </FlutterScreen>
         )}
 
         {/* TAB 3: NUTRITION & AI FOOD TRACKER */}
         {currentTab === 'nutrition' && (
-          <div className="space-y-4 animate-fade-in pb-20">
+          <FlutterScreen key="tab-nutrition" screenKey="tab-nutrition" className="space-y-4 pb-20">
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
@@ -1003,12 +1007,12 @@ export default function App() {
               setUserProfile={setUserProfile}
               onRecordActivity={recordActivity}
             />
-          </div>
+          </FlutterScreen>
         )}
 
         {/* TAB 4: PROGRESS & ANALYTICS */}
         {currentTab === 'progress' && (
-          <div className="space-y-4 animate-fade-in pb-20">
+          <FlutterScreen key="tab-progress" screenKey="tab-progress" className="space-y-4 pb-20">
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
@@ -1020,26 +1024,17 @@ export default function App() {
             </div>
 
             {/* Sub-tab pills for Progress */}
-            <div className="flex items-center gap-1 bg-[#12141c] p-1 rounded-2xl border border-[#202433] overflow-x-auto">
-              {[
+            <SpringPillTabs
+              layoutId="progressSubTabPill"
+              activeId={progressSubTab}
+              onChange={setProgressSubTab}
+              tabs={[
                 { id: 'weight', label: 'Weight' },
                 { id: 'photos', label: 'Photos' },
                 { id: 'measurements', label: 'Tape' },
                 { id: 'analytics', label: 'Heatmap' }
-              ].map(st => (
-                <button
-                  key={st.id}
-                  onClick={() => setProgressSubTab(st.id)}
-                  className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    progressSubTab === st.id 
-                      ? 'bg-[#ccff00] text-black font-black shadow-md' 
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
+              ]}
+            />
 
             {progressSubTab === 'weight' && (
               <WeightTrackerView
@@ -1078,12 +1073,12 @@ export default function App() {
                 unitSystem={userProfile.unitSystem || 'metric'}
               />
             )}
-          </div>
+          </FlutterScreen>
         )}
 
         {/* TAB 5: PROFILE */}
         {currentTab === 'profile' && (
-          <div className="space-y-4 animate-fade-in pb-20">
+          <FlutterScreen key="tab-profile" screenKey="tab-profile" className="space-y-4 pb-20">
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
@@ -1145,17 +1140,18 @@ export default function App() {
                 onRecordActivity: recordActivity
               }}
             />
-          </div>
+          </FlutterScreen>
         )}
+        </AnimatePresence>
 
       </main>
 
-      {/* Mobile-Native Bottom Navigation Bar (Hidden during active live workout to match right phone mockup) */}
+      {/* Mobile-Native Flutter Dock Navigation Bar */}
       {(!activeWorkout || currentTab !== 'workouts') && (
         <GymTrackBottomNav
           currentTab={currentTab}
           setCurrentTab={setCurrentTab}
-          onOpenQuickAdd={() => setShowQuickActionModal(true)}
+          hasActiveWorkout={Boolean(activeWorkout)}
         />
       )}
 

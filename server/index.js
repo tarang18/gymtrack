@@ -100,6 +100,13 @@ const server = http.createServer(async (req, res) => {
         loadScope: (scope = 'default') => loadScopedDatabase(scope),
         saveScope: (nextData, scope = 'default') => saveScopedDatabase(nextData, scope)
       });
+      if (result.redirectUrl) {
+        res.writeHead(result.status || 302, {
+          Location: result.redirectUrl,
+          'Access-Control-Allow-Origin': '*'
+        });
+        return res.end();
+      }
       return sendJSON(res, result.status, result.body);
     }
 

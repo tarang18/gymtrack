@@ -44,6 +44,13 @@
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
+            <!-- Google OAuth Deep Link Callback (tribe://auth) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tribe" android:host="auth" />
+            </intent-filter>
         </activity>
         <service
             android:name=".SpotifyListenerService"

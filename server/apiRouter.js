@@ -72,7 +72,8 @@ export async function handleApiRoute({
   loadDb: rawLoadDb,
   saveDb: rawSaveDb,
   loadScope,
-  saveScope
+  saveScope,
+  verifyGoogleCredential
 }) {
   const effectiveLoadScope = loadScope || (async (scope = 'default') => (scope === 'default' ? rawLoadDb() : null));
   const effectiveSaveScope = saveScope || (async (data, scope = 'default') => rawSaveDb(data, scope));
@@ -86,7 +87,8 @@ export async function handleApiRoute({
       getBody,
       loadScope: effectiveLoadScope,
       saveScope: effectiveSaveScope,
-      appendActivity
+      appendActivity,
+      verifyGoogleCredential
     });
     if (accountResult) return accountResult;
   }

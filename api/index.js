@@ -103,6 +103,16 @@ async function handleRequest(request) {
       saveScope: saveCloudScope
     });
 
+    if (result.redirectUrl) {
+      return new Response(null, {
+        status: result.status || 302,
+        headers: {
+          ...CORS_HEADERS,
+          Location: result.redirectUrl
+        }
+      });
+    }
+
     return Response.json(result.body, {
       status: result.status,
       headers: CORS_HEADERS

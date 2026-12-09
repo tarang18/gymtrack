@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, createHmac, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
 import {
   normalizeEmail,
@@ -81,6 +81,8 @@ export function publicAccountView(rec) {
     name: rec.name || 'Athlete',
     gmail: rec.gmail || '',
     phone: rec.phone || '',
+    avatarUrl: rec.avatarUrl || '',
+    authProvider: rec.authProvider || 'passcode',
     autoDailySave: rec.autoDailySave !== false,
     deliveryChannel: rec.deliveryChannel || (rec.gmail && rec.phone ? 'both' : rec.gmail ? 'gmail' : 'mobile'),
     customWebhookUrl: rec.customWebhookUrl || '',
@@ -200,6 +202,290 @@ function buildDeliveryLinks(report, gmail, phone) {
   };
 }
 
+const GOOGLE_TICKETS_SCOPE = 'google_oauth_tickets';
+const ALLOWED_RETURN_ORIGINS = [
+  'https://tarang18.github.io',
+  'https://gymtrack-tribe.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5050'
+];
+
+function getGoogleOAuthSettings(headers = {}) {
+  const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+  const clientSecret = String(process.env.GOOGLE_CLIENT_SECRET || '').trim();
+  const host = headers['x-forwarded-host'] || headers.host || 'gymtrack-tribe.vercel.app';
+  const proto = String(headers['x-forwarded-proto'] || '').includes('http')
+    ? String(headers['x-forwarded-proto']).split(',')[0].trim()
+    : host.startsWith('localhost') || host.startsWith('127.')
+    ? 'http'
+    : 'https';
+  const origin = `${proto}://${host}`;
+  return {
+    googleEnabled: Boolean(clientId),
+    googleClientId: clientId,
+    googleOAuthRedirectReady: Boolean(clientId && clientSecret),
+    clientSecret,
+    redirectUri: String(process.env.GOOGLE_REDIRECT_URI || `${origin}/api/auth/google/callback`).trim()
+  };
+}
+
+function isAllowedReturnTarget(rawUrl) {
+  if (!rawUrl) return false;
+  const trimmed = String(rawUrl).trim();
+  if (trimmed.startsWith('tribe://auth')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return ALLOWED_RETURN_ORIGINS.includes(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
+function signOAuthState(payloadObj) {
+  const secret =
+    process.env.GOOGLE_CLIENT_SECRET ||
+    process.env.BLOB_READ_WRITE_TOKEN ||
+    'tribe-local-oauth-state-key';
+  const encoded = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyOAuthState(stateStr) {
+  if (!stateStr || typeof stateStr !== 'string' || !stateStr.includes('.')) return null;
+  const [encoded, sig] = stateStr.split('.');
+  const secret =
+    process.env.GOOGLE_CLIENT_SECRET ||
+    process.env.BLOB_READ_WRITE_TOKEN ||
+    'tribe-local-oauth-state-key';
+  const expectedSig = createHmac('sha256', secret).update(encoded).digest('base64url');
+  if (!safeTokenMatch(sig, expectedSig)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!parsed?.exp || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyGoogleCredentialPayload({ credential, accessToken, googleClientId }) {
+  if (credential) {
+    const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`;
+    const res = await fetch(url);
+    const info = await res.json().catch(() => ({}));
+    if (!res.ok || !info?.email) {
+      return { error: info?.error_description || 'Invalid Google sign-in token.' };
+    }
+    const emailVerified = info.email_verified === true || info.email_verified === 'true';
+    if (!emailVerified) {
+      return { error: 'Google account email must be verified.' };
+    }
+    if (googleClientId && info.aud !== googleClientId) {
+      return { error: 'Google token audience mismatch for this app.' };
+    }
+    return {
+      gmail: normalizeEmail(info.email),
+      name: String(info.name || info.given_name || '').trim(),
+      picture: String(info.picture || '').trim(),
+      sub: String(info.sub || '').trim()
+    };
+  }
+
+  if (accessToken) {
+    const [tokenRes, userRes] = await Promise.all([
+      fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`),
+      fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      })
+    ]);
+    const tokenInfo = await tokenRes.json().catch(() => ({}));
+    const userInfo = await userRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !userRes.ok || !userInfo?.email) {
+      return { error: 'Google access token could not be verified.' };
+    }
+    if (googleClientId && tokenInfo.aud && tokenInfo.aud !== googleClientId) {
+      return { error: 'Google OAuth client mismatch.' };
+    }
+    if (userInfo.email_verified === false) {
+      return { error: 'Google account email must be verified.' };
+    }
+    return {
+      gmail: normalizeEmail(userInfo.email),
+      name: String(userInfo.name || userInfo.given_name || '').trim(),
+      picture: String(userInfo.picture || '').trim(),
+      sub: String(userInfo.sub || '').trim()
+    };
+  }
+
+  return { error: 'Missing Google sign-in credential.' };
+}
+
+export async function findOrCreateGoogleAccount({
+  gmail,
+  name = '',
+  picture = '',
+  sub = '',
+  goal = 'maintain',
+  avatarColor = '#ccff00',
+  loadScope,
+  saveScope
+}) {
+  const cleanGmail = normalizeEmail(gmail);
+  if (!cleanGmail) {
+    return { status: 400, body: { error: 'Google did not provide a valid Gmail address.' } };
+  }
+
+  const idx = await loadAccountsIndex(loadScope);
+  const existingId = idx.emailToId[cleanGmail];
+  const today = getTodayIsoDate();
+
+  if (existingId && idx.accountsById[existingId]) {
+    const rec = idx.accountsById[existingId];
+    let dirty = false;
+    if (!rec.sessionToken) {
+      rec.sessionToken = randomBytes(24).toString('hex');
+      dirty = true;
+    }
+    if (picture && rec.avatarUrl !== picture) {
+      rec.avatarUrl = picture;
+      dirty = true;
+    }
+    if (sub && !rec.googleSub) {
+      rec.googleSub = sub;
+      dirty = true;
+    }
+    if (name && (!rec.name || rec.name === cleanGmail.split('@')[0])) {
+      rec.name = name;
+      dirty = true;
+    }
+    if (!rec.authProvider) {
+      rec.authProvider = 'google';
+      dirty = true;
+    }
+    if (dirty) {
+      rec.updatedAt = new Date().toISOString();
+      await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
+    }
+
+    const scopeKey = `acct_${rec.id}`;
+    let vaultDb = await loadScope(scopeKey);
+    if (!vaultDb) {
+      const freshSnap = createFreshProfileSnapshot({ name: rec.name || name || 'Athlete' });
+      const profileId = `profile_${rec.id}`;
+      vaultDb = {
+        ...freshSnap,
+        ownerAccountId: rec.id,
+        ownerGmail: rec.gmail,
+        activeProfileId: profileId,
+        profiles: [
+          {
+            id: profileId,
+            name: freshSnap.userProfile.name,
+            gmail: rec.gmail,
+            avatarUrl: rec.avatarUrl || picture || '',
+            avatarColor,
+            goal: freshSnap.userProfile.goal || goal,
+            createdAt: rec.createdAt || new Date().toISOString(),
+            data: freshSnap
+          }
+        ],
+        dailyArchives: {}
+      };
+    }
+    upsertDailyArchiveOnDb(vaultDb, today, rec);
+    await saveScope(vaultDb, scopeKey);
+
+    return {
+      status: 200,
+      body: {
+        success: true,
+        isNewAccount: false,
+        token: rec.sessionToken,
+        account: publicAccountView(rec),
+        database: vaultDb,
+        capabilities: getServerCapabilities()
+      }
+    };
+  }
+
+  // Create fresh isolated profile directly from Google identity
+  const newId = `u_${randomBytes(8).toString('hex')}`;
+  const randomSecret = randomBytes(24).toString('hex');
+  const { salt, hash } = hashPasscode(randomSecret);
+  const sessionToken = randomBytes(24).toString('hex');
+  const displayName = String(name || '').trim() || cleanGmail.split('@')[0] || 'Athlete';
+
+  const newRec = {
+    id: newId,
+    name: displayName,
+    gmail: cleanGmail,
+    phone: '',
+    avatarUrl: picture || '',
+    authProvider: 'google',
+    googleSub: sub || '',
+    autoDailySave: true,
+    deliveryChannel: 'gmail',
+    customWebhookUrl: '',
+    passcodeSalt: salt,
+    passcodeHash: hash,
+    sessionToken,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  idx.accountsById[newId] = newRec;
+  idx.emailToId[cleanGmail] = newId;
+  await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
+
+  const freshSnap = createFreshProfileSnapshot({
+    name: displayName,
+    goal,
+    heightCm: 175,
+    weightKg: 70,
+    targetWeightKg: 70,
+    bodyFatPercent: 16,
+    unitSystem: 'metric',
+    dailyStepGoal: 10000
+  });
+  const profileId = `profile_${newId}`;
+  const seedVault = {
+    ...freshSnap,
+    ownerAccountId: newId,
+    ownerGmail: cleanGmail,
+    activeProfileId: profileId,
+    profiles: [
+      {
+        id: profileId,
+        name: freshSnap.userProfile.name,
+        gmail: cleanGmail,
+        avatarUrl: picture || '',
+        avatarColor,
+        goal,
+        createdAt: new Date().toISOString(),
+        data: freshSnap
+      }
+    ],
+    dailyArchives: {}
+  };
+
+  upsertDailyArchiveOnDb(seedVault, today, newRec);
+  await saveScope(seedVault, `acct_${newId}`);
+
+  return {
+    status: 201,
+    body: {
+      success: true,
+      isNewAccount: true,
+      token: sessionToken,
+      account: publicAccountView(newRec),
+      database: seedVault,
+      capabilities: getServerCapabilities()
+    }
+  };
+}
+
 export async function handleAccountAndReportRoutes({
   pathname,
   method,
@@ -208,8 +494,245 @@ export async function handleAccountAndReportRoutes({
   getBody,
   loadScope,
   saveScope,
-  appendActivity
+  appendActivity,
+  verifyGoogleCredential = verifyGoogleCredentialPayload
 }) {
+  // 0. Public Auth Config (lets Web & APK discover Google OAuth readiness without rebuild)
+  if (pathname === '/api/auth/config' && method === 'GET') {
+    const cfg = getGoogleOAuthSettings(headers);
+    return {
+      status: 200,
+      body: {
+        googleEnabled: cfg.googleEnabled,
+        googleClientId: cfg.googleClientId,
+        googleOAuthRedirectReady: cfg.googleOAuthRedirectReady,
+        redirectUri: cfg.redirectUri,
+        jsOrigin: 'https://tarang18.github.io',
+        capabilities: getServerCapabilities()
+      }
+    };
+  }
+
+  // 0b. Direct Google Identity Services / Access Token Login & Auto Profile Creation
+  if (pathname === '/api/auth/google' && method === 'POST') {
+    const cfg = getGoogleOAuthSettings(headers);
+    if (!cfg.googleEnabled) {
+      return {
+        status: 503,
+        body: {
+          error: 'Google OAuth Client ID is not configured on the backend yet. Add GOOGLE_CLIENT_ID on Vercel.',
+          needsGoogleConfig: true
+        }
+      };
+    }
+
+    const body = await getBody();
+    const verified = await verifyGoogleCredential({
+      credential: body.credential || body.idToken || '',
+      accessToken: body.accessToken || '',
+      googleClientId: cfg.googleClientId
+    });
+    if (verified.error) {
+      return { status: 401, body: { error: verified.error } };
+    }
+
+    return findOrCreateGoogleAccount({
+      gmail: verified.gmail,
+      name: verified.name,
+      picture: verified.picture,
+      sub: verified.sub,
+      goal: body.goal || 'maintain',
+      avatarColor: body.avatarColor || '#ccff00',
+      loadScope,
+      saveScope
+    });
+  }
+
+  // 0c. OAuth 2.0 Redirect Start (supports Web + Android Custom Tab -> tribe://auth)
+  if (pathname === '/api/auth/google/start' && method === 'GET') {
+    const cfg = getGoogleOAuthSettings(headers);
+    if (!cfg.googleOAuthRedirectReady) {
+      return {
+        status: 503,
+        body: {
+          error: 'Google OAuth redirect requires both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on Vercel.'
+        }
+      };
+    }
+    const platform = searchParams?.get('platform') || 'web';
+    const rawReturnTo = searchParams?.get('returnTo') || (
+      platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/gymtrack/'
+    );
+    const returnTo = isAllowedReturnTarget(rawReturnTo)
+      ? rawReturnTo
+      : 'https://tarang18.github.io/gymtrack/';
+
+    const state = signOAuthState({
+      returnTo,
+      platform,
+      exp: Date.now() + 10 * 60 * 1000
+    });
+    const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    authUrl.searchParams.set('client_id', cfg.googleClientId);
+    authUrl.searchParams.set('redirect_uri', cfg.redirectUri);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('scope', 'openid email profile');
+    authUrl.searchParams.set('prompt', 'select_account');
+    authUrl.searchParams.set('state', state);
+
+    return {
+      status: 302,
+      redirectUrl: authUrl.toString(),
+      body: { redirectUrl: authUrl.toString() }
+    };
+  }
+
+  // 0d. OAuth 2.0 Callback -> verifies Google code, issues 5-min one-time ticket, redirects back
+  if (pathname === '/api/auth/google/callback' && method === 'GET') {
+    const cfg = getGoogleOAuthSettings(headers);
+    const code = searchParams?.get('code') || '';
+    const state = searchParams?.get('state') || '';
+    const oauthErr = searchParams?.get('error') || '';
+    const parsedState = verifyOAuthState(state);
+    const returnTo =
+      parsedState?.returnTo && isAllowedReturnTarget(parsedState.returnTo)
+        ? parsedState.returnTo
+        : 'https://tarang18.github.io/gymtrack/';
+
+    const buildReturn = (paramsObj) => {
+      if (returnTo.startsWith('tribe://auth')) {
+        const qs = new URLSearchParams(paramsObj).toString();
+        return `tribe://auth?${qs}`;
+      }
+      const target = new URL(returnTo);
+      for (const [k, v] of Object.entries(paramsObj)) {
+        target.searchParams.set(k, v);
+      }
+      return target.toString();
+    };
+
+    if (oauthErr || !code || !parsedState || !cfg.googleOAuthRedirectReady) {
+      return {
+        status: 302,
+        redirectUrl: buildReturn({ googleError: oauthErr || 'Google sign-in cancelled or expired.' }),
+        body: { error: oauthErr || 'Invalid OAuth callback state' }
+      };
+    }
+
+    try {
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: cfg.googleClientId,
+          client_secret: cfg.clientSecret,
+          redirect_uri: cfg.redirectUri,
+          grant_type: 'authorization_code'
+        }).toString()
+      });
+      const tokens = await tokenRes.json().catch(() => ({}));
+      if (!tokenRes.ok || !tokens?.id_token) {
+        return {
+          status: 302,
+          redirectUrl: buildReturn({ googleError: tokens?.error_description || 'Google code exchange failed.' }),
+          body: { error: 'Google token exchange failed' }
+        };
+      }
+
+      const verified = await verifyGoogleCredential({
+        credential: tokens.id_token,
+        googleClientId: cfg.googleClientId
+      });
+      if (verified.error) {
+        return {
+          status: 302,
+          redirectUrl: buildReturn({ googleError: verified.error }),
+          body: { error: verified.error }
+        };
+      }
+
+      const loginResult = await findOrCreateGoogleAccount({
+        gmail: verified.gmail,
+        name: verified.name,
+        picture: verified.picture,
+        sub: verified.sub,
+        loadScope,
+        saveScope
+      });
+      if (!loginResult?.body?.account?.id) {
+        return {
+          status: 302,
+          redirectUrl: buildReturn({ googleError: 'Profile creation failed.' }),
+          body: { error: 'Profile creation failed' }
+        };
+      }
+
+      const ticket = randomBytes(20).toString('hex');
+      const store = (await loadScope(GOOGLE_TICKETS_SCOPE)) || { tickets: {} };
+      const now = Date.now();
+      for (const [k, v] of Object.entries(store.tickets || {})) {
+        if (!v?.exp || v.exp < now) delete store.tickets[k];
+      }
+      store.tickets[ticket] = {
+        accountId: loginResult.body.account.id,
+        isNewAccount: Boolean(loginResult.body.isNewAccount),
+        exp: now + 5 * 60 * 1000
+      };
+      await saveScope(store, GOOGLE_TICKETS_SCOPE);
+
+      return {
+        status: 302,
+        redirectUrl: buildReturn({ googleTicket: ticket }),
+        body: { redirectUrl: buildReturn({ googleTicket: ticket }) }
+      };
+    } catch (err) {
+      return {
+        status: 302,
+        redirectUrl: buildReturn({ googleError: err?.message || 'Google login failed.' }),
+        body: { error: err?.message || 'Google login failed' }
+      };
+    }
+  }
+
+  // 0e. One-Time Ticket Exchange after Redirect OAuth
+  if (pathname === '/api/auth/google/exchange' && method === 'POST') {
+    const body = await getBody();
+    const ticket = String(body.ticket || '').trim();
+    if (!ticket) {
+      return { status: 400, body: { error: 'Missing Google sign-in ticket.' } };
+    }
+    const store = (await loadScope(GOOGLE_TICKETS_SCOPE)) || { tickets: {} };
+    const entry = store.tickets?.[ticket];
+    if (!entry || Date.now() > (entry.exp || 0)) {
+      if (store.tickets?.[ticket]) {
+        delete store.tickets[ticket];
+        await saveScope(store, GOOGLE_TICKETS_SCOPE);
+      }
+      return { status: 401, body: { error: 'Google sign-in ticket expired. Please sign in again.' } };
+    }
+    delete store.tickets[ticket];
+    await saveScope(store, GOOGLE_TICKETS_SCOPE);
+
+    const idx = await loadAccountsIndex(loadScope);
+    const rec = idx.accountsById[entry.accountId];
+    if (!rec) {
+      return { status: 404, body: { error: 'Account not found.' } };
+    }
+    const vaultDb = (await loadScope(`acct_${rec.id}`)) || createFreshProfileSnapshot({ name: rec.name });
+    return {
+      status: 200,
+      body: {
+        success: true,
+        isNewAccount: Boolean(entry.isNewAccount),
+        token: rec.sessionToken,
+        account: publicAccountView(rec),
+        database: vaultDb,
+        capabilities: getServerCapabilities()
+      }
+    };
+  }
+
   // A. Check active session & server email/SMS capabilities
   if (pathname === '/api/auth/session' && method === 'GET') {
     const resolved = await resolveAccountSession({ headers, searchParams, loadScope });

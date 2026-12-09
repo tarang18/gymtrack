@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { 
   Dumbbell, 
   Flame, 
@@ -26,6 +27,18 @@ import {
   ChevronDown,
   ShieldCheck
 } from 'lucide-react';
+import {
+  FlutterCard,
+  InteractiveIconButton,
+  AnimatedTribeLogo,
+  AnimatedProgressRing,
+  AnimatedFlameIcon,
+  AnimatedDropletIcon,
+  AnimatedDumbbellIcon,
+  AnimatedSparkIcon,
+  FLUTTER_SPRING,
+  FLUTTER_BOUNCE
+} from './MotionPrimitives';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
 import StepTrackerCard from './StepTrackerCard';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
@@ -236,69 +249,74 @@ export default function GymTrackHome({
       {/* ========================================================================= */}
       <div className="flex items-center justify-between pt-1 gap-1.5">
         <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-          {/* Stylized Neon Lime 77 / Chevron Glyph */}
-          <div className="flex items-center gap-1 shrink-0">
-            <svg className="w-5 h-5 text-[#ccff00]" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M4 4h16l-7 16h-4l5-12H4V4z" />
-            </svg>
+          {/* Stylized Interactive Neon Lime 77 / Chevron Glyph */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <AnimatedTribeLogo size="md" onClick={() => onNavigateTab?.('home')} />
             <span className="text-lg sm:text-xl font-black tracking-widest text-white uppercase">
               TRIBE
             </span>
           </div>
 
           {onOpenProfileModal && (
-            <button
-              type="button"
+            <InteractiveIconButton
               onClick={() => onOpenProfileModal('list')}
-              className="flex items-center gap-1 pl-1 pr-1.5 py-1 rounded-full bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/50 transition-all max-w-[92px] sm:max-w-[125px] min-w-0 shrink"
-              title="Switch or add athlete profile"
+              className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full bg-[#13161f] hover:bg-[#1a1e2b] border border-white/[0.08] hover:border-[#ccff00]/50 transition-all max-w-[105px] sm:max-w-[130px] min-w-0 shrink"
+              title="Manage your connected Gmail profile"
             >
-              <span
-                className="w-4 h-4 rounded-full flex items-center justify-center text-black text-[9px] font-black shrink-0"
-                style={{ backgroundColor: activeProfileColor }}
-              >
-                {activeProfileName.charAt(0).toUpperCase()}
-              </span>
+              {accountSession?.account?.avatarUrl ? (
+                <img
+                  src={accountSession.account.avatarUrl}
+                  alt={activeProfileName}
+                  className="w-5 h-5 rounded-full object-cover shrink-0 border border-[#ccff00]/50"
+                />
+              ) : (
+                <span
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-black text-[9px] font-black shrink-0"
+                  style={{ backgroundColor: activeProfileColor }}
+                >
+                  {activeProfileName.charAt(0).toUpperCase()}
+                </span>
+              )}
               <span className="text-[10px] sm:text-[11px] font-bold text-slate-200 truncate">{activeProfileName}</span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
-            </button>
+            </InteractiveIconButton>
           )}
         </div>
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {onOpenAccountModal && (
-            <button
-              type="button"
+            <InteractiveIconButton
               onClick={() => onOpenAccountModal(accountSession?.account ? 'send' : 'account')}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/60 text-[10px] sm:text-[11px] font-condensed font-black uppercase tracking-wider transition-all"
+              className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#13161f] hover:bg-[#1a1e2b] border border-white/[0.08] hover:border-[#ccff00]/60 text-[10px] sm:text-[11px] font-condensed font-black uppercase tracking-wider transition-all"
               title={accountSession?.account ? `Signed in: ${accountSession.account.gmail || accountSession.account.phone}` : 'Login with Gmail or Mobile & Daily Reports'}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#ccff00]" />
               <span className="text-slate-100">{accountSession?.account ? 'Vault' : 'Login'}</span>
-            </button>
+            </InteractiveIconButton>
           )}
 
           {onOpenMobileModal && (
-            <button
+            <InteractiveIconButton
               onClick={onOpenMobileModal}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/60 text-[#ccff00] text-[10px] sm:text-[11px] font-condensed font-black uppercase tracking-wider transition-all"
+              className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#13161f] hover:bg-[#1a1e2b] border border-white/[0.08] hover:border-[#ccff00]/60 text-[#ccff00] text-[10px] sm:text-[11px] font-condensed font-black uppercase tracking-wider transition-all"
               title="Download Android APK or Open Mobile QR"
             >
               <Smartphone className="w-3.5 h-3.5 text-[#ccff00]" />
               <span>App</span>
-            </button>
+            </InteractiveIconButton>
           )}
 
-          <button 
+          <InteractiveIconButton
             onClick={onOpenActivityFeed}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#13161f] border border-[#232733] flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#13161f] border border-white/[0.08] flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
             title="Activity Log & Audit Trail"
           >
             <Bell className="w-4 h-4 text-slate-300" />
             <span className="absolute top-2 right-2 flex h-2 w-2">
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ccff00]"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ccff00] opacity-60" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ccff00]" />
             </span>
-          </button>
+          </InteractiveIconButton>
         </div>
       </div>
 
@@ -326,9 +344,9 @@ export default function GymTrackHome({
       </div>
 
       {/* ========================================================================= */}
-      {/* HERO SECTION: TODAY'S SESSION (ATHLETE + NEON LIME ACCENT) */}
+      {/* HERO SECTION: TODAY'S SESSION (FLUTTER CARD + INTERACTIVE MOTION) */}
       {/* ========================================================================= */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#0c0d12] border border-[#1a1d26] min-h-[350px] flex flex-col justify-between p-6 shadow-2xl">
+      <FlutterCard interactive={false} className="min-h-[340px] flex flex-col justify-between p-6">
         {/* Cinematic dark gym athlete background */}
         <div 
           className="absolute inset-0 bg-cover bg-right sm:bg-center opacity-45 pointer-events-none mix-blend-luminosity transition-all duration-700"
@@ -342,8 +360,15 @@ export default function GymTrackHome({
 
         {/* Big Bold Headline */}
         <div className="relative z-10 pt-1">
-          <div className="text-[11px] font-mono font-bold text-[#ccff00] uppercase tracking-widest mb-1">
-            {isViewingToday ? "TODAY'S SESSION" : `${selectedDay.toUpperCase()} SESSION`}
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="text-[11px] font-mono font-bold text-[#ccff00] uppercase tracking-widest flex items-center gap-1.5">
+              <AnimatedFlameIcon className="w-3.5 h-3.5 text-[#ccff00] fill-[#ccff00]/30" />
+              <span>{isViewingToday ? "TODAY'S SESSION" : `${selectedDay.toUpperCase()} SESSION`}</span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.1] text-[10px] font-mono text-slate-300 flex items-center gap-1">
+              <AnimatedDumbbellIcon className="w-3 h-3 text-[#ccff00]" active={Boolean(activeWorkout)} />
+              <span>{workoutLogs.length} Sessions</span>
+            </span>
           </div>
           <div className="font-condensed text-5xl sm:text-6xl font-black text-white tracking-tight uppercase leading-[0.88]">
             {isViewingToday ? (
@@ -368,36 +393,45 @@ export default function GymTrackHome({
 
         {/* Big Neon Lime Start Workout Button */}
         <div className="relative z-10 pt-6">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.015 }}
+            whileTap={{ scale: 0.97 }}
+            transition={FLUTTER_BOUNCE}
             onClick={() => onStartWorkout(activeDaySplit)}
-            className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-condensed font-black text-base tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
+            className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-base tracking-wider uppercase transition-colors shadow-xl shadow-[#ccff00]/25 animate-neon-breath flex items-center justify-center gap-2 group"
           >
+            <AnimatedDumbbellIcon className="w-5 h-5 text-black" active />
             <span>{activeWorkout ? 'RESUME WORKOUT' : 'START WORKOUT'}</span>
             <ArrowRight className="w-5 h-5 stroke-[3] group-hover:translate-x-1 transition-transform" />
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </FlutterCard>
 
       {/* ========================================================================= */}
-      {/* WEEKLY SPLIT TAB STRIP (FULL 7 DAYS MON-SUN + QUICK EDIT & EXERCISES) */}
+      {/* WEEKLY SPLIT TAB STRIP (SLIDING FLUTTER INDICATOR + 7 DAYS) */}
       {/* ========================================================================= */}
       <div className="space-y-2">
-        <div className="grid grid-cols-7 bg-[#0c0d12] border border-[#1a1d26] rounded-2xl overflow-hidden divide-x divide-[#1a1d26] shadow-lg">
+        <div className="grid grid-cols-7 flutter-card rounded-2xl overflow-hidden divide-x divide-white/[0.06]">
           {effectiveSplit?.slice(0, 7).map((item, idx) => {
             const isSelected = item.day === selectedDay;
             const isCompleted = item.status === 'completed';
             return (
-              <button
-                key={idx}
+              <motion.button
+                key={item.day || idx}
+                whileTap={{ scale: 0.93 }}
                 onClick={() => setSelectedDay(item.day)}
-                className={`py-2.5 px-0.5 flex flex-col items-center justify-center text-center transition-all relative ${
+                className={`py-2.5 px-0.5 flex flex-col items-center justify-center text-center transition-colors relative ${
                   isSelected
-                    ? 'bg-[#151722] text-white'
+                    ? 'bg-white/[0.06] text-white'
                     : 'bg-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 {isSelected && (
-                  <span className="absolute top-0 left-0 right-0 h-0.5 bg-[#ccff00]" />
+                  <motion.span
+                    layoutId="splitDayTopIndicator"
+                    transition={FLUTTER_SPRING}
+                    className="absolute top-0 left-0 right-0 h-[2.5px] bg-[#ccff00] shadow-[0_0_10px_#ccff00]"
+                  />
                 )}
                 <span className="text-[9px] font-condensed font-black uppercase tracking-wider text-slate-400">
                   {item.day}
@@ -408,7 +442,7 @@ export default function GymTrackHome({
                     <Check className="w-2.5 h-2.5 text-[#ccff00] stroke-[3.5] shrink-0" />
                   )}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -435,21 +469,35 @@ export default function GymTrackHome({
       </div>
 
       {/* ========================================================================= */}
-      {/* NUTRITION & MACROS CARD */}
+      {/* NUTRITION & MACROS CARD (ANIMATED RING + SPRING BARS) */}
       {/* ========================================================================= */}
-      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
+      <FlutterCard interactive={false} className="p-5">
         <div className="grid grid-cols-12 gap-4 items-center">
           
-          {/* Left: KCAL Summary */}
-          <div className="col-span-5 border-r border-[#1a1d26] pr-3">
-            <div className="text-[10px] font-mono font-bold text-[#8e95a5] uppercase tracking-widest">
-              TODAY
-            </div>
-            <div className="text-4xl font-condensed font-black text-white tracking-tight mt-0.5 leading-none">
-              {totalCals.toLocaleString()}
-            </div>
-            <div className="text-xs font-condensed font-black text-white uppercase tracking-wider mt-0.5">
-              KCAL
+          {/* Left: Animated KCAL Radial Ring + Target */}
+          <div className="col-span-5 border-r border-white/[0.08] pr-3 flex flex-col items-start">
+            <div className="flex items-center gap-2.5">
+              <AnimatedProgressRing
+                progress={Math.round((totalCals / Math.max(1, calGoal)) * 100)}
+                size={68}
+                strokeWidth={5.5}
+                color="#ccff00"
+              >
+                <div className="text-center leading-none">
+                  <div className="text-xs font-condensed font-black text-white">
+                    {Math.min(199, Math.round((totalCals / Math.max(1, calGoal)) * 100))}%
+                  </div>
+                  <div className="text-[8px] font-mono text-slate-400">KCAL</div>
+                </div>
+              </AnimatedProgressRing>
+              <div>
+                <div className="text-[9px] font-mono font-bold text-[#8e95a5] uppercase tracking-widest">
+                  TODAY
+                </div>
+                <div className="text-2xl font-condensed font-black text-white tracking-tight leading-none mt-0.5">
+                  {totalCals.toLocaleString()}
+                </div>
+              </div>
             </div>
             <button
               type="button"
@@ -463,7 +511,7 @@ export default function GymTrackHome({
                 });
                 setShowMacroModal(true);
               }}
-              className="text-[10px] font-mono font-bold text-slate-400 hover:text-[#ccff00] uppercase mt-1.5 flex items-center gap-1 transition-colors"
+              className="text-[10px] font-mono font-bold text-slate-400 hover:text-[#ccff00] uppercase mt-2.5 flex items-center gap-1 transition-colors"
               title="Edit Nutrition Targets"
             >
               <span>TARGET {calGoal.toLocaleString()}</span>
@@ -471,58 +519,46 @@ export default function GymTrackHome({
             </button>
           </div>
 
-          {/* Right: 3 Neon Lime Macro Progress Bars */}
+          {/* Right: 3 Smooth Spring Neon Macro Progress Bars */}
           <div className="col-span-7 space-y-2.5 pl-1">
-            {/* Protein */}
-            <div>
-              <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase mb-1">
-                <span className="text-white font-mono font-bold">{totalProtein} / {proteinGoal} G</span>
-                <span className="text-slate-400 font-condensed font-bold">PROTEIN</span>
-              </div>
-              <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
-                <div 
-                  className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((totalProtein / Math.max(1, proteinGoal)) * 100))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Carbs */}
-            <div>
-              <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase mb-1">
-                <span className="text-white font-mono font-bold">{totalCarbs} / {carbsGoal} G</span>
-                <span className="text-slate-400 font-condensed font-bold">CARBS</span>
-              </div>
-              <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
-                <div 
-                  className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((totalCarbs / Math.max(1, carbsGoal)) * 100))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Fats */}
-            <div>
-              <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase mb-1">
-                <span className="text-white font-mono font-bold">{totalFat} / {fatGoal} G</span>
-                <span className="text-slate-400 font-condensed font-bold">FATS</span>
-              </div>
-              <div className="w-full h-1.5 rounded-full bg-[#181a22] overflow-hidden">
-                <div 
-                  className="h-full bg-[#ccff00] rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((totalFat / Math.max(1, fatGoal)) * 100))}%` }}
-                />
-              </div>
-            </div>
+            {[
+              { label: 'PROTEIN', val: totalProtein, goal: proteinGoal, color: '#ccff00' },
+              { label: 'CARBS', val: totalCarbs, goal: carbsGoal, color: '#22d3ee' },
+              { label: 'FATS', val: totalFat, goal: fatGoal, color: '#a855f7' }
+            ].map((macro) => {
+              const pct = Math.min(100, Math.round((macro.val / Math.max(1, macro.goal)) * 100));
+              return (
+                <div key={macro.label}>
+                  <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase mb-1">
+                    <span className="text-white font-mono font-bold">
+                      {macro.val} / {macro.goal} G
+                    </span>
+                    <span className="text-slate-400 font-condensed font-bold">{macro.label}</span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-[#181a24] overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                      className="h-full rounded-full"
+                      style={{
+                        backgroundColor: macro.color,
+                        boxShadow: `0 0 10px ${macro.color}55`
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
         </div>
 
-        {/* Quick Hydration Strip right on Home */}
-        <div className="mt-4 pt-3.5 border-t border-[#1a1d26] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-xl bg-[#14161f] border border-[#232734] flex items-center justify-center">
-              <Droplets className="w-3.5 h-3.5 text-[#ccff00]" />
+        {/* Quick Hydration Strip with Animated Droplet */}
+        <div className="mt-4 pt-3.5 border-t border-white/[0.08] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center">
+              <AnimatedDropletIcon triggerKey={waterGlasses} className="w-4 h-4 text-cyan-400" />
             </div>
             <div>
               <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Hydration</div>
@@ -533,24 +569,27 @@ export default function GymTrackHome({
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.85 }}
               onClick={() => handleQuickWater(-1)}
-              className="w-7 h-7 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-300 font-mono font-bold text-xs transition-colors"
+              className="w-8 h-8 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-white/[0.08] text-slate-300 font-mono font-bold text-xs transition-colors"
               title="Remove 250ml"
             >
               -
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.9 }}
               onClick={() => handleQuickWater(1)}
-              className="px-2.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-[11px] uppercase tracking-wider flex items-center gap-1 shadow-sm"
+              className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-[11px] uppercase tracking-wider flex items-center gap-1 shadow-sm"
             >
               <Plus className="w-3 h-3 stroke-[3]" /> 250ml
-            </button>
+            </motion.button>
           </div>
         </div>
-      </div>
+      </FlutterCard>
 
       {/* ========================================================================= */}
       {/* REAL-TIME STEPS COUNTER & PEDOMETER (INTEGRATED BY DEFAULT) */}
@@ -592,11 +631,11 @@ export default function GymTrackHome({
       {/* AI TRAINING COACH SUGGESTION CARD */}
       {/* ========================================================================= */}
       {aiSuggestion && (
-        <div className="p-4 rounded-3xl bg-gradient-to-br from-[#12151f] to-[#0c0d12] border border-[#232734] shadow-xl space-y-2.5">
+        <FlutterCard interactive={false} className="p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-xl bg-[#ccff00]/15 border border-[#ccff00]/30 flex items-center justify-center">
-                <Sparkles className="w-3.5 h-3.5 text-[#ccff00]" />
+                <AnimatedSparkIcon className="w-3.5 h-3.5 text-[#ccff00]" />
               </div>
               <div>
                 <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#ccff00]">
@@ -606,14 +645,13 @@ export default function GymTrackHome({
               </div>
             </div>
             {setAiSuggestion && (
-              <button
-                type="button"
+              <InteractiveIconButton
                 onClick={handleRefreshAiCoach}
-                className="p-1.5 rounded-lg bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-400 hover:text-[#ccff00] transition-colors"
+                className="p-1.5 rounded-lg bg-[#14161f] hover:bg-[#1a1e2b] border border-white/[0.08] text-slate-400 hover:text-[#ccff00] transition-colors"
                 title="Refresh AI Coach Recommendation"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-              </button>
+              </InteractiveIconButton>
             )}
           </div>
 
@@ -635,16 +673,17 @@ export default function GymTrackHome({
               <span>{aiSuggestion.recommendedExercise || 'Form Tutorial'}</span>
             </button>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={() => onStartWorkout(activeDaySplit)}
               className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-[11px] uppercase tracking-wider flex items-center gap-1"
             >
               <Play className="w-3 h-3 fill-black" />
               <span>{aiSuggestion.actionText || 'Start Now'}</span>
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </FlutterCard>
       )}
 
       {/* ========================================================================= */}
@@ -676,10 +715,12 @@ export default function GymTrackHome({
             const subtitle = meal.subtitle || (meal.category === 'Breakfast' ? 'Milk · Oats · Banana' : 'Roti · Dal · Paneer · Curd');
 
             return (
-              <div 
+              <motion.div
                 key={meal.id}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => onNavigateTab('nutrition')}
-                className="p-3.5 rounded-2xl bg-[#0c0d12] border border-[#1a1d26] hover:border-[#ccff00]/40 flex items-center justify-between gap-3 cursor-pointer transition-all group"
+                className="p-3.5 rounded-2xl flutter-card hover:border-[#ccff00]/40 flex items-center justify-between gap-3 cursor-pointer transition-colors group"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1c202a] shrink-0 border border-[#232733] flex items-center justify-center">
@@ -705,7 +746,7 @@ export default function GymTrackHome({
                     {meal.calories} <span className="text-[10px] text-slate-400">KCAL</span>
                   </span>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

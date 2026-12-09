@@ -31,6 +31,7 @@ import {
 import { calculateBMI } from '../utils/helpers';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
+import { FlutterCard, AnimatedFlameIcon } from './MotionPrimitives';
 
 export default function GymTrackProfileView({
   userProfile,
@@ -176,13 +177,21 @@ export default function GymTrackProfileView({
       )}
 
       {/* Athlete Identity Card */}
-      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl flex items-center gap-4">
-        <div
-          className="w-16 h-16 rounded-2xl flex items-center justify-center text-black text-3xl shadow-lg shrink-0 font-condensed font-black"
-          style={{ backgroundColor: profiles.find((p) => p.id === activeProfileId)?.avatarColor || '#ccff00' }}
-        >
-          {(userProfile?.name || 'A').charAt(0).toUpperCase()}
-        </div>
+      <FlutterCard interactive={false} className="p-5 flex items-center gap-4">
+        {accountSession?.account?.avatarUrl ? (
+          <img
+            src={accountSession.account.avatarUrl}
+            alt={userProfile?.name || 'Athlete'}
+            className="w-16 h-16 rounded-2xl object-cover shadow-lg shrink-0 border-2 border-[#ccff00]/60"
+          />
+        ) : (
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center text-black text-3xl shadow-lg shrink-0 font-condensed font-black"
+            style={{ backgroundColor: profiles.find((p) => p.id === activeProfileId)?.avatarColor || '#ccff00' }}
+          >
+            {(userProfile?.name || 'A').charAt(0).toUpperCase()}
+          </div>
+        )}
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-xl font-condensed font-black text-white uppercase tracking-wider">{userProfile?.name || 'Athlete'}</h2>
@@ -197,7 +206,7 @@ export default function GymTrackProfileView({
           )}
           <div className="flex items-center gap-2.5 mt-1.5 text-xs text-slate-400 font-semibold flex-wrap">
             <span className="flex items-center gap-1 text-[#ccff00]">
-              <Flame className="w-3.5 h-3.5 text-[#ccff00] fill-current" /> {userProfile?.streak || 1} Day Streak
+              <AnimatedFlameIcon className="w-3.5 h-3.5 text-[#ccff00] fill-current" /> {userProfile?.streak || 1} Day Streak
             </span>
             <span>•</span>
             <span className="font-mono text-white font-bold">{userProfile?.currentWeightKg || 70} kg</span>
@@ -211,7 +220,7 @@ export default function GymTrackProfileView({
             <span className="text-[#8e95a5] font-mono">{userProfile?.bodyFatPercent || 15}% BF</span>
           </div>
         </div>
-      </div>
+      </FlutterCard>
 
       {/* Profile Scope & Private Gmail Isolation */}
       <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl space-y-3">

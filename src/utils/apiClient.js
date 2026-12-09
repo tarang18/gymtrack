@@ -277,6 +277,31 @@ export function apiAccountLogin(payload) {
   });
 }
 
+export function apiGetAuthConfig() {
+  return apiRequestDetailed(`/auth/config?_t=${Date.now()}`, { cache: 'no-store' });
+}
+
+export function apiGoogleLogin(payload) {
+  return apiRequestDetailed('/auth/google', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export function apiExchangeGoogleTicket(ticket) {
+  return apiRequestDetailed('/auth/google/exchange', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticket })
+  });
+}
+
+export function getGoogleOAuthStartUrl({ platform = 'web', returnTo } = {}) {
+  const target = returnTo || (platform === 'android' ? 'tribe://auth' : window.location.origin + window.location.pathname);
+  return `${getApiBase()}/auth/google/start?platform=${encodeURIComponent(platform)}&returnTo=${encodeURIComponent(target)}`;
+}
+
 export function apiGetAccountSession() {
   return apiRequestDetailed(`/auth/session?_t=${Date.now()}`, { cache: 'no-store' });
 }

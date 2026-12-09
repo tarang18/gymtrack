@@ -35,6 +35,8 @@ class MainActivity : AppCompatActivity() {
     private val liveAppUrl = "https://tarang18.github.io/gymtrack/"
     private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
     private var loadedFallback = false
+    private var pendingGoogleTicket: String? = null
+    private var pendingGoogleError: String? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.GetMultipleContents()
@@ -142,6 +144,7 @@ class MainActivity : AppCompatActivity() {
                 stepBridge.refreshStepsAsync()
                 spotifyBridge.startSessionMonitorIfPermitted()
                 spotifyBridge.refreshPlaybackAsync()
+                dispatchPendingOAuthToWebView()
             }
         }
 
@@ -172,8 +175,40 @@ class MainActivity : AppCompatActivity() {
         })
 
         webView.clearCache(true)
+        handleOAuthIntent(intent)
         webView.loadUrl(liveAppUrl)
         requestAllStepPermissions()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOAuthIntent(intent)
+        dispatchPendingOAuthToWebView()
+    }
+
+    private fun handleOAuthIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "tribe" && data.host == "auth") {
+            pendingGoogleTicket = data.getQueryParameter("googleTicket")
+            pendingGoogleError = data.getQueryParameter("googleError")
+        }
+    }
+
+    private fun dispatchPendingOAuthToWebView() {
+        val ticket = pendingGoogleTicket
+        val err = pendingGoogleError
+        if (ticket == null && err == null) return
+        pendingGoogleTicket = null
+        pendingGoogleError = null
+        val jsonDetail = org.json.JSONObject().apply {
+            if (ticket != null) put("ticket", ticket)
+            if (err != null) put("error", err)
+        }.toString()
+        val js = "window.dispatchEvent(new CustomEvent('tribe-oauth-ticket', { detail: $jsonDetail }));"
+        webView.post {
+            webView.evaluateJavascript(js, null)
+        }
     }
 
     fun requestAllStepPermissions() {
