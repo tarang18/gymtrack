@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Watch,
   HeartPulse,
@@ -654,10 +655,10 @@ export default function AppleWatchSyncCard({
       </div>
 
       {/* Extract / Wi-Fi Bridge Modal */}
-      {showExtractModal && (
+      {showExtractModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowExtractModal(false)}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -876,8 +877,9 @@ export default function AppleWatchSyncCard({
               </button>
             )}
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
     </div>
   );
 }

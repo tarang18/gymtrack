@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Dumbbell, Droplets, TrendingUp } from 'lucide-react';
 
@@ -22,6 +23,7 @@ export function FlutterScreen({ children, className = '', screenKey }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
+      transformTemplate={({ y }) => (y === 0 || y === '0px' || y === undefined ? 'none' : `translateY(${y})`)}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
@@ -248,7 +250,7 @@ export function SpringPillTabs({
 }
 
 export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-w-md' }) {
-  return (
+  const sheet = (
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -259,7 +261,7 @@ export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-
           onClick={(e) => {
             if (e.target === e.currentTarget && onClose) onClose();
           }}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
         >
           <motion.div
             initial={{ y: 44, opacity: 0 }}
@@ -277,4 +279,5 @@ export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-
       )}
     </AnimatePresence>
   );
+  return typeof document !== 'undefined' ? createPortal(sheet, document.body) : sheet;
 }

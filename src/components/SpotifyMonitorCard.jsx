@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Music,
   Play,
@@ -121,7 +122,7 @@ export default function SpotifyMonitorCard({
     }
   });
   const [showSetupModal, setShowSetupModal] = useState(false);
-  const [setupTab, setSetupTab] = useState(hasNativeBridge ? 'mobile' : 'oauth'); // 'mobile', 'oauth', 'link'
+  const [setupTab, setSetupTab] = useState(hasNativeBridge ? 'mobile' : 'link'); // 'mobile', 'oauth', 'link'
   const [copiedRedirect, setCopiedRedirect] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -843,7 +844,7 @@ export default function SpotifyMonitorCard({
           <button
             type="button"
             onClick={() => {
-              setSetupTab(hasNativeBridge ? 'mobile' : 'oauth');
+              setSetupTab(hasNativeBridge ? 'mobile' : serverSpotifyEnabled ? 'oauth' : 'link');
               setShowSetupModal(true);
             }}
             className="px-2.5 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1b1f2c] border border-[#232734] text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:text-white flex items-center gap-1 transition-colors"
@@ -991,7 +992,7 @@ export default function SpotifyMonitorCard({
             <button
               type="button"
               onClick={() => {
-                setSetupTab(hasNativeBridge ? 'mobile' : 'oauth');
+                setSetupTab(hasNativeBridge ? 'mobile' : 'link');
                 setShowSetupModal(true);
               }}
               className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
@@ -1104,10 +1105,10 @@ export default function SpotifyMonitorCard({
       )}
 
       {/* Setup & Direct Connection Modal */}
-      {showSetupModal && (
+      {showSetupModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowSetupModal(false)}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1398,8 +1399,9 @@ export default function SpotifyMonitorCard({
               </form>
             )}
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
     </div>
   );
 }
