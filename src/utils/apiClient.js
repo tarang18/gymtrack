@@ -302,6 +302,40 @@ export function getGoogleOAuthStartUrl({ platform = 'web', returnTo } = {}) {
   return `${getApiBase()}/auth/google/start?platform=${encodeURIComponent(platform)}&returnTo=${encodeURIComponent(target)}`;
 }
 
+export function getSpotifyOAuthStartUrl({ platform = 'web', returnTo } = {}) {
+  const session = getStoredAccountSession();
+  const target = returnTo || (platform === 'android' ? 'tribe://auth' : window.location.origin + window.location.pathname);
+  const qs = new URLSearchParams({
+    platform,
+    returnTo: target
+  });
+  if (session?.account?.id && session?.token) {
+    qs.set('accountId', session.account.id);
+    qs.set('token', session.token);
+  }
+  return `${getApiBase()}/integrations/spotify/auth/start?${qs.toString()}`;
+}
+
+export function apiFetchSpotifyLive() {
+  return apiRequestDetailed(`/integrations/spotify/live?_t=${Date.now()}`, { cache: 'no-store' });
+}
+
+export function apiControlSpotifyPlayback(payload) {
+  return apiRequestDetailed('/integrations/spotify/control', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export function apiDisconnectSpotify() {
+  return apiRequestDetailed('/integrations/spotify/disconnect', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({})
+  });
+}
+
 export function apiGetAccountSession() {
   return apiRequestDetailed(`/auth/session?_t=${Date.now()}`, { cache: 'no-store' });
 }
