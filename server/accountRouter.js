@@ -299,10 +299,26 @@ export async function handleAccountAndReportRoutes({
       const scopeKey = `acct_${rec.id}`;
       let vaultDb = await loadScope(scopeKey);
       if (!vaultDb) {
-        vaultDb =
-          body.currentSnapshot && typeof body.currentSnapshot === 'object'
-            ? JSON.parse(JSON.stringify(body.currentSnapshot))
-            : JSON.parse(JSON.stringify(DEFAULT_DATABASE));
+        const freshSnap = createFreshProfileSnapshot({ name: rec.name || 'Athlete' });
+        const profileId = `profile_${rec.id}`;
+        vaultDb = {
+          ...freshSnap,
+          ownerAccountId: rec.id,
+          ownerGmail: rec.gmail,
+          activeProfileId: profileId,
+          profiles: [
+            {
+              id: profileId,
+              name: freshSnap.userProfile.name,
+              gmail: rec.gmail,
+              avatarColor: '#ccff00',
+              goal: 'maintain',
+              createdAt: rec.createdAt || new Date().toISOString(),
+              data: freshSnap
+            }
+          ],
+          dailyArchives: {}
+        };
       }
       upsertDailyArchiveOnDb(vaultDb, today, rec);
       await saveScope(vaultDb, scopeKey);
@@ -329,14 +345,21 @@ export async function handleAccountAndReportRoutes({
       };
     }
 
-    // Create new persistent account vault
+    const hasIncomingProfile = false;
+    if (!gmail) {
+      return {
+        status: 400,
+        body: { error: 'A valid Gmail address (e.g. you@gmail.com) is required for every profile.' }
+      };
+    }
+
+    // Create new isolated persistent account vault tied strictly to this Gmail
     const newId = `u_${randomBytes(8).toString('hex')}`;
     const { salt, hash } = hashPasscode(passcode);
     const sessionToken = randomBytes(24).toString('hex');
     const displayName =
       String(body.name || '').trim() ||
-      (gmail ? gmail.split('@')[0] : '') ||
-      body.currentSnapshot?.userProfile?.name ||
+      gmail.split('@')[0] ||
       'Athlete';
 
     const newRec = {
@@ -345,7 +368,7 @@ export async function handleAccountAndReportRoutes({
       gmail,
       phone,
       autoDailySave: true,
-      deliveryChannel: gmail && phone ? 'both' : gmail ? 'gmail' : 'mobile',
+      deliveryChannel: gmail && phone ? 'both' : 'gmail',
       customWebhookUrl: '',
       passcodeSalt: salt,
       passcodeHash: hash,
@@ -355,22 +378,40 @@ export async function handleAccountAndReportRoutes({
     };
 
     idx.accountsById[newId] = newRec;
-    if (gmail) idx.emailToId[gmail] = newId;
+    idx.emailToId[gmail] = newId;
     if (phoneDigits) indexPhoneKeys(idx, phone, newId);
     await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
 
-    const hasIncomingProfile =
-      body.currentSnapshot &&
-      typeof body.currentSnapshot === 'object' &&
-      body.currentSnapshot.userProfile;
-
-    const freshSnap = createFreshProfileSnapshot({ name: displayName });
-    const seedVault = hasIncomingProfile
-      ? JSON.parse(JSON.stringify(body.currentSnapshot))
-      : {
-          ...JSON.parse(JSON.stringify(DEFAULT_DATABASE)),
-          ...freshSnap
-        };
+    const freshSnap = createFreshProfileSnapshot({
+      name: displayName,
+      goal: body.goal || 'maintain',
+      heightCm: body.heightCm || 175,
+      weightKg: body.weightKg || 70,
+      targetWeightKg: body.targetWeightKg || body.weightKg || 70,
+      bodyFatPercent: body.bodyFatPercent || 16,
+      unitSystem: body.unitSystem || 'metric',
+      dailyStepGoal: body.dailyStepGoal || 10000
+    });
+    const profileId = `profile_${newId}`;
+    const isolatedProfiles = [
+      {
+        id: profileId,
+        name: freshSnap.userProfile.name,
+        gmail,
+        avatarColor: body.avatarColor || '#ccff00',
+        goal: body.goal || 'maintain',
+        createdAt: new Date().toISOString(),
+        data: freshSnap
+      }
+    ];
+    const seedVault = {
+      ...freshSnap,
+      ownerAccountId: newId,
+      ownerGmail: gmail,
+      activeProfileId: profileId,
+      profiles: isolatedProfiles,
+      dailyArchives: {}
+    };
 
     upsertDailyArchiveOnDb(seedVault, today, newRec);
     await saveScope(seedVault, `acct_${newId}`);
@@ -410,8 +451,8 @@ export async function handleAccountAndReportRoutes({
     if (body.phone && !nextPhone) {
       return { status: 400, body: { error: 'Invalid mobile number format (use 8-15 digits, e.g. +919876543210).' } };
     }
-    if (!nextGmail && !nextPhone) {
-      return { status: 400, body: { error: 'Keep at least one Gmail or mobile number linked.' } };
+    if (!nextGmail) {
+      return { status: 400, body: { error: 'A linked Gmail address is required on every profile.' } };
     }
 
     const nextDigits = phoneDigitsOnly(nextPhone);
@@ -471,9 +512,12 @@ export async function handleAccountAndReportRoutes({
     if (resolved.errorStatus) {
       return { status: resolved.errorStatus, body: resolved.errorBody };
     }
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Sign in with Gmail first.' } };
+    }
     const body = await getBody();
     const scopeKey = resolved.scopeKey;
-    const rawDb = (await loadScope(scopeKey)) || JSON.parse(JSON.stringify(DEFAULT_DATABASE));
+    const rawDb = (await loadScope(scopeKey)) || createFreshProfileSnapshot({ name: resolved.account.name });
     const dateKey = body.date || getTodayIsoDate();
     const mergedForReport =
       body.snapshot && typeof body.snapshot === 'object'
@@ -504,6 +548,9 @@ export async function handleAccountAndReportRoutes({
     if (resolved.errorStatus) {
       return { status: resolved.errorStatus, body: resolved.errorBody };
     }
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Sign in with Gmail first.' } };
+    }
     const rawDb = (await loadScope(resolved.scopeKey)) || {};
     const archives = rawDb.dailyArchives && typeof rawDb.dailyArchives === 'object' ? rawDb.dailyArchives : {};
     const days = Object.values(archives).sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -523,9 +570,12 @@ export async function handleAccountAndReportRoutes({
     if (resolved.errorStatus) {
       return { status: resolved.errorStatus, body: resolved.errorBody };
     }
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Sign in with Gmail first.' } };
+    }
     const body = await getBody();
     const scopeKey = resolved.scopeKey;
-    const rawDb = (await loadScope(scopeKey)) || JSON.parse(JSON.stringify(DEFAULT_DATABASE));
+    const rawDb = (await loadScope(scopeKey)) || createFreshProfileSnapshot({ name: resolved.account.name });
     const dateKey = body.date || getTodayIsoDate();
     const channel = body.channel || 'both'; // 'gmail' | 'mobile' | 'both' | 'webhook'
 

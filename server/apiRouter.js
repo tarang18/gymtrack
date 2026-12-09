@@ -1,6 +1,6 @@
 import { parseFoodSentenceWithAI } from '../src/utils/nutritionAiEngine.js';
 import { EXERCISE_LIBRARY } from '../src/data/initialData.js';
-import { DEFAULT_DATABASE } from '../src/data/defaultData.js';
+import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
 import { getTodayIsoDate } from '../src/utils/dailyReportFormatter.js';
 import {
   resolveAccountSession,
@@ -135,7 +135,57 @@ export async function handleApiRoute({
     };
   }
 
-  // 2. Fetch all state (for initial load)
+  if (pathname === '/api/ai/parse-food' && method === 'POST') {
+    const body = await getBody();
+    const query = body.query || '';
+    const items = parseFoodSentenceWithAI(query);
+    return {
+      status: 200,
+      body: {
+        query,
+        count: items.length,
+        items
+      }
+    };
+  }
+
+  if (pathname === '/api/exercises' && method === 'GET') {
+    return { status: 200, body: EXERCISE_LIBRARY };
+  }
+
+  if (pathname === '/api/integrations/spotify/oembed' && method === 'GET') {
+    const rawUrl = (searchParams.get('url') || '').trim();
+    if (!rawUrl.startsWith('https://open.spotify.com/')) {
+      return { status: 400, body: { error: 'URL must start with https://open.spotify.com/' } };
+    }
+    try {
+      const oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+      if (!oembedRes.ok) {
+        return { status: oembedRes.status, body: { error: 'Track metadata not found on Spotify.' } };
+      }
+      const meta = await oembedRes.json();
+      return {
+        status: 200,
+        body: {
+          title: meta.title || 'Spotify Track',
+          thumbnailUrl: meta.thumbnail_url || '',
+          providerName: meta.provider_name || 'Spotify',
+          spotifyUrl: rawUrl
+        }
+      };
+    } catch {
+      return { status: 502, body: { error: 'Failed to reach Spotify oEmbed.' } };
+    }
+  }
+
+  if (!resolvedSession.authenticated) {
+    return {
+      status: 401,
+      body: { error: 'Authentication required. Sign in with your connected Gmail to access your profile.' }
+    };
+  }
+
+  // 2. Fetch all state (strictly scoped to signed-in Gmail account)
   if (pathname === '/api/data' && method === 'GET') {
     const db = await scopedLoadDb();
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -150,7 +200,7 @@ export async function handleApiRoute({
     return { status: 200, body: db };
   }
 
-  // 3. Full state synchronization from client (auto-saves daily archive snapshot)
+  // 3. Full state synchronization from client (isolated strictly per signed-in Gmail account)
   if (pathname === '/api/sync' && method === 'POST') {
     const payload = await getBody();
     const currentDb = await scopedLoadDb();
@@ -158,9 +208,15 @@ export async function handleApiRoute({
       ...(currentDb.dailyArchives && typeof currentDb.dailyArchives === 'object' ? currentDb.dailyArchives : {}),
       ...(payload.dailyArchives && typeof payload.dailyArchives === 'object' ? payload.dailyArchives : {})
     };
+    const safePayload = { ...payload };
+    delete safePayload.ownerAccountId;
+    delete safePayload.ownerGmail;
+
     const db = {
       ...currentDb,
-      ...payload,
+      ...safePayload,
+      ownerAccountId: resolvedSession.account.id,
+      ownerGmail: resolvedSession.account.gmail,
       dailyArchives: mergedArchives,
       activityLogs: payload.activityLogs || currentDb.activityLogs || []
     };
@@ -335,21 +391,6 @@ export async function handleApiRoute({
     return { status: 200, body: { waterGlasses: dayLog.waterGlasses, date: targetDate } };
   }
 
-  // 7. AI Food Natural Language Parser Endpoint
-  if (pathname === '/api/ai/parse-food' && method === 'POST') {
-    const body = await getBody();
-    const query = body.query || '';
-    const items = parseFoodSentenceWithAI(query);
-    return {
-      status: 200,
-      body: {
-        query,
-        count: items.length,
-        items
-      }
-    };
-  }
-
   // 8. Weekly Split
   if (pathname === '/api/weekly-split') {
     const db = await loadDb();
@@ -483,11 +524,6 @@ export async function handleApiRoute({
     }
   }
 
-  // 11. Exercises with Videos & Form Cues
-  if (pathname === '/api/exercises' && method === 'GET') {
-    return { status: 200, body: EXERCISE_LIBRARY };
-  }
-
   // 11.5 Apple Watch Health Extraction & Real Wi-Fi Shortcuts / Health Auto Export Webhook
   if (pathname === '/api/integrations/apple-watch') {
     const db = await loadDb();
@@ -588,32 +624,6 @@ export async function handleApiRoute({
     }
   }
 
-  // 11.55 Spotify oEmbed Public Track Metadata Lookup (strictly open.spotify.com URLs)
-  if (pathname === '/api/integrations/spotify/oembed' && method === 'GET') {
-    const rawUrl = (searchParams.get('url') || '').trim();
-    if (!rawUrl.startsWith('https://open.spotify.com/')) {
-      return { status: 400, body: { error: 'URL must start with https://open.spotify.com/' } };
-    }
-    try {
-      const oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
-      if (!oembedRes.ok) {
-        return { status: oembedRes.status, body: { error: 'Track metadata not found on Spotify.' } };
-      }
-      const meta = await oembedRes.json();
-      return {
-        status: 200,
-        body: {
-          title: meta.title || 'Spotify Track',
-          thumbnailUrl: meta.thumbnail_url || '',
-          providerName: meta.provider_name || 'Spotify',
-          spotifyUrl: rawUrl
-        }
-      };
-    } catch {
-      return { status: 502, body: { error: 'Failed to reach Spotify oEmbed.' } };
-    }
-  }
-
   // 11.6 Spotify Playback & State Sync
   if (pathname === '/api/integrations/spotify') {
     const db = await loadDb();
@@ -633,11 +643,30 @@ export async function handleApiRoute({
     }
   }
 
-  // 12. Reset to default
+  // 12. Reset signed-in user's own profile cleanly
   if (pathname === '/api/reset' && method === 'POST') {
-    const freshDb = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
+    const freshSnap = createFreshProfileSnapshot({ name: resolvedSession.account?.name || 'Athlete' });
+    const profileId = `profile_${resolvedSession.account.id}`;
+    const freshDb = {
+      ...freshSnap,
+      ownerAccountId: resolvedSession.account.id,
+      ownerGmail: resolvedSession.account.gmail,
+      activeProfileId: profileId,
+      profiles: [
+        {
+          id: profileId,
+          name: freshSnap.userProfile.name,
+          gmail: resolvedSession.account.gmail,
+          avatarColor: '#ccff00',
+          goal: 'maintain',
+          createdAt: new Date().toISOString(),
+          data: freshSnap
+        }
+      ],
+      dailyArchives: {}
+    };
     await saveDb(freshDb);
-    return { status: 200, body: { success: true, message: 'Database reset to default' } };
+    return { status: 200, body: { success: true, message: 'Your Gmail profile was reset cleanly.' } };
   }
 
   return { status: 404, body: { error: 'Endpoint not found' } };
