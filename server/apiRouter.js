@@ -1,6 +1,12 @@
 import { parseFoodSentenceWithAI } from '../src/utils/nutritionAiEngine.js';
 import { EXERCISE_LIBRARY } from '../src/data/initialData.js';
 import { DEFAULT_DATABASE } from '../src/data/defaultData.js';
+import { getTodayIsoDate } from '../src/utils/dailyReportFormatter.js';
+import {
+  resolveAccountSession,
+  upsertDailyArchiveOnDb,
+  handleAccountAndReportRoutes
+} from './accountRouter.js';
 
 function appendActivity(db, event) {
   if (!Array.isArray(db.activityLogs)) {
@@ -57,7 +63,48 @@ function parseAppleWatchPayload(body) {
  * Shared framework-agnostic API router used by both the local/Node HTTP server
  * and Vercel Serverless Functions.
  */
-export async function handleApiRoute({ pathname, method, searchParams = new URLSearchParams(), getBody, loadDb, saveDb }) {
+export async function handleApiRoute({
+  pathname,
+  method,
+  headers = {},
+  searchParams = new URLSearchParams(),
+  getBody,
+  loadDb: rawLoadDb,
+  saveDb: rawSaveDb,
+  loadScope,
+  saveScope
+}) {
+  const effectiveLoadScope = loadScope || (async (scope = 'default') => (scope === 'default' ? rawLoadDb() : null));
+  const effectiveSaveScope = saveScope || (async (data, scope = 'default') => rawSaveDb(data, scope));
+
+  if (pathname.startsWith('/api/auth/') || pathname.startsWith('/api/reports/')) {
+    const accountResult = await handleAccountAndReportRoutes({
+      pathname,
+      method,
+      headers,
+      searchParams,
+      getBody,
+      loadScope: effectiveLoadScope,
+      saveScope: effectiveSaveScope,
+      appendActivity
+    });
+    if (accountResult) return accountResult;
+  }
+
+  const resolvedSession = await resolveAccountSession({
+    headers,
+    searchParams,
+    loadScope: effectiveLoadScope
+  });
+  if (resolvedSession.errorStatus) {
+    return { status: resolvedSession.errorStatus, body: resolvedSession.errorBody };
+  }
+
+  const loadDb = () => rawLoadDb(resolvedSession.scopeKey);
+  const saveDb = (nextDb) => rawSaveDb(nextDb, resolvedSession.scopeKey);
+  const scopedLoadDb = loadDb;
+  const scopedSaveDb = saveDb;
+
   // 1. Health check & Live Timing
   if (pathname === '/api/health' && method === 'GET') {
     const now = new Date();
@@ -90,7 +137,7 @@ export async function handleApiRoute({ pathname, method, searchParams = new URLS
 
   // 2. Fetch all state (for initial load)
   if (pathname === '/api/data' && method === 'GET') {
-    const db = await loadDb();
+    const db = await scopedLoadDb();
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const todayKey = days[new Date().getDay()];
     if (Array.isArray(db.weeklySplit)) {
@@ -103,17 +150,32 @@ export async function handleApiRoute({ pathname, method, searchParams = new URLS
     return { status: 200, body: db };
   }
 
-  // 3. Full state synchronization from client
+  // 3. Full state synchronization from client (auto-saves daily archive snapshot)
   if (pathname === '/api/sync' && method === 'POST') {
     const payload = await getBody();
-    const currentDb = await loadDb();
+    const currentDb = await scopedLoadDb();
+    const mergedArchives = {
+      ...(currentDb.dailyArchives && typeof currentDb.dailyArchives === 'object' ? currentDb.dailyArchives : {}),
+      ...(payload.dailyArchives && typeof payload.dailyArchives === 'object' ? payload.dailyArchives : {})
+    };
     const db = {
       ...currentDb,
       ...payload,
+      dailyArchives: mergedArchives,
       activityLogs: payload.activityLogs || currentDb.activityLogs || []
     };
-    await saveDb(db);
-    return { status: 200, body: { success: true, message: 'Database saved' } };
+    if (resolvedSession.account?.autoDailySave !== false) {
+      upsertDailyArchiveOnDb(db, getTodayIsoDate(), resolvedSession.account || {});
+    }
+    await scopedSaveDb(db);
+    return {
+      status: 200,
+      body: {
+        success: true,
+        message: 'Database saved',
+        dailyArchivesCount: Object.keys(db.dailyArchives || {}).length
+      }
+    };
   }
 
   // 4. Profile endpoint
