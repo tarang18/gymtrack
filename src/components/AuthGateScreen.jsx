@@ -29,6 +29,7 @@ import {
   GoogleGLogo,
   FLUTTER_SPRING
 } from './MotionPrimitives';
+import { showSunriseToast } from '../utils/celebrate';
 
 export default function AuthGateScreen({
   onAuthenticated,
@@ -265,24 +266,32 @@ export default function AuthGateScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0c0e] text-slate-100 flex flex-col items-center justify-center px-5 py-8 font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-8 font-['Archivo',sans-serif] text-[#16151a]">
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: 18, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={FLUTTER_SPRING}
-        className="w-full max-w-sm space-y-6"
+        className="w-full max-w-sm space-y-5"
       >
-        {/* Clean Brand Intro */}
-        <div className="flex flex-col items-start space-y-3">
-          <AnimatedTribeLogo size="lg" />
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
-              Welcome to TRIBE
-            </h1>
-            <p className="text-sm text-slate-400 mt-1">
-              Log workouts, meals, and daily progress in one place.
-            </p>
+        {/* Sunrise Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <AnimatedTribeLogo size="md" />
+            <span className="font-black text-xl tracking-[-0.03em] text-[#16151a]">
+              TRIBE<b className="text-[#ff5a1f]">.</b>ENERGY
+            </span>
           </div>
+          <span className="sunrise-badge">SUNRISE EDITION</span>
+        </div>
+
+        <div className="pt-1">
+          <h1 className="font-black text-[38px] leading-[0.98] tracking-[-0.03em] uppercase text-[#16151a]">
+            Move hard,<br />
+            <span className="text-[#ff5a1f]">track clean.</span>
+          </h1>
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#8a8578] font-bold mt-2">
+            Workouts · Macros · Watch Sync · Isolated Gmail Vault
+          </p>
         </div>
 
         {/* Auth Surface */}
@@ -292,10 +301,10 @@ export default function AuthGateScreen({
             disabled={googleBusy}
             whileTap={{ scale: 0.98 }}
             onClick={handleGoogleContinue}
-            className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
+            className="w-full py-3 px-4 rounded-full bg-white hover:bg-[#faf5ee] border-2 border-[#e8e0d2] shadow-[0_3px_0_#e8e0d2] text-[#16151a] font-extrabold text-sm flex items-center justify-center gap-2.5 transition-all disabled:opacity-60"
           >
             {googleBusy ? (
-              <RefreshCw className="w-4 h-4 animate-spin text-slate-700" />
+              <RefreshCw className="w-4 h-4 animate-spin text-[#ff5a1f]" />
             ) : (
               <GoogleGLogo className="w-4 h-4 shrink-0" />
             )}
@@ -303,13 +312,15 @@ export default function AuthGateScreen({
           </motion.button>
 
           <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-white/[0.08]" />
-            <span className="text-xs text-slate-500">or continue with Gmail</span>
-            <div className="h-px flex-1 bg-white/[0.08]" />
+            <div className="h-[2px] flex-1 border-b-2 border-dashed border-[#efe8dc]" />
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#8a8578] font-bold">
+              or sign in with Gmail
+            </span>
+            <div className="h-[2px] flex-1 border-b-2 border-dashed border-[#efe8dc]" />
           </div>
 
           {cloudOffline && (
-            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs">
+            <div className="p-3 rounded-2xl bg-[#ffd23f]/25 border border-[#ffd23f] text-[#16151a] text-xs font-medium">
               Sync server appears unreachable right now.
             </div>
           )}
@@ -321,9 +332,9 @@ export default function AuthGateScreen({
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                className="p-3 rounded-2xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2"
+                className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
                 <span>{errorMsg}</span>
               </motion.div>
             )}
@@ -331,11 +342,11 @@ export default function AuthGateScreen({
 
           <form onSubmit={handleContinueWithMail} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block font-mono text-[10px] uppercase tracking-wider font-bold text-[#8a8578] mb-1.5">
                 Gmail address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-[#8a8578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={gmailInputRef}
                   type="email"
@@ -344,17 +355,17 @@ export default function AuthGateScreen({
                   onChange={(e) => setGmail(e.target.value)}
                   placeholder="you@gmail.com"
                   required
-                  className="w-full pl-10 pr-3.5 py-3 rounded-2xl bg-[#1a1d23] border border-white/[0.07] text-sm text-white placeholder:text-slate-500 focus:border-[#C8F135] focus:outline-none transition-colors"
+                  className="w-full pl-10 pr-3.5 py-3 rounded-2xl bg-[#faf5ee] border-2 border-[#e8e0d2] text-sm font-medium text-[#16151a] placeholder:text-[#8a8578]/70 focus:border-[#ff5a1f] focus:bg-white focus:outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block font-mono text-[10px] uppercase tracking-wider font-bold text-[#8a8578] mb-1.5">
                 Passcode
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#8a8578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showPasscode ? 'text' : 'password'}
                   autoComplete="current-password"
@@ -362,12 +373,12 @@ export default function AuthGateScreen({
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="At least 4 characters"
                   required
-                  className="w-full pl-10 pr-10 py-3 rounded-2xl bg-[#1a1d23] border border-white/[0.07] text-sm text-white placeholder:text-slate-500 focus:border-[#C8F135] focus:outline-none transition-colors"
+                  className="w-full pl-10 pr-10 py-3 rounded-2xl bg-[#faf5ee] border-2 border-[#e8e0d2] text-sm font-medium text-[#16151a] placeholder:text-[#8a8578]/70 focus:border-[#ff5a1f] focus:bg-white focus:outline-none transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPasscode((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8578] hover:text-[#16151a] p-1"
                   aria-label="Toggle passcode visibility"
                 >
                   {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -379,7 +390,7 @@ export default function AuthGateScreen({
               <button
                 type="button"
                 onClick={() => setShowOptionalSetup((v) => !v)}
-                className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1 transition-colors"
+                className="text-xs font-bold text-[#8a8578] hover:text-[#16151a] flex items-center gap-1 transition-colors"
               >
                 <span>Add name &amp; starting goal (optional)</span>
                 <ChevronDown
@@ -398,13 +409,13 @@ export default function AuthGateScreen({
                     <div className="pt-3 grid grid-cols-2 gap-2.5">
                       <div className="col-span-2">
                         <div className="relative">
-                          <User className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <User className="w-3.5 h-3.5 text-[#8a8578] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                           <input
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Display name"
-                            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#1a1d23] border border-white/[0.07] text-xs text-white placeholder:text-slate-500 focus:border-[#C8F135] focus:outline-none"
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#faf5ee] border-2 border-[#e8e0d2] text-xs font-medium text-[#16151a] placeholder:text-[#8a8578]/70 focus:border-[#ff5a1f] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -414,12 +425,12 @@ export default function AuthGateScreen({
                         value={weightKg}
                         onChange={(e) => setWeightKg(e.target.value)}
                         placeholder="Weight (kg)"
-                        className="px-3 py-2.5 rounded-xl bg-[#1a1d23] border border-white/[0.07] text-xs text-white focus:border-[#C8F135] focus:outline-none"
+                        className="px-3 py-2.5 rounded-xl bg-[#faf5ee] border-2 border-[#e8e0d2] text-xs font-mono font-bold text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                       />
                       <select
                         value={goal}
                         onChange={(e) => setGoal(e.target.value)}
-                        className="px-2.5 py-2.5 rounded-xl bg-[#1a1d23] border border-white/[0.07] text-xs text-white focus:border-[#C8F135] focus:outline-none"
+                        className="px-2.5 py-2.5 rounded-xl bg-[#faf5ee] border-2 border-[#e8e0d2] text-xs font-bold text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                       >
                         <option value="lean_bulk">Lean bulk</option>
                         <option value="maintain">Maintain</option>
@@ -435,7 +446,7 @@ export default function AuthGateScreen({
               type="submit"
               disabled={isBusy}
               whileTap={{ scale: 0.98 }}
-              className="w-full py-3.5 rounded-2xl bg-[#C8F135] hover:bg-[#d2f64d] disabled:opacity-60 text-black font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+              className="sunrise-btn w-full py-3.5 text-sm flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {isBusy ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -450,16 +461,16 @@ export default function AuthGateScreen({
         </FlutterCard>
 
         {/* Simple Human Footer */}
-        <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+        <div className="flex items-center justify-between text-xs text-[#8a8578] font-medium px-1">
           <span>New accounts are created automatically.</span>
           {onOpenMobileModal && (
             <button
               type="button"
               onClick={onOpenMobileModal}
-              className="flex items-center gap-1 text-slate-400 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16151a] text-white font-mono text-[10px] font-bold"
             >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span>Android app</span>
+              <Smartphone className="w-3.5 h-3.5 text-[#ffd23f]" />
+              <span>Android APK</span>
             </button>
           )}
         </div>

@@ -19,6 +19,7 @@ import ConfirmDialog from './components/ConfirmDialog';
 import ProfileManagerModal from './components/ProfileManagerModal';
 import AccountSyncModal from './components/AccountSyncModal';
 import AuthGateScreen from './components/AuthGateScreen';
+import LiveWaveBackground from './components/LiveWaveBackground';
 
 import {
   fetchBackendData,
@@ -255,7 +256,7 @@ export default function App() {
         {
           id: actId || 'profile_1',
           name: profileObj?.name || 'Athlete 1',
-          avatarColor: '#ccff00',
+          avatarColor: '#ff5a1f',
           goal: 'lean_bulk',
           createdAt: new Date().toISOString(),
           data: snapshotObj
@@ -269,7 +270,7 @@ export default function App() {
         {
           id: actId || 'profile_1',
           name: profileObj?.name || 'Athlete 1',
-          avatarColor: '#ccff00',
+          avatarColor: '#ff5a1f',
           goal: 'maintain',
           createdAt: new Date().toISOString(),
           data: snapshotObj
@@ -874,38 +875,42 @@ export default function App() {
   // Strict Authentication Gate: Require connected Gmail session before showing any profile dashboard
   if (!accountSession?.token || !accountSession?.account?.id) {
     return (
-      <>
+      <div className="min-h-screen bg-[#faf5ee] text-[#16151a] relative overflow-x-hidden">
+        <LiveWaveBackground />
         {isApplyingUpdate && (
-          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#ccff00] text-black font-condensed font-black text-xs uppercase tracking-wider shadow-xl">
+          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
             New TRIBE update found — updating automatically...
           </div>
         )}
-        <AuthGateScreen
-          onAuthenticated={(sess, accountDb) => {
-            setAccountSession(sess);
-            if (accountDb) handleHydrateDatabaseFromAccount(accountDb);
-          }}
-          onOpenMobileModal={() => setShowMobileConnectModal(true)}
-        />
+        <div className="relative z-[2]">
+          <AuthGateScreen
+            onAuthenticated={(sess, accountDb) => {
+              setAccountSession(sess);
+              if (accountDb) handleHydrateDatabaseFromAccount(accountDb);
+            }}
+            onOpenMobileModal={() => setShowMobileConnectModal(true)}
+          />
+        </div>
         <MobilePhoneConnectModal
           isOpen={showMobileConnectModal}
           onClose={() => setShowMobileConnectModal(false)}
           tunnelUrl="https://tarang18.github.io/gymtrack/"
         />
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#090a0d] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-screen bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-hidden">
+      <LiveWaveBackground />
       {isApplyingUpdate && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#ccff00] text-black font-condensed font-black text-xs uppercase tracking-wider shadow-xl">
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
           New TRIBE update found — updating automatically...
         </div>
       )}
       
       {/* Mobile-First Centered Container */}
-      <main key={activeProfileId} className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-24">
+      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] mx-auto px-4 pt-2 pb-24">
         <AnimatePresence mode="wait">
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (
@@ -955,11 +960,11 @@ export default function App() {
               <div className="flex items-center justify-between pt-1 mb-2">
                 <button 
                   onClick={() => setCurrentTab('home')}
-                  className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-[#ff5a1f] hover:underline flex items-center gap-1"
                 >
                   ← Back to Home
                 </button>
-                <span className="text-xs font-mono font-bold text-slate-400">Workout Routines</span>
+                <span className="text-xs font-mono font-bold text-[#8a8578]">Workout Routines</span>
               </div>
             )}
 
@@ -991,11 +996,11 @@ export default function App() {
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+                className="text-xs font-bold text-[#ff5a1f] hover:underline flex items-center gap-1"
               >
                 ← Back to Home
               </button>
-              <span className="text-xs font-mono font-bold text-slate-400">AI Nutrition Hub</span>
+              <span className="text-xs font-mono font-bold text-[#8a8578]">AI Nutrition Hub</span>
             </div>
 
             <NutritionTrackerView
@@ -1016,11 +1021,11 @@ export default function App() {
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+                className="text-xs font-bold text-[#ff5a1f] hover:underline flex items-center gap-1"
               >
                 ← Back to Home
               </button>
-              <span className="text-xs font-mono font-bold text-slate-400">Progress Tracker</span>
+              <span className="text-xs font-mono font-bold text-[#8a8578]">Progress Tracker</span>
             </div>
 
             {/* Sub-tab pills for Progress */}
@@ -1082,11 +1087,11 @@ export default function App() {
             <div className="flex items-center justify-between pt-1 mb-2">
               <button 
                 onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-[#ccff00] hover:underline flex items-center gap-1"
+                className="text-xs font-bold text-[#ff5a1f] hover:underline flex items-center gap-1"
               >
                 ← Back to Home
               </button>
-              <span className="text-xs font-mono font-bold text-slate-400">
+              <span className="text-xs font-mono font-bold text-[#8a8578]">
                 {userProfile?.name ? `${userProfile.name}'s Profile` : 'Athlete Profile'}
               </span>
             </div>

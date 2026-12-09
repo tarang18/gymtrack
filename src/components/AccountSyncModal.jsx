@@ -343,23 +343,23 @@ export default function AccountSyncModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#ccff00]/15 border border-[#ccff00]/30 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5 text-[#ccff00]" />
+            <div className="w-9 h-9 rounded-xl bg-[#ff5a1f]/15 border border-[#ff5a1f]/30 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5 text-[#ff5a1f]" />
             </div>
             <div>
-              <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
+              <h3 className="font-condensed font-black text-lg text-[#16151a] uppercase tracking-wider">
                 Account &amp; Daily Vault
               </h3>
-              <p className="text-[11px] font-mono text-slate-400 truncate max-w-[230px]">
+              <p className="text-[11px] font-mono text-[#8a8578] truncate max-w-[230px]">
                 {activeAccount
                   ? activeAccount.gmail || activeAccount.phone
                   : 'Sign in with Gmail or Mobile Number'}
@@ -369,7 +369,7 @@ export default function AccountSyncModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+            className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
             aria-label="Close Account & Daily Vault"
           >
             <X className="w-4 h-4" />
@@ -377,7 +377,7 @@ export default function AccountSyncModal({
         </div>
 
         {/* 3-Tab Switcher */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#14161f] border border-[#232734]">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white border border-[#efe8dc]">
           {[
             { id: 'account', label: activeAccount ? 'Account' : 'Login / Link' },
             { id: 'send', label: 'Send Report' },
@@ -392,8 +392,8 @@ export default function AccountSyncModal({
               }}
               className={`py-2 px-2 rounded-xl text-[11px] font-condensed font-black uppercase tracking-wider transition-all ${
                 activeTab === t.id
-                  ? 'bg-[#ccff00] text-black shadow'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#ff5a1f] text-white shadow'
+                  : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
               {t.label}
@@ -402,14 +402,14 @@ export default function AccountSyncModal({
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold flex items-start gap-2">
+          <div className="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-600 text-xs font-semibold flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {statusMsg && (
-          <div className="p-3 rounded-2xl bg-[#ccff00]/15 border border-[#ccff00]/40 text-[#ccff00] text-xs font-semibold flex items-start gap-2">
+          <div className="p-3 rounded-2xl bg-[#ff5a1f]/15 border border-[#ff5a1f]/40 text-[#ff5a1f] text-xs font-semibold flex items-start gap-2">
             <Check className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{statusMsg}</span>
           </div>
@@ -418,8 +418,8 @@ export default function AccountSyncModal({
         {/* TAB 1: GMAIL & MOBILE LOGIN / ACCOUNT SETTINGS */}
         {activeTab === 'account' && !activeAccount && (
           <form onSubmit={handleLoginOrCreate} className="space-y-3">
-            <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] text-[11px] text-slate-300 leading-relaxed">
-              Sign in or create your private cloud vault using your <strong className="text-[#ccff00]">Gmail</strong> and/or <strong className="text-[#ccff00]">Mobile Number</strong>. All workouts, meals, weights, &amp; Watch logs are archived daily and accessible from any phone or browser.
+            <div className="p-3 rounded-2xl bg-white border border-[#efe8dc] text-[11px] text-[#4a463d] leading-relaxed">
+              Sign in or create your private cloud vault using your <strong className="text-[#ff5a1f]">Gmail</strong> and/or <strong className="text-[#ff5a1f]">Mobile Number</strong>. All workouts, meals, weights, &amp; Watch logs are archived daily and accessible from any phone or browser.
             </div>
 
             <div className="flex gap-1.5 text-[10px] font-mono">
@@ -434,8 +434,8 @@ export default function AccountSyncModal({
                   onClick={() => setAuthMode(m.id)}
                   className={`flex-1 py-1.5 rounded-xl border font-bold transition-all ${
                     authMode === m.id
-                      ? 'bg-[#1a1e2b] border-[#ccff00]/60 text-[#ccff00]'
-                      : 'bg-[#12141c] border-[#232734] text-slate-400'
+                      ? 'bg-[#faf5ee] border-[#ff5a1f]/60 text-[#ff5a1f]'
+                      : 'bg-white border-[#efe8dc] text-[#8a8578]'
                   }`}
                 >
                   {m.label}
@@ -444,45 +444,45 @@ export default function AccountSyncModal({
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1 flex items-center gap-1">
-                <Mail className="w-3 h-3 text-[#ccff00]" /> Gmail / Email Address
+              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
+                <Mail className="w-3 h-3 text-[#ff5a1f]" /> Gmail / Email Address
               </label>
               <input
                 type="email"
                 value={gmailInput}
                 onChange={(e) => setGmailInput(e.target.value)}
                 placeholder="you@gmail.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1 flex items-center gap-1">
-                <Phone className="w-3 h-3 text-[#ccff00]" /> Mobile Number (with country code)
+              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
+                <Phone className="w-3 h-3 text-[#ff5a1f]" /> Mobile Number (with country code)
               </label>
               <input
                 type="tel"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="+91 9876543210"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Display Name</label>
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Display Name</label>
                 <input
                   type="text"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   placeholder="Optional"
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1 flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-[#ccff00]" /> Vault PIN / Passcode
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-[#ff5a1f]" /> Vault PIN / Passcode
                 </label>
                 <input
                   type="password"
@@ -490,7 +490,7 @@ export default function AccountSyncModal({
                   onChange={(e) => setPasscodeInput(e.target.value)}
                   placeholder="4+ chars"
                   required
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
             </div>
@@ -498,7 +498,7 @@ export default function AccountSyncModal({
             <button
               type="submit"
               disabled={isBusy}
-              className="w-full py-3 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] disabled:opacity-60 text-black font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ccff00]/20 flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] disabled:opacity-60 text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/20 flex items-center justify-center gap-2"
             >
               {isBusy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               <span>{isBusy ? 'Connecting Vault...' : 'Sign In & Sync Cloud Vault'}</span>
@@ -508,20 +508,20 @@ export default function AccountSyncModal({
 
         {activeTab === 'account' && activeAccount && (
           <form onSubmit={handleUpdateContact} className="space-y-3">
-            <div className="p-3.5 rounded-2xl bg-[#12141c] border border-[#ccff00]/30 flex items-center justify-between gap-2">
+            <div className="p-3.5 rounded-2xl bg-white border border-[#ff5a1f]/30 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[10px] font-mono uppercase text-[#ccff00] font-bold">
+                <div className="text-[10px] font-mono uppercase text-[#ff5a1f] font-bold">
                   Cloud Vault Connected
                 </div>
-                <div className="text-sm font-black text-white truncate">{activeAccount.name}</div>
-                <div className="text-[11px] font-mono text-slate-400 truncate">
+                <div className="text-sm font-black text-[#16151a] truncate">{activeAccount.name}</div>
+                <div className="text-[11px] font-mono text-[#8a8578] truncate">
                   ID: {activeAccount.id} • Daily Auto-Save {autoDailySave ? 'ON' : 'OFF'}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="px-3 py-2 rounded-xl bg-[#1a1d28] hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-[#2a2f40] text-xs font-bold flex items-center gap-1 shrink-0"
+                className="px-3 py-2 rounded-xl bg-[#faf5ee] hover:bg-rose-500/20 text-[#4a463d] hover:text-rose-600 border border-[#2a2f40] text-xs font-bold flex items-center gap-1 shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
@@ -529,44 +529,44 @@ export default function AccountSyncModal({
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Linked Gmail</label>
+              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Linked Gmail</label>
               <input
                 type="email"
                 value={gmailInput}
                 onChange={(e) => setGmailInput(e.target.value)}
                 placeholder="you@gmail.com"
-                className="w-full px-3.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Linked Mobile Number</label>
+              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Linked Mobile Number</label>
               <input
                 type="tel"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="+91 9876543210"
-                className="w-full px-3.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1 flex items-center gap-1">
-                <Webhook className="w-3 h-3 text-cyan-400" /> Auto-Delivery Webhook URL (Optional Zapier / Make / n8n)
+              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
+                <Webhook className="w-3 h-3 text-[#0e9f8f]" /> Auto-Delivery Webhook URL (Optional Zapier / Make / n8n)
               </label>
               <input
                 type="url"
                 value={webhookInput}
                 onChange={(e) => setWebhookInput(e.target.value)}
                 placeholder="https://hook.make.com/..."
-                className="w-full px-3.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
 
-            <label className="flex items-center justify-between p-3 rounded-2xl bg-[#12141c] border border-[#232734] cursor-pointer">
+            <label className="flex items-center justify-between p-3 rounded-2xl bg-white border border-[#efe8dc] cursor-pointer">
               <div>
-                <div className="text-xs font-bold text-white">Auto-Save Daily Summary</div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-xs font-bold text-[#16151a]">Auto-Save Daily Summary</div>
+                <div className="text-[10px] text-[#8a8578]">
                   Snapshots weight, macros, workouts &amp; steps every day on sync
                 </div>
               </div>
@@ -574,14 +574,14 @@ export default function AccountSyncModal({
                 type="checkbox"
                 checked={autoDailySave}
                 onChange={(e) => setAutoDailySave(e.target.checked)}
-                className="w-4 h-4 accent-[#ccff00]"
+                className="w-4 h-4 accent-[#ff5a1f]"
               />
             </label>
 
             <button
               type="submit"
               disabled={isBusy}
-              className="w-full py-2.5 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-xs uppercase tracking-wider"
+              className="w-full py-2.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs uppercase tracking-wider"
             >
               {isBusy ? 'Saving...' : 'Save Contact & Delivery Preferences'}
             </button>
@@ -592,8 +592,8 @@ export default function AccountSyncModal({
         {activeTab === 'send' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-slate-300 font-mono">
-                <Calendar className="w-4 h-4 text-[#ccff00]" />
+              <div className="flex items-center gap-2 text-xs text-[#4a463d] font-mono">
+                <Calendar className="w-4 h-4 text-[#ff5a1f]" />
                 <span>Report Date:</span>
               </div>
               <input
@@ -601,7 +601,7 @@ export default function AccountSyncModal({
                 value={selectedDate}
                 max={getTodayIsoDate()}
                 onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                className="px-3 py-1.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
 
@@ -612,21 +612,21 @@ export default function AccountSyncModal({
                   value={gmailInput}
                   onChange={(e) => setGmailInput(e.target.value)}
                   placeholder="Recipient Gmail (optional)"
-                  className="px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-[11px] text-white focus:border-[#ccff00] focus:outline-none"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-[11px] text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 />
                 <input
                   type="tel"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
                   placeholder="Mobile +91... (optional)"
-                  className="px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-[11px] font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-[11px] font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
             )}
 
             {/* Structured Precise Preview */}
-            <div className="rounded-2xl bg-[#090a0d] border border-[#232734] p-3 max-h-56 overflow-y-auto">
-              <pre className="text-[11px] font-mono text-slate-200 whitespace-pre-wrap leading-relaxed">
+            <div className="rounded-2xl bg-[#faf5ee] border border-[#efe8dc] p-3 max-h-56 overflow-y-auto">
+              <pre className="text-[11px] font-mono text-[#16151a] whitespace-pre-wrap leading-relaxed">
                 {previewReport.preciseText}
               </pre>
             </div>
@@ -636,7 +636,7 @@ export default function AccountSyncModal({
               type="button"
               disabled={isBusy}
               onClick={() => handleSaveTodaySnapshot(selectedDate)}
-              className="w-full py-2.5 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
             >
               <Archive className="w-4 h-4" />
               <span>Save Precise Log ({selectedDate}) to Daily Vault</span>
@@ -648,59 +648,59 @@ export default function AccountSyncModal({
                 type="button"
                 disabled={!quickLinks.gmailComposeUrl || isBusy}
                 onClick={() => handleDispatchAndSave('gmail', quickLinks.gmailComposeUrl)}
-                className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] disabled:opacity-40 border border-[#232734] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-40 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
                 title={quickLinks.gmailComposeUrl ? 'Save & open Gmail pre-filled' : 'Enter a Gmail address first'}
               >
                 <Mail className="w-3.5 h-3.5 text-rose-400" />
                 <span>Send to Gmail</span>
-                {!capabilities.serverEmailConfigured && <ExternalLink className="w-3 h-3 text-slate-500" />}
+                {!capabilities.serverEmailConfigured && <ExternalLink className="w-3 h-3 text-[#8a8578]" />}
               </button>
 
               <button
                 type="button"
                 disabled={!quickLinks.whatsappUrl || isBusy}
                 onClick={() => handleDispatchAndSave('mobile', quickLinks.whatsappUrl)}
-                className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] disabled:opacity-40 border border-[#232734] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-40 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
                 title={quickLinks.whatsappUrl ? 'Save & open WhatsApp pre-filled' : 'Enter a mobile number first'}
               >
-                <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#0e9f8f]" />
                 <span>WhatsApp Mobile</span>
-                <ExternalLink className="w-3 h-3 text-slate-500" />
+                <ExternalLink className="w-3 h-3 text-[#8a8578]" />
               </button>
 
               <button
                 type="button"
                 disabled={!quickLinks.smsUrl || isBusy}
                 onClick={() => handleDispatchAndSave('mobile', quickLinks.smsUrl)}
-                className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] disabled:opacity-40 border border-[#232734] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-40 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
+                <MessageSquare className="w-3.5 h-3.5 text-[#0e9f8f]" />
                 <span>SMS Mobile</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyText}
-                className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#ccff00]" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#ff5a1f]" /> : <Copy className="w-3.5 h-3.5 text-[#8a8578]" />}
                 <span>{copied ? 'Copied!' : 'Copy Report'}</span>
               </button>
             </div>
 
             {quickLinks.mailtoUrl && (
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400 pt-1">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#8a8578] pt-1">
                 <a
                   href={quickLinks.mailtoUrl}
                   onClick={() => handleSaveTodaySnapshot(selectedDate)}
-                  className="text-cyan-400 hover:underline flex items-center gap-1"
+                  className="text-[#0e9f8f] hover:underline flex items-center gap-1"
                 >
                   <Send className="w-3 h-3" /> Open Default Mail App
                 </a>
                 <button
                   type="button"
                   onClick={() => handleDownloadTxt(previewReport)}
-                  className="text-[#ccff00] hover:underline flex items-center gap-1"
+                  className="text-[#ff5a1f] hover:underline flex items-center gap-1"
                 >
                   <FileText className="w-3 h-3" /> Download .txt
                 </button>
@@ -708,12 +708,12 @@ export default function AccountSyncModal({
             )}
 
             {!capabilities.serverEmailConfigured && !capabilities.serverSmsConfigured && (
-              <p className="text-[10px] font-mono text-slate-500 leading-relaxed pt-1 border-t border-[#1a1d26]">
-                Note: Your daily logs are always saved permanently in your cloud Daily Vault. Tapping Send to Gmail / WhatsApp / SMS opens your pre-filled app immediately (or add <code className="text-slate-300">RESEND_API_KEY</code> / webhook for background server email).
+              <p className="text-[10px] font-mono text-[#8a8578] leading-relaxed pt-1 border-t border-[#efe8dc]">
+                Note: Your daily logs are always saved permanently in your cloud Daily Vault. Tapping Send to Gmail / WhatsApp / SMS opens your pre-filled app immediately (or add <code className="text-[#4a463d]">RESEND_API_KEY</code> / webhook for background server email).
               </p>
             )}
             {lastDelivery?.webhookSent && (
-              <p className="text-[10px] font-mono text-[#ccff00]">
+              <p className="text-[10px] font-mono text-[#ff5a1f]">
                 Webhook delivery confirmed for {selectedDate}.
               </p>
             )}
@@ -724,13 +724,13 @@ export default function AccountSyncModal({
         {activeTab === 'vault' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs text-[#8a8578] font-mono">
                 {sortedArchivedDates.length} saved day(s) available anytime
               </span>
               <button
                 type="button"
                 onClick={handleDownloadCsvHistory}
-                className="px-3 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-[#ccff00] text-[11px] font-bold flex items-center gap-1"
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] text-[11px] font-bold flex items-center gap-1"
               >
                 <Download className="w-3.5 h-3.5" /> Export All CSV
               </button>
@@ -747,18 +747,18 @@ export default function AccountSyncModal({
                 return (
                   <div
                     key={dateStr}
-                    className="p-3 rounded-2xl bg-[#12141c] border border-[#222634] flex items-center justify-between gap-2"
+                    className="p-3 rounded-2xl bg-white border border-[#efe8dc] flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-black text-white">{dateStr}</span>
+                        <span className="text-xs font-mono font-black text-[#16151a]">{dateStr}</span>
                         {isToday && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#ccff00]/15 text-[#ccff00] text-[9px] font-mono font-bold uppercase">
+                          <span className="px-1.5 py-0.5 rounded bg-[#ff5a1f]/15 text-[#ff5a1f] text-[9px] font-mono font-bold uppercase">
                             Live Today
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-400 mt-0.5 truncate">
+                      <div className="text-[11px] font-mono text-[#8a8578] mt-0.5 truncate">
                         {st.nutrition?.calories ?? 0} kcal · {st.nutrition?.protein ?? 0}g P ·{' '}
                         {st.workouts?.count ?? 0} workouts · {(st.activity?.steps ?? 0).toLocaleString()} steps
                         {st.body?.weightKg ? ` · ${st.body.weightKg}kg` : ''}
@@ -772,14 +772,14 @@ export default function AccountSyncModal({
                           setSelectedDate(dateStr);
                           setActiveTab('send');
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#1a1e2b] hover:bg-[#ccff00] text-slate-200 hover:text-black text-[10px] font-condensed font-black uppercase transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#faf5ee] hover:bg-[#ff5a1f] text-[#16151a] hover:text-white text-[10px] font-condensed font-black uppercase transition-colors"
                       >
                         View / Send
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadTxt(entry)}
-                        className="p-1.5 rounded-lg bg-[#14161f] text-slate-400 hover:text-white border border-[#232734]"
+                        className="p-1.5 rounded-lg bg-white text-[#8a8578] hover:text-[#16151a] border border-[#efe8dc]"
                         title="Download .txt"
                       >
                         <Download className="w-3.5 h-3.5" />

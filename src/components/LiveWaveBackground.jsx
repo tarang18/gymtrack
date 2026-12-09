@@ -1,0 +1,77 @@
+import React, { useEffect, useRef } from 'react';
+
+export default function LiveWaveBackground({ heightRatio = 0.44 }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    let width = 0;
+    let height = 0;
+    let time = 0;
+    let rafId = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = Math.max(220, Math.round(window.innerHeight * heightRatio));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    const layers = [
+      [0.9, '#ff5a1f', 0.11, 105, 0.01],
+      [1.3, '#ffd23f', 0.14, 140, 0.013],
+      [0.7, '#0e9f8f', 0.09, 68, 0.008]
+    ];
+
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const drawFrame = () => {
+      ctx.clearRect(0, 0, width, height);
+      layers.forEach((L, li) => {
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+        for (let x = 0; x <= width; x += 8) {
+          ctx.lineTo(x, height * 0.36 + Math.sin(x * L[4] + time * L[0] + li * 2) * L[3] + li * 28);
+        }
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fillStyle = L[1];
+        ctx.globalAlpha = L[2];
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+      if (!prefersReduced) {
+        time += 0.02;
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    drawFrame();
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [heightRatio]);
+
+  return (
+    <canvas
+      id="wave"
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed top-0 left-0 w-full pointer-events-none z-0"
+    />
+  );
+}

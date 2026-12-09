@@ -29,6 +29,7 @@ import ExerciseTutorialModal from './ExerciseTutorialModal';
 import ConfirmDialog from './ConfirmDialog';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import { apiLogWorkout } from '../utils/apiClient';
+import { launchSunriseConfetti, showSunriseToast } from '../utils/celebrate';
 
 function computePlatesPerSide(targetWeight, barWeight, isMetric) {
   const plates = isMetric ? [25, 20, 15, 10, 5, 2.5, 1.25] : [45, 35, 25, 10, 5, 2.5];
@@ -269,9 +270,11 @@ export default function WorkoutTrackerView({
             [ex.exerciseId]: newPR
           });
 
-          // Play sound and show banner
+          // Play sound, burst confetti & show banner
           playBeepSound(1046, 0.3);
           setTimeout(() => playBeepSound(1318, 0.4), 120);
+          launchSunriseConfetti(32);
+          showSunriseToast(`⚡ NEW PR: ${ex.exerciseName} — ${isMetric ? weightKg : kgToLbs(weightKg)} ${unitLabel} × ${repsNum}`);
           setNewPRNotification({
             exercise: ex.exerciseName,
             weight: isMetric ? `${weightKg} kg` : `${kgToLbs(weightKg)} lbs`,
@@ -356,6 +359,8 @@ export default function WorkoutTrackerView({
     }
 
     apiLogWorkout(completedSession).catch(() => {});
+    launchSunriseConfetti(34);
+    showSunriseToast(`🔥 ${activeWorkout.name} complete — ${displayVolume.toLocaleString()} ${unitLabel} volume!`);
 
     setCompletedSummary({
       name: activeWorkout.name,
@@ -546,24 +551,24 @@ export default function WorkoutTrackerView({
       {(!activeWorkout || subTab !== 'active') && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5 uppercase font-['Bebas_Neue',sans-serif]">
-              <Dumbbell className="w-7 h-7 text-[#ccff00]" />
+            <h1 className="text-2xl sm:text-3xl font-black text-[#16151a] tracking-tight flex items-center gap-2.5 uppercase font-['Bebas_Neue',sans-serif]">
+              <Dumbbell className="w-7 h-7 text-[#ff5a1f]" />
               Workouts & Routines
             </h1>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#8a8578] mt-0.5">
               Select a routine, browse exercise tutorials, or track personal records.
             </p>
           </div>
 
           {/* Sub-tab pills */}
-          <div className="flex items-center gap-1 bg-[#12141c] p-1 rounded-xl border border-[#202433] overflow-x-auto">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#202433] overflow-x-auto">
             {activeWorkout && (
               <button
                 onClick={() => setSubTab('active')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                   subTab === 'active'
-                    ? 'bg-[#ccff00] text-black shadow-md'
-                    : 'text-[#ccff00] hover:text-white'
+                    ? 'bg-[#ff5a1f] text-white shadow-md'
+                    : 'text-[#ff5a1f] hover:text-[#16151a]'
                 }`}
               >
                 <Play className="w-3.5 h-3.5 fill-current animate-pulse" /> Live Session
@@ -572,7 +577,7 @@ export default function WorkoutTrackerView({
             <button
               onClick={() => setSubTab('routines')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                subTab === 'routines' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
+                subTab === 'routines' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-white'
               }`}
             >
               Routines
@@ -580,7 +585,7 @@ export default function WorkoutTrackerView({
             <button
               onClick={() => setSubTab('exercises')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                subTab === 'exercises' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
+                subTab === 'exercises' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-white'
               }`}
             >
               Exercises ({EXERCISE_LIBRARY.length})
@@ -588,7 +593,7 @@ export default function WorkoutTrackerView({
             <button
               onClick={() => setSubTab('history')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                subTab === 'history' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
+                subTab === 'history' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-white'
               }`}
             >
               History ({workoutLogs.length})
@@ -596,10 +601,10 @@ export default function WorkoutTrackerView({
             <button
               onClick={() => setSubTab('prs')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                subTab === 'prs' ? 'bg-[#ccff00] text-black shadow-md' : 'text-slate-400 hover:text-white'
+                subTab === 'prs' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-white'
               }`}
             >
-              <Trophy className="w-3 h-3 text-amber-400" /> PRs
+              <Trophy className="w-3 h-3 text-amber-600" /> PRs
             </button>
           </div>
         </div>
@@ -607,14 +612,14 @@ export default function WorkoutTrackerView({
 
       {/* Workout Complete Celebration Banner */}
       {completedSummary && (
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-[#ccff00]/20 via-[#ccff00]/10 to-transparent border border-[#ccff00]/40 text-white flex items-center justify-between gap-3 shadow-xl">
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-[#ff5a1f]/20 via-[#ff5a1f]/10 to-transparent border border-[#ff5a1f]/40 text-white flex items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#ccff00] text-black flex items-center justify-center font-black shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#ff5a1f] text-white flex items-center justify-center font-black shrink-0">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <div className="font-extrabold text-sm text-[#ccff00]">WORKOUT COMPLETE!</div>
-              <div className="text-xs text-slate-200">
+              <div className="font-extrabold text-sm text-[#ff5a1f]">WORKOUT COMPLETE!</div>
+              <div className="text-xs text-[#16151a]">
                 {completedSummary.name} • <span className="font-mono font-bold">{completedSummary.durationMins} mins</span> • <span className="font-mono font-bold">{completedSummary.volume} {completedSummary.unitLabel}</span> lifted
               </div>
             </div>
@@ -622,7 +627,7 @@ export default function WorkoutTrackerView({
           <button
             type="button"
             onClick={() => setCompletedSummary(null)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1a1d26] transition-colors"
+            className="p-1.5 rounded-lg text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee] transition-colors"
             aria-label="Dismiss workout summary"
           >
             <X className="w-4 h-4" />
@@ -633,7 +638,7 @@ export default function WorkoutTrackerView({
       {noticeBanner && (
         <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-bold flex items-center justify-between gap-2">
           <span>{noticeBanner}</span>
-          <button type="button" onClick={() => setNoticeBanner('')} className="text-amber-300 hover:text-white">
+          <button type="button" onClick={() => setNoticeBanner('')} className="text-amber-700 hover:text-[#16151a]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -641,19 +646,19 @@ export default function WorkoutTrackerView({
 
       {/* PR Celebration Banner */}
       {newPRNotification && (
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border border-amber-500/40 text-amber-300 flex items-center justify-between shadow-xl animate-bounce-short">
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border border-amber-500/40 text-amber-700 flex items-center justify-between shadow-xl animate-bounce-short">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-black flex items-center justify-center font-black">
               <Trophy className="w-6 h-6 fill-black" />
             </div>
             <div>
-              <div className="font-extrabold text-sm text-white">NEW PERSONAL RECORD! 🏆</div>
+              <div className="font-extrabold text-sm text-[#16151a]">NEW PERSONAL RECORD! 🏆</div>
               <div className="text-xs text-amber-200">
                 Crushed {newPRNotification.exercise}: <span className="font-bold font-mono">{newPRNotification.weight} × {newPRNotification.reps} reps</span>
               </div>
             </div>
           </div>
-          <Sparkles className="w-5 h-5 text-amber-400 animate-spin-slow" />
+          <Sparkles className="w-5 h-5 text-amber-600 animate-spin-slow" />
         </div>
       )}
 
@@ -663,13 +668,13 @@ export default function WorkoutTrackerView({
       {subTab === 'active' && activeWorkout && (
         <div className="space-y-4">
           {activeWorkout.exercises.length === 0 ? (
-            <div className="p-12 text-center rounded-3xl bg-[#0c0d11] border border-[#202433]">
-              <Dumbbell className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-white">No exercises in this workout yet</h3>
-              <p className="text-slate-400 text-sm mt-1 mb-4">Click "Add Exercise" to begin adding your lifts and sets.</p>
+            <div className="p-12 text-center rounded-3xl bg-white border border-[#202433]">
+              <Dumbbell className="w-12 h-12 text-[#8a8578] mx-auto mb-3" />
+              <h3 className="text-lg font-bold text-[#16151a]">No exercises in this workout yet</h3>
+              <p className="text-[#8a8578] text-sm mt-1 mb-4">Click "Add Exercise" to begin adding your lifts and sets.</p>
               <button
                 onClick={() => setShowAddExerciseModal(true)}
-                className="px-5 py-2.5 bg-[#ccff00] text-black font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-[#ccff00]/25"
+                className="px-5 py-2.5 bg-[#ff5a1f] text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-[#ff5a1f]/25"
               >
                 Choose Exercise
               </button>
@@ -693,10 +698,10 @@ export default function WorkoutTrackerView({
                       className="flex items-center gap-2.5 group text-left"
                       title="Back to Home"
                     >
-                      <span className="px-2 py-1 rounded-lg bg-[#14161f] border border-[#232734] text-[10px] font-mono font-bold text-[#ccff00] group-hover:border-[#ccff00]/60">
+                      <span className="px-2 py-1 rounded-lg bg-white border border-[#efe8dc] text-[10px] font-mono font-bold text-[#ff5a1f] group-hover:border-[#ff5a1f]/60">
                         ← HOME
                       </span>
-                      <h1 className="font-condensed text-3xl sm:text-4xl font-black text-white uppercase tracking-wider group-hover:text-[#ccff00] transition-colors">
+                      <h1 className="font-condensed text-3xl sm:text-4xl font-black text-[#16151a] uppercase tracking-wider group-hover:text-[#ff5a1f] transition-colors">
                         {routineDisplay}
                       </h1>
                     </button>
@@ -705,14 +710,14 @@ export default function WorkoutTrackerView({
                       <button
                         type="button"
                         onClick={() => setShowPlateModal(true)}
-                        className="p-1.5 rounded-lg bg-[#14161f] border border-[#232734] text-slate-300 hover:text-[#ccff00] transition-colors"
+                        className="p-1.5 rounded-lg bg-white border border-[#efe8dc] text-[#4a463d] hover:text-[#ff5a1f] transition-colors"
                         title="Barbell Plate Calculator"
                       >
                         <Calculator className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setShowExerciseDrawer(true)}
-                        className="text-xs font-mono font-bold text-slate-400 tracking-wider hover:text-white transition-colors"
+                        className="text-xs font-mono font-bold text-[#8a8578] tracking-wider hover:text-[#16151a] transition-colors"
                         title="Click to switch exercise"
                       >
                         <span>{counterDisplay}</span>
@@ -730,19 +735,19 @@ export default function WorkoutTrackerView({
                     />
                   )}
 
-                  {/* HERO EXERCISE CARD: Photo Backdrop + Big Bold Condensed Title */}
-                  <div className="relative overflow-hidden rounded-3xl bg-[#0c0d12] border border-[#1a1d26] min-h-[220px] flex flex-col justify-end p-5 shadow-2xl">
-                    {/* Cinematic dark gym photo backdrop */}
+                  {/* HERO EXERCISE CARD: Photo Backdrop + Bold Condensed Title */}
+                  <div className="relative overflow-hidden rounded-[22px] bg-white border border-[#efe8dc] min-h-[210px] flex flex-col justify-end p-5 shadow-[0_6px_24px_rgba(22,21,26,0.07)]">
+                    {/* Bright Sunrise gym photo backdrop */}
                     <div 
-                      className="absolute inset-0 bg-cover bg-center opacity-45 mix-blend-luminosity pointer-events-none transition-all duration-500"
+                      className="absolute inset-0 bg-cover bg-center opacity-25 pointer-events-none transition-all duration-500"
                       style={{ backgroundImage: `url('${bgImage}')` }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d12] via-[#0c0d12]/75 to-transparent pointer-events-none" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#0c0d12]/80 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-white via-white/85 to-white/20 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-white/80 via-transparent to-transparent pointer-events-none" />
 
                     {/* Title & Subtitle */}
                     <div className="relative z-10 pt-8">
-                      <h2 className="font-condensed text-5xl sm:text-6xl font-black text-white uppercase tracking-tight leading-[0.88] drop-shadow-xl">
+                      <h2 className="font-black text-4xl sm:text-5xl text-[#16151a] uppercase tracking-tight leading-[0.9]">
                         {curEx.displayName === 'BENCH PRESS' ? (
                           <>
                             BENCH<br />PRESS
@@ -751,16 +756,16 @@ export default function WorkoutTrackerView({
                           (curEx.displayName || curEx.exerciseName).split(' ').slice(0, 2).join('\n')
                         )}
                       </h2>
-                      <p className="font-condensed text-xs font-bold text-[#8e95a5] uppercase tracking-widest mt-2">
+                      <p className="font-mono text-xs font-bold text-[#ff5a1f] uppercase tracking-widest mt-2">
                         {curEx.categorySubtitle || curEx.muscle || 'CHEST · COMPOUND'}
                       </p>
                     </div>
                   </div>
 
                   {/* SETS TABLE */}
-                  <div className="bg-[#0c0d12] border border-[#1a1d26] rounded-2xl p-4 shadow-xl space-y-3">
+                  <div className="bg-white border border-[#efe8dc] rounded-2xl p-4 shadow-xl space-y-3">
                     {/* Header */}
-                    <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-[#6c7280] uppercase tracking-widest px-2 pb-1 border-b border-[#1a1d26]/60">
+                    <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-[#8a8578] uppercase tracking-widest px-2 pb-1 border-b border-[#efe8dc]/60">
                       <div className="col-span-2 text-center font-condensed">SET</div>
                       <div className="col-span-4 text-center font-condensed">KG</div>
                       <div className="col-span-4 text-center font-condensed">REPS</div>
@@ -774,10 +779,10 @@ export default function WorkoutTrackerView({
                         return (
                           <div 
                             key={setIdx}
-                            className="grid grid-cols-12 gap-2 items-center py-2 px-2 border-b border-[#1a1d26]/40 last:border-b-0 transition-colors"
+                            className="grid grid-cols-12 gap-2 items-center py-2 px-2 border-b border-[#efe8dc]/40 last:border-b-0 transition-colors"
                           >
                             {/* Set Number */}
-                            <div className="col-span-2 text-center font-mono font-bold text-slate-500 text-sm">
+                            <div className="col-span-2 text-center font-mono font-bold text-[#8a8578] text-sm">
                               {String(set.setNum || setIdx + 1).padStart(2, '0')}
                             </div>
 
@@ -789,7 +794,7 @@ export default function WorkoutTrackerView({
                                 value={set.weightKg}
                                 onChange={(e) => handleUpdateSet(safeIdx, setIdx, 'weightKg', e.target.value)}
                                 placeholder="0"
-                                className="w-full text-center font-mono font-bold text-white text-base py-1.5 rounded-lg bg-transparent hover:bg-[#14161f] focus:bg-[#14161f] border border-transparent focus:border-[#ccff00]/50 focus:outline-none transition-colors"
+                                className="w-full text-center font-mono font-bold text-[#16151a] text-base py-1.5 rounded-lg bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-[#ff5a1f]/50 focus:outline-none transition-colors"
                               />
                             </div>
 
@@ -800,7 +805,7 @@ export default function WorkoutTrackerView({
                                 value={set.reps}
                                 onChange={(e) => handleUpdateSet(safeIdx, setIdx, 'reps', e.target.value)}
                                 placeholder="0"
-                                className="w-full text-center font-mono font-bold text-white text-base py-1.5 rounded-lg bg-transparent hover:bg-[#14161f] focus:bg-[#14161f] border border-transparent focus:border-[#ccff00]/50 focus:outline-none transition-colors"
+                                className="w-full text-center font-mono font-bold text-[#16151a] text-base py-1.5 rounded-lg bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-[#ff5a1f]/50 focus:outline-none transition-colors"
                               />
                             </div>
 
@@ -813,8 +818,8 @@ export default function WorkoutTrackerView({
                               >
                                 <Check className={`w-5 h-5 transition-colors ${
                                   isCompleted
-                                    ? 'text-[#ccff00] stroke-[3.5]'
-                                    : 'text-slate-600 stroke-[2] hover:text-slate-400'
+                                    ? 'text-[#ff5a1f] stroke-[3.5]'
+                                    : 'text-[#8a8578] stroke-[2] hover:text-[#8a8578]'
                                 }`} />
                               </button>
                             </div>
@@ -826,23 +831,23 @@ export default function WorkoutTrackerView({
                     {/* + ADD SET button */}
                     <button
                       onClick={() => handleAddSet(safeIdx)}
-                      className="w-full py-3 rounded-xl bg-[#12141a] hover:bg-[#181b24] active:scale-[0.99] border border-[#1e222d] text-slate-300 hover:text-white font-condensed font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-3 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-[0.99] border border-[#1e222d] text-[#4a463d] hover:text-[#16151a] font-condensed font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-1.5"
                     >
-                      <Plus className="w-4 h-4 text-[#ccff00]" />
+                      <Plus className="w-4 h-4 text-[#ff5a1f]" />
                       <span>ADD SET</span>
                     </button>
                   </div>
 
                   {/* PREVIOUS PERFORMANCE CHIPS */}
                   <div className="space-y-2">
-                    <div className="text-[10px] font-mono font-bold text-[#6c7280] uppercase tracking-widest">
+                    <div className="text-[10px] font-mono font-bold text-[#8a8578] uppercase tracking-widest">
                       PREVIOUS
                     </div>
                     <div className="flex items-center gap-2 overflow-x-auto pb-1">
                       {(curEx.previousSets || ['50 × 8', '50 × 8', '45 × 10']).map((chip, idx) => (
                         <div 
                           key={idx}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#12141a] border border-[#1e222d] text-slate-300 font-mono text-xs font-bold shrink-0"
+                          className="px-3.5 py-1.5 rounded-lg bg-white border border-[#1e222d] text-[#4a463d] font-mono text-xs font-bold shrink-0"
                         >
                           {chip}
                         </div>
@@ -860,7 +865,7 @@ export default function WorkoutTrackerView({
                           handleFinishWorkout();
                         }
                       }}
-                      className="w-full py-4 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] active:scale-[0.98] text-black font-condensed font-black text-base tracking-wider uppercase transition-all shadow-xl shadow-[#ccff00]/25 flex items-center justify-center gap-2 group"
+                      className="w-full py-4 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-[0.98] text-white font-condensed font-black text-base tracking-wider uppercase transition-all shadow-xl shadow-[#ff5a1f]/25 flex items-center justify-center gap-2 group"
                     >
                       <span>
                         {safeIdx < exercisesCount - 1 ? 'NEXT' : 'FINISH WORKOUT'}
@@ -878,14 +883,14 @@ export default function WorkoutTrackerView({
           ) : (
             /* LIST VIEW: ALL EXERCISES SCROLLABLE */
             <div className="space-y-6 animate-fade-in">
-              <div className="p-5 rounded-2xl bg-[#0c0d11] border border-[#202433] shadow-xl flex items-center justify-between gap-4">
+              <div className="p-5 rounded-2xl bg-white border border-[#202433] shadow-xl flex items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00] animate-ping"></span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#ccff00]">Live Session</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#ff5a1f] animate-ping"></span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#ff5a1f]">Live Session</span>
                   </div>
-                  <h2 className="text-2xl font-black uppercase text-white font-['Bebas_Neue',sans-serif]">{activeWorkout.name}</h2>
-                  <div className="text-xs text-slate-400 font-mono">
+                  <h2 className="text-2xl font-black uppercase text-[#16151a] font-['Bebas_Neue',sans-serif]">{activeWorkout.name}</h2>
+                  <div className="text-xs text-[#8a8578] font-mono">
                     {formatElapsed(elapsedSeconds)} • {activeWorkout.exercises.length} Exercises
                   </div>
                 </div>
@@ -893,13 +898,13 @@ export default function WorkoutTrackerView({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setActiveViewMode('focus')}
-                    className="px-3 py-1.5 rounded-xl bg-[#14161f] border border-[#202433] text-xs font-bold text-white hover:border-[#ccff00]"
+                    className="px-3 py-1.5 rounded-xl bg-white border border-[#202433] text-xs font-bold text-[#16151a] hover:border-[#ff5a1f]"
                   >
                     Focus Mode
                   </button>
                   <button
                     onClick={handleFinishWorkout}
-                    className="px-4 py-1.5 rounded-xl bg-[#ccff00] text-black font-black text-xs uppercase"
+                    className="px-4 py-1.5 rounded-xl bg-[#ff5a1f] text-white font-black text-xs uppercase"
                   >
                     Finish
                   </button>
@@ -910,21 +915,21 @@ export default function WorkoutTrackerView({
                 const exMeta = EXERCISE_LIBRARY.find(e => e.id === ex.exerciseId);
                 const thumbUrl = ex.imageUrl || exMeta?.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80';
                 return (
-                  <div key={ex.exerciseId || exIndex} className="rounded-2xl bg-[#0c0d11] border border-[#1f2330] overflow-hidden shadow-xl">
-                    <div className="p-3.5 bg-[#12141c] border-b border-[#1f2330] flex items-center justify-between gap-3">
+                  <div key={ex.exerciseId || exIndex} className="rounded-2xl bg-white border border-[#efe8dc] overflow-hidden shadow-xl">
+                    <div className="p-3.5 bg-white border-b border-[#efe8dc] flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div 
                           onClick={() => setSelectedTutorialExercise(exMeta || ex)}
-                          className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-900 border border-slate-700/80 shrink-0 cursor-pointer group"
+                          className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#faf5ee] border border-[#e8e0d2] shrink-0 cursor-pointer group"
                         >
                           <img src={thumbUrl} alt={ex.exerciseName} className="w-full h-full object-cover opacity-85" />
                           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                            <Play className="w-3.5 h-3.5 text-[#ccff00] fill-current" />
+                            <Play className="w-3.5 h-3.5 text-[#ff5a1f] fill-current" />
                           </div>
                         </div>
                         <div>
-                          <h3 className="font-extrabold text-white text-sm">{ex.displayName || ex.exerciseName}</h3>
-                          <span className="text-[10px] text-slate-400 uppercase tracking-wider">{ex.categorySubtitle || ex.muscle}</span>
+                          <h3 className="font-extrabold text-[#16151a] text-sm">{ex.displayName || ex.exerciseName}</h3>
+                          <span className="text-[10px] text-[#8a8578] uppercase tracking-wider">{ex.categorySubtitle || ex.muscle}</span>
                         </div>
                       </div>
 
@@ -934,13 +939,13 @@ export default function WorkoutTrackerView({
                             setFocusedExIdx(exIndex);
                             setActiveViewMode('focus');
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#181a24] text-[#ccff00] text-xs font-bold border border-[#232734]"
+                          className="px-2.5 py-1 rounded-lg bg-[#faf5ee] text-[#ff5a1f] text-xs font-bold border border-[#efe8dc]"
                         >
                           Focus
                         </button>
                         <button
                           onClick={() => handleRemoveExercise(exIndex)}
-                          className="p-1.5 rounded-lg bg-[#181a24] text-slate-500 hover:text-rose-400"
+                          className="p-1.5 rounded-lg bg-[#faf5ee] text-[#8a8578] hover:text-rose-400"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -949,8 +954,8 @@ export default function WorkoutTrackerView({
 
                     <div className="p-4 space-y-2">
                       {ex.sets.map((set, setIdx) => (
-                        <div key={setIdx} className="grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-[#141620] border border-[#222533]">
-                          <div className="col-span-2 text-center font-mono font-bold text-slate-400 text-sm">
+                        <div key={setIdx} className="grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-white border border-[#222533]">
+                          <div className="col-span-2 text-center font-mono font-bold text-[#8a8578] text-sm">
                             {String(set.setNum || setIdx + 1).padStart(2, '0')}
                           </div>
                           <div className="col-span-4">
@@ -960,7 +965,7 @@ export default function WorkoutTrackerView({
                               value={set.weightKg}
                               onChange={(e) => handleUpdateSet(exIndex, setIdx, 'weightKg', e.target.value)}
                               placeholder="0"
-                              className="w-full text-center font-mono font-bold text-white text-sm py-1.5 rounded-lg bg-[#1a1e2b] border border-[#2a3042]"
+                              className="w-full text-center font-mono font-bold text-[#16151a] text-sm py-1.5 rounded-lg bg-[#faf5ee] border border-[#2a3042]"
                             />
                           </div>
                           <div className="col-span-4">
@@ -969,14 +974,14 @@ export default function WorkoutTrackerView({
                               value={set.reps}
                               onChange={(e) => handleUpdateSet(exIndex, setIdx, 'reps', e.target.value)}
                               placeholder="0"
-                              className="w-full text-center font-mono font-bold text-white text-sm py-1.5 rounded-lg bg-[#1a1e2b] border border-[#2a3042]"
+                              className="w-full text-center font-mono font-bold text-[#16151a] text-sm py-1.5 rounded-lg bg-[#faf5ee] border border-[#2a3042]"
                             />
                           </div>
                           <div className="col-span-2 flex items-center justify-center">
                             <button
                               onClick={() => handleToggleSetComplete(exIndex, setIdx)}
                               className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                                set.completed ? 'bg-[#ccff00] text-black' : 'bg-[#1a1e2b] text-slate-500 border border-[#2a3042]'
+                                set.completed ? 'bg-[#ff5a1f] text-white' : 'bg-[#faf5ee] text-[#8a8578] border border-[#2a3042]'
                               }`}
                             >
                               <Check className="w-4 h-4 stroke-[3]" />
@@ -987,7 +992,7 @@ export default function WorkoutTrackerView({
 
                       <button
                         onClick={() => handleAddSet(exIndex)}
-                        className="w-full py-2 rounded-xl bg-[#141620] hover:bg-[#1a1e2b] border border-[#222533] text-xs font-bold text-slate-300 mt-2"
+                        className="w-full py-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#222533] text-xs font-bold text-[#4a463d] mt-2"
                       >
                         + Add Set
                       </button>
@@ -1007,29 +1012,29 @@ export default function WorkoutTrackerView({
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-white">Workout Routines &amp; Tools</h2>
-              <p className="text-xs text-slate-400">Launch a routine, create custom splits, or compute barbell plates.</p>
+              <h2 className="text-lg font-extrabold text-[#16151a]">Workout Routines &amp; Tools</h2>
+              <p className="text-xs text-[#8a8578]">Launch a routine, create custom splits, or compute barbell plates.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowPlateModal(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#12141c] hover:bg-[#191d28] text-slate-200 border border-[#232734] text-xs font-bold"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#faf5ee] text-[#16151a] border border-[#efe8dc] text-xs font-bold"
               >
-                <Calculator className="w-3.5 h-3.5 text-[#ccff00]" /> Plate Calc
+                <Calculator className="w-3.5 h-3.5 text-[#ff5a1f]" /> Plate Calc
               </button>
               {setCustomRoutines && (
                 <button
                   type="button"
                   onClick={openCreateRoutineModal}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black text-xs font-black uppercase"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white text-xs font-black uppercase"
                 >
                   <Plus className="w-3.5 h-3.5" /> Custom Routine
                 </button>
               )}
               <button
                 onClick={() => handleStartWorkout(null)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#faf5ee] hover:bg-[#efe8dc] text-[#16151a] border border-[#e8e0d2] text-xs font-bold"
               >
                 <Plus className="w-3.5 h-3.5" /> Empty Session
               </button>
@@ -1040,19 +1045,19 @@ export default function WorkoutTrackerView({
             {[...(customRoutines || []), ...PRESET_ROUTINES].map(routine => (
               <div 
                 key={routine.id}
-                className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between shadow-lg"
+                className="p-5 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] hover:border-[#e8e0d2] transition-all flex flex-col justify-between shadow-lg"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${
                       routine.isCustom
-                        ? 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]'
-                        : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                        ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/30 text-[#ff5a1f]'
+                        : 'bg-emerald-500/10 border-emerald-500/20 text-[#0e9f8f]'
                     }`}>
                       {routine.category}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-500 font-mono font-semibold">
+                      <span className="text-xs text-[#8a8578] font-mono font-semibold">
                         {routine.exercises.length} Exercises
                       </span>
                       {routine.isCustom && setCustomRoutines ? (
@@ -1060,7 +1065,7 @@ export default function WorkoutTrackerView({
                           <button
                             type="button"
                             onClick={() => openEditRoutineModal(routine, false)}
-                            className="text-slate-400 hover:text-[#ccff00] transition-colors"
+                            className="text-[#8a8578] hover:text-[#ff5a1f] transition-colors"
                             title="Edit custom routine"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -1068,7 +1073,7 @@ export default function WorkoutTrackerView({
                           <button
                             type="button"
                             onClick={() => setCustomRoutines(customRoutines.filter(r => r.id !== routine.id))}
-                            className="text-slate-500 hover:text-rose-400 transition-colors"
+                            className="text-[#8a8578] hover:text-rose-400 transition-colors"
                             title="Delete custom routine"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1078,7 +1083,7 @@ export default function WorkoutTrackerView({
                         <button
                           type="button"
                           onClick={() => openEditRoutineModal(routine, true)}
-                          className="text-slate-400 hover:text-[#ccff00] transition-colors"
+                          className="text-[#8a8578] hover:text-[#ff5a1f] transition-colors"
                           title="Clone & customize preset routine"
                         >
                           <Copy className="w-3.5 h-3.5" />
@@ -1086,24 +1091,24 @@ export default function WorkoutTrackerView({
                       ) : null}
                     </div>
                   </div>
-                  <h3 className="text-lg font-black text-white">{routine.name}</h3>
-                  <p className="text-xs text-slate-400 mt-1 mb-4">{routine.description}</p>
+                  <h3 className="text-lg font-black text-[#16151a]">{routine.name}</h3>
+                  <p className="text-xs text-[#8a8578] mt-1 mb-4">{routine.description}</p>
 
-                  <div className="space-y-1.5 border-t border-slate-800/80 pt-3">
+                  <div className="space-y-1.5 border-t border-[#e8e0d2] pt-3">
                     {routine.exercises.map(item => {
                       const exMeta = EXERCISE_LIBRARY.find(e => e.id === item.exerciseId);
                       return (
                         <div 
                           key={item.exerciseId} 
                           onClick={() => exMeta && setSelectedTutorialExercise(exMeta)}
-                          className="flex items-center justify-between text-xs text-slate-300 hover:text-white p-1 rounded-lg hover:bg-slate-800/60 transition-colors cursor-pointer group"
+                          className="flex items-center justify-between text-xs text-[#4a463d] hover:text-[#16151a] p-1 rounded-lg hover:bg-[#faf5ee] transition-colors cursor-pointer group"
                           title="Click to view photo & video tutorial"
                         >
-                          <span className="font-medium text-slate-200 flex items-center gap-1.5">
-                            <Play className="w-3 h-3 text-purple-400 group-hover:scale-110 transition-transform" />
+                          <span className="font-medium text-[#16151a] flex items-center gap-1.5">
+                            <Play className="w-3 h-3 text-purple-600 group-hover:scale-110 transition-transform" />
                             {exMeta?.name || item.exerciseId}
                           </span>
-                          <span className="text-slate-500 font-mono text-[11px] group-hover:text-purple-300">
+                          <span className="text-[#8a8578] font-mono text-[11px] group-hover:text-purple-700">
                             {item.targetSets} sets × {item.targetReps}
                           </span>
                         </div>
@@ -1130,15 +1135,15 @@ export default function WorkoutTrackerView({
       {subTab === 'exercises' && (
         <div className="space-y-5">
           {/* Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900 border border-slate-800">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2]">
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-[#8a8578] absolute left-3 top-2.5" />
               <input
                 type="text"
                 placeholder="Search exercise..."
                 value={exerciseSearch}
                 onChange={(e) => setExerciseSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-emerald-500 focus:outline-none"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] text-xs focus:border-emerald-500 focus:outline-none"
               />
             </div>
 
@@ -1151,7 +1156,7 @@ export default function WorkoutTrackerView({
                   className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                     exerciseFilterMuscle === m
                       ? 'bg-emerald-500 text-black'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                      : 'bg-[#faf5ee] text-[#8a8578] hover:text-[#16151a]'
                   }`}
                 >
                   {m}
@@ -1167,21 +1172,21 @@ export default function WorkoutTrackerView({
               return (
                 <div 
                   key={ex.id}
-                  className="rounded-2xl bg-slate-900 border border-slate-800 hover:border-purple-500/50 transition-all flex flex-col justify-between overflow-hidden shadow-lg group"
+                  className="rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] hover:border-purple-500/50 transition-all flex flex-col justify-between overflow-hidden shadow-lg group"
                 >
                   {/* Thumbnail with Play Overlay */}
                   <div 
                     onClick={() => setSelectedTutorialExercise(ex)}
-                    className="relative aspect-video w-full bg-slate-950 overflow-hidden cursor-pointer"
+                    className="relative aspect-video w-full bg-[#faf5ee] overflow-hidden cursor-pointer"
                   >
                     <img 
                       src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
                       alt={ex.name} 
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-80"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-black/30"></div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#16151a]/70 via-transparent to-black/20"></div>
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-10 h-10 rounded-full bg-purple-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                      <div className="w-10 h-10 rounded-full bg-[#ff5a1f] text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                         <Play className="w-4 h-4 fill-white ml-0.5" />
                       </div>
                     </div>
@@ -1193,27 +1198,27 @@ export default function WorkoutTrackerView({
                   <div className="p-3.5 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-400 text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 text-[10px] font-bold uppercase">
                           {ex.muscle}
                         </span>
                         {pr && (
-                          <span className="text-[10px] font-mono font-bold text-amber-400 flex items-center gap-1">
+                          <span className="text-[10px] font-mono font-bold text-amber-600 flex items-center gap-1">
                             <Trophy className="w-3 h-3" /> PR {isMetric ? pr.weightKg : kgToLbs(pr.weightKg)}{unitLabel}
                           </span>
                         )}
                       </div>
-                      <h3 className="font-extrabold text-white text-sm mt-1">{ex.name}</h3>
-                      <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
+                      <h3 className="font-extrabold text-[#16151a] text-sm mt-1">{ex.name}</h3>
+                      <p className="text-[11px] text-[#8a8578] mt-0.5 line-clamp-1">
                         Secondary: {ex.secondary?.join(', ') || 'None'}
                       </p>
                     </div>
 
-                    <div className="mt-3 flex items-center gap-2 pt-2 border-t border-slate-800/80">
+                    <div className="mt-3 flex items-center gap-2 pt-2 border-t border-[#e8e0d2]">
                       <button
                         onClick={() => setSelectedTutorialExercise(ex)}
-                        className="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors flex items-center justify-center gap-1"
+                        className="flex-1 py-1.5 rounded-lg bg-[#faf5ee] hover:bg-[#efe8dc] text-[#4a463d] text-xs font-bold transition-colors flex items-center justify-center gap-1"
                       >
-                        <Play className="w-3 h-3 fill-current text-purple-400" /> Watch Video
+                        <Play className="w-3 h-3 fill-current text-purple-600" /> Watch Video
                       </button>
                       {activeWorkout && (
                         <button
@@ -1239,35 +1244,35 @@ export default function WorkoutTrackerView({
       {subTab === 'history' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold text-white">Completed Workout Logbook</h2>
-            <span className="text-xs text-slate-400 font-semibold">{workoutLogs.length} Total Sessions</span>
+            <h2 className="text-lg font-extrabold text-[#16151a]">Completed Workout Logbook</h2>
+            <span className="text-xs text-[#8a8578] font-semibold">{workoutLogs.length} Total Sessions</span>
           </div>
 
           <div className="space-y-3">
             {workoutLogs.map((log) => {
               const displayVolume = isMetric ? log.totalVolumeKg : Math.round(kgToLbs(log.totalVolumeKg));
               return (
-                <div key={log.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-md">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-800 gap-2">
+                <div key={log.id} className="p-4 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] shadow-md">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#e8e0d2] gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold text-emerald-400">{log.date}</span>
+                        <span className="text-xs font-mono font-bold text-[#0e9f8f]">{log.date}</span>
                         <button
                           onClick={() => handleDeleteWorkout(log.id)}
-                          className="p-1 rounded text-slate-500 hover:text-rose-400 transition-colors"
+                          className="p-1 rounded text-[#8a8578] hover:text-rose-400 transition-colors"
                           title="Delete workout log"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <h3 className="text-base font-black text-white">{log.routineName}</h3>
+                      <h3 className="text-base font-black text-[#16151a]">{log.routineName}</h3>
                     </div>
-                    <div className="flex items-center gap-4 text-xs font-bold text-slate-300">
+                    <div className="flex items-center gap-4 text-xs font-bold text-[#4a463d]">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" /> {log.durationMinutes} min
+                        <Clock className="w-3.5 h-3.5 text-[#8a8578]" /> {log.durationMinutes} min
                       </span>
                       <span>•</span>
-                      <span className="flex items-center gap-1 text-emerald-400 font-mono">
+                      <span className="flex items-center gap-1 text-[#0e9f8f] font-mono">
                         <Flame className="w-3.5 h-3.5" /> {displayVolume.toLocaleString()} {unitLabel} Volume
                       </span>
                     </div>
@@ -1277,7 +1282,7 @@ export default function WorkoutTrackerView({
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap gap-1.5">
                       {log.exercises.map((ex, i) => (
-                        <span key={i} className="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300">
+                        <span key={i} className="px-2.5 py-1 rounded-lg bg-[#faf5ee] text-xs font-semibold text-[#4a463d]">
                           {ex.exerciseName} ({ex.sets.filter(s => s.completed).length || ex.sets.length} sets)
                         </span>
                       ))}
@@ -1285,7 +1290,7 @@ export default function WorkoutTrackerView({
 
                     <button
                       onClick={() => setExpandedWorkoutId(expandedWorkoutId === log.id ? null : log.id)}
-                      className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1 transition-colors"
+                      className="text-xs font-bold text-purple-600 hover:text-purple-700 flex items-center gap-1 transition-colors"
                     >
                       {expandedWorkoutId === log.id ? 'Hide Details' : 'View Sets & Weights'}
                     </button>
@@ -1293,15 +1298,15 @@ export default function WorkoutTrackerView({
 
                   {/* Detailed Expandable Sets Breakdown */}
                   {expandedWorkoutId === log.id && (
-                    <div className="mt-4 pt-3 border-t border-slate-800 space-y-3 animate-fade-in">
+                    <div className="mt-4 pt-3 border-t border-[#e8e0d2] space-y-3 animate-fade-in">
                       {log.exercises.map((ex, i) => (
-                        <div key={i} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-                          <h4 className="font-extrabold text-xs text-white mb-2">{ex.exerciseName}</h4>
+                        <div key={i} className="p-3 rounded-xl bg-[#faf5ee] border border-[#e8e0d2]">
+                          <h4 className="font-extrabold text-xs text-[#16151a] mb-2">{ex.exerciseName}</h4>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                             {ex.sets.map((s, sIdx) => (
-                              <div key={sIdx} className="p-2 rounded-lg bg-slate-900 border border-slate-800/80 flex items-center justify-between font-mono">
-                                <span className="text-slate-400 text-[11px]">Set {s.setNum || sIdx + 1}</span>
-                                <span className="text-emerald-400 font-bold">
+                              <div key={sIdx} className="p-2 rounded-lg bg-[#faf5ee] border border-[#e8e0d2] flex items-center justify-between font-mono">
+                                <span className="text-[#8a8578] text-[11px]">Set {s.setNum || sIdx + 1}</span>
+                                <span className="text-[#0e9f8f] font-bold">
                                   {isMetric ? s.weightKg : kgToLbs(s.weightKg)}{unitLabel} × {s.reps}
                                 </span>
                               </div>
@@ -1325,17 +1330,17 @@ export default function WorkoutTrackerView({
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-400" /> Personal Records Hall of Fame
+              <h2 className="text-lg font-extrabold text-[#16151a] flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-600" /> Personal Records Hall of Fame
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#8a8578] mt-0.5">
                 Your highest recorded lifts and estimated 1-Rep Max (1RM) based on the Brzycki scientific power formula.
               </p>
             </div>
             <button
               type="button"
               onClick={() => openPRModal()}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black text-xs font-black uppercase shrink-0"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white text-xs font-black uppercase shrink-0"
             >
               <Plus className="w-3.5 h-3.5" /> Log PR
             </button>
@@ -1347,14 +1352,14 @@ export default function WorkoutTrackerView({
               const display1RM = isMetric ? record.estimated1RM : kgToLbs(record.estimated1RM);
 
               return (
-                <div key={exId} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-lg relative overflow-hidden">
+                <div key={exId} className="p-4 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] shadow-lg relative overflow-hidden">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-mono font-semibold text-slate-500">{record.date}</span>
+                    <span className="text-xs font-mono font-semibold text-[#8a8578]">{record.date}</span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => openPRModal(exId)}
-                        className="text-slate-400 hover:text-[#ccff00] transition-colors"
+                        className="text-[#8a8578] hover:text-[#ff5a1f] transition-colors"
                         title="Edit PR"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -1362,26 +1367,26 @@ export default function WorkoutTrackerView({
                       <button
                         type="button"
                         onClick={() => handleDeletePR(exId)}
-                        className="text-slate-500 hover:text-rose-400 transition-colors"
+                        className="text-[#8a8578] hover:text-rose-400 transition-colors"
                         title="Remove PR"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                      <Trophy className="w-4 h-4 text-amber-400" />
+                      <Trophy className="w-4 h-4 text-amber-600" />
                     </div>
                   </div>
-                  <h3 className="font-extrabold text-white text-base">{record.exerciseName}</h3>
+                  <h3 className="font-extrabold text-[#16151a] text-base">{record.exerciseName}</h3>
                   
-                  <div className="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between">
+                  <div className="mt-3 pt-3 border-t border-[#e8e0d2] flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Best Set</div>
-                      <div className="text-lg font-black text-amber-400 font-mono">
+                      <div className="text-[10px] uppercase font-bold text-[#8a8578]">Best Set</div>
+                      <div className="text-lg font-black text-amber-600 font-mono">
                         {displayWeight} {unitLabel} × {record.reps}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Est. 1RM</div>
-                      <div className="text-lg font-black text-emerald-400 font-mono">
+                      <div className="text-[10px] uppercase font-bold text-[#8a8578]">Est. 1RM</div>
+                      <div className="text-lg font-black text-[#0e9f8f] font-mono">
                         {display1RM} {unitLabel}
                       </div>
                     </div>
@@ -1395,18 +1400,18 @@ export default function WorkoutTrackerView({
 
       {/* Exercise Drawer Modal (Jump to any exercise in active routine) */}
       {showExerciseDrawer && activeWorkout && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-          <div className="bg-[#0c0d11] border border-[#232734] w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-[#1f2330]">
+        <div className="fixed inset-0 z-50 bg-[#faf5ee] backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+          <div className="bg-white border border-[#efe8dc] w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <div>
-                <h3 className="text-base font-black uppercase text-white font-['Bebas_Neue',sans-serif] tracking-wider">
+                <h3 className="text-base font-black uppercase text-[#16151a] font-['Bebas_Neue',sans-serif] tracking-wider">
                   {activeWorkout.name} Exercises ({activeWorkout.exercises.length})
                 </h3>
-                <p className="text-[11px] text-slate-400">Tap any exercise to jump directly into it</p>
+                <p className="text-[11px] text-[#8a8578]">Tap any exercise to jump directly into it</p>
               </div>
               <button 
                 onClick={() => setShowExerciseDrawer(false)}
-                className="p-1.5 rounded-full bg-[#181a24] text-slate-400 hover:text-white"
+                className="p-1.5 rounded-full bg-[#faf5ee] text-[#8a8578] hover:text-[#16151a]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1429,19 +1434,19 @@ export default function WorkoutTrackerView({
                     }}
                     className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
                       isCurrent
-                        ? 'bg-[#151924] border-[#ccff00] text-white'
-                        : 'bg-[#10121a] border-[#1e222e] hover:border-slate-700 text-slate-300'
+                        ? 'bg-white border-[#ff5a1f] text-[#16151a]'
+                        : 'bg-[#faf5ee] border-[#1e222e] hover:border-[#e8e0d2] text-[#4a463d]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs font-bold text-slate-500">
+                      <span className="font-mono text-xs font-bold text-[#8a8578]">
                         {String(exIdx + 1).padStart(2, '0')}
                       </span>
                       <div>
-                        <div className="font-bold text-sm text-white">
+                        <div className="font-bold text-sm text-[#16151a]">
                           {ex.displayName || ex.exerciseName}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-[#8a8578]">
                           {ex.categorySubtitle || ex.muscle} • {completedSets}/{totalSets} Sets
                         </div>
                       </div>
@@ -1449,9 +1454,9 @@ export default function WorkoutTrackerView({
 
                     <div className="flex items-center gap-2">
                       {isAllDone ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#ccff00]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#ff5a1f]" />
                       ) : isCurrent ? (
-                        <span className="px-2 py-0.5 rounded bg-[#ccff00]/15 text-[#ccff00] font-bold text-[10px]">
+                        <span className="px-2 py-0.5 rounded bg-[#ff5a1f]/15 text-[#ff5a1f] font-bold text-[10px]">
                           ACTIVE
                         </span>
                       ) : null}
@@ -1461,15 +1466,15 @@ export default function WorkoutTrackerView({
               })}
             </div>
 
-            <div className="pt-3 border-t border-[#1f2330] flex items-center gap-3">
+            <div className="pt-3 border-t border-[#efe8dc] flex items-center gap-3">
               <button
                 onClick={() => {
                   setShowExerciseDrawer(false);
                   setShowAddExerciseModal(true);
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-bold text-slate-200 hover:text-white flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-bold text-[#16151a] hover:text-[#16151a] flex items-center justify-center gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5 text-[#ccff00]" />
+                <Plus className="w-3.5 h-3.5 text-[#ff5a1f]" />
                 <span>Add Exercise</span>
               </button>
               <button
@@ -1477,7 +1482,7 @@ export default function WorkoutTrackerView({
                   setShowExerciseDrawer(false);
                   handleFinishWorkout();
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-[#ccff00] text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-[#ff5a1f] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
               >
                 <span>Finish Workout</span>
               </button>
@@ -1488,11 +1493,11 @@ export default function WorkoutTrackerView({
 
       {/* Add Exercise Modal (for active session) */}
       {showAddExerciseModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="font-extrabold text-white text-lg">Select Exercise to Add</h3>
-              <button onClick={() => setShowAddExerciseModal(false)} className="text-slate-400 hover:text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-lg bg-[#faf5ee] border border-[#e8e0d2] rounded-2xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-[#e8e0d2]">
+              <h3 className="font-extrabold text-[#16151a] text-lg">Select Exercise to Add</h3>
+              <button onClick={() => setShowAddExerciseModal(false)} className="text-[#8a8578] hover:text-[#16151a]">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1503,7 +1508,7 @@ export default function WorkoutTrackerView({
                 placeholder="Search exercise..."
                 value={exerciseSearch}
                 onChange={(e) => setExerciseSearch(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-emerald-500 focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] text-xs focus:border-emerald-500 focus:outline-none"
               />
             </div>
 
@@ -1512,15 +1517,15 @@ export default function WorkoutTrackerView({
                 <div
                   key={ex.id}
                   onClick={() => handleAddExerciseToActive(ex)}
-                  className="p-3 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 hover:border-emerald-500 cursor-pointer transition-all flex items-center justify-between group"
+                  className="p-3 rounded-xl bg-[#faf5ee] hover:bg-[#faf5ee] border border-[#e8e0d2] hover:border-emerald-500 cursor-pointer transition-all flex items-center justify-between group"
                 >
                   <div>
-                    <h4 className="font-bold text-white text-xs group-hover:text-emerald-400 transition-colors">
+                    <h4 className="font-bold text-[#16151a] text-xs group-hover:text-[#0e9f8f] transition-colors">
                       {ex.name}
                     </h4>
-                    <span className="text-[10px] text-slate-400">{ex.muscle} • {ex.equipment}</span>
+                    <span className="text-[10px] text-[#8a8578]">{ex.muscle} • {ex.equipment}</span>
                   </div>
-                  <Plus className="w-4 h-4 text-emerald-400" />
+                  <Plus className="w-4 h-4 text-[#0e9f8f]" />
                 </div>
               ))}
             </div>
@@ -1541,23 +1546,23 @@ export default function WorkoutTrackerView({
       {showPlateModal && (
         <div
           onClick={() => setShowPlateModal(false)}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4"
+            className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
+            <div className="flex items-center justify-between pb-2 border-b border-[#efe8dc]">
               <div className="flex items-center gap-2">
-                <Calculator className="w-5 h-5 text-[#ccff00]" />
-                <h3 className="font-condensed font-black text-base text-white uppercase tracking-wider">
+                <Calculator className="w-5 h-5 text-[#ff5a1f]" />
+                <h3 className="font-condensed font-black text-base text-[#16151a] uppercase tracking-wider">
                   Barbell Plate Calculator
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPlateModal(false)}
-                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1565,7 +1570,7 @@ export default function WorkoutTrackerView({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#ccff00] mb-1">
+                <label className="block text-[10px] font-mono uppercase text-[#ff5a1f] mb-1">
                   Target ({unitLabel})
                 </label>
                 <input
@@ -1573,18 +1578,18 @@ export default function WorkoutTrackerView({
                   step="2.5"
                   value={plateTargetWeight}
                   onChange={(e) => setPlateTargetWeight(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-base font-bold text-center focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-base font-bold text-center focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">
                   Barbell ({unitLabel})
                 </label>
                 <input
                   type="number"
                   value={plateBarWeight}
                   onChange={(e) => setPlateBarWeight(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-base font-bold text-center focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-base font-bold text-center focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
             </div>
@@ -1592,24 +1597,24 @@ export default function WorkoutTrackerView({
             {(() => {
               const { loaded, remainder } = computePlatesPerSide(plateTargetWeight, plateBarWeight, isMetric);
               return (
-                <div className="p-4 rounded-2xl bg-[#12141c] border border-[#1f2330] space-y-2.5">
-                  <div className="text-[10px] font-mono uppercase text-slate-400">Load Per Side</div>
+                <div className="p-4 rounded-2xl bg-white border border-[#efe8dc] space-y-2.5">
+                  <div className="text-[10px] font-mono uppercase text-[#8a8578]">Load Per Side</div>
                   {loaded.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-2">
                       {loaded.map((p, i) => (
                         <span
                           key={i}
-                          className="px-3 py-1.5 rounded-xl bg-[#ccff00] text-black font-mono font-black text-xs shadow"
+                          className="px-3 py-1.5 rounded-xl bg-[#ff5a1f] text-white font-mono font-black text-xs shadow"
                         >
                           {p} {unitLabel}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-xs text-slate-400">Empty bar (or increase target above barbell weight).</div>
+                    <div className="text-xs text-[#8a8578]">Empty bar (or increase target above barbell weight).</div>
                   )}
                   {remainder > 0 && (
-                    <div className="text-[10px] text-amber-300 font-mono">
+                    <div className="text-[10px] text-amber-700 font-mono">
                       Remaining per side: {remainder} {unitLabel}
                     </div>
                   )}
@@ -1624,14 +1629,14 @@ export default function WorkoutTrackerView({
       {showCreateRoutineModal && (
         <div
           onClick={() => setShowCreateRoutineModal(false)}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
-              <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
+            <div className="flex items-center justify-between pb-2 border-b border-[#efe8dc]">
+              <h3 className="font-condensed font-black text-lg text-[#16151a] uppercase tracking-wider">
                 {editingRoutineId ? 'Edit Custom Routine' : 'Create Custom Routine'}
               </h3>
               <button
@@ -1640,7 +1645,7 @@ export default function WorkoutTrackerView({
                   setEditingRoutineId(null);
                   setShowCreateRoutineModal(false);
                 }}
-                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1653,7 +1658,7 @@ export default function WorkoutTrackerView({
                   value={newRoutineName}
                   onChange={(e) => setNewRoutineName(e.target.value)}
                   placeholder="Routine Name (e.g. Arms + Abs)"
-                  className="px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                   required
                 />
                 <input
@@ -1661,11 +1666,11 @@ export default function WorkoutTrackerView({
                   value={newRoutineCategory}
                   onChange={(e) => setNewRoutineCategory(e.target.value)}
                   placeholder="Category"
-                  className="px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
 
-              <div className="text-[10px] font-mono uppercase text-slate-400">
+              <div className="text-[10px] font-mono uppercase text-[#8a8578]">
                 Select Exercises ({newRoutineExIds.length} chosen)
               </div>
               <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
@@ -1682,12 +1687,12 @@ export default function WorkoutTrackerView({
                       }
                       className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between text-xs transition-all ${
                         selected
-                          ? 'bg-[#ccff00]/15 border-[#ccff00]/50 text-white'
-                          : 'bg-[#14161f] border-[#232734] text-slate-400 hover:text-white'
+                          ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/50 text-white'
+                          : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a]'
                       }`}
                     >
-                      <span>{ex.name} <span className="text-[10px] text-slate-500">({ex.muscle})</span></span>
-                      {selected && <Check className="w-4 h-4 text-[#ccff00]" />}
+                      <span>{ex.name} <span className="text-[10px] text-[#8a8578]">({ex.muscle})</span></span>
+                      {selected && <Check className="w-4 h-4 text-[#ff5a1f]" />}
                     </button>
                   );
                 })}
@@ -1696,7 +1701,7 @@ export default function WorkoutTrackerView({
               <button
                 type="submit"
                 disabled={!newRoutineName.trim() || newRoutineExIds.length === 0}
-                className="w-full py-3 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] disabled:opacity-50 text-black font-black text-xs uppercase tracking-wider"
+                className="w-full py-3 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider"
               >
                 {editingRoutineId ? 'Save Routine Changes' : 'Save Custom Routine'}
               </button>
@@ -1709,23 +1714,23 @@ export default function WorkoutTrackerView({
       {showPRModal && (
         <div
           onClick={() => setShowPRModal(false)}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4"
+            className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#1a1d26]">
+            <div className="flex items-center justify-between pb-2 border-b border-[#efe8dc]">
               <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-400" />
-                <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
+                <Trophy className="w-5 h-5 text-amber-600" />
+                <h3 className="font-condensed font-black text-lg text-[#16151a] uppercase tracking-wider">
                   Log or Edit PR
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPRModal(false)}
-                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1733,11 +1738,11 @@ export default function WorkoutTrackerView({
 
             <form onSubmit={handleSavePR} className="space-y-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Exercise</label>
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Exercise</label>
                 <select
                   value={prExId}
                   onChange={(e) => setPrExId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 >
                   {EXERCISE_LIBRARY.map(ex => (
                     <option key={ex.id} value={ex.id}>{ex.name}</option>
@@ -1747,7 +1752,7 @@ export default function WorkoutTrackerView({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#ccff00] mb-1">
+                  <label className="block text-[10px] font-mono uppercase text-[#ff5a1f] mb-1">
                     Weight ({unitLabel})
                   </label>
                   <input
@@ -1755,12 +1760,12 @@ export default function WorkoutTrackerView({
                     step="0.5"
                     value={prWeightInput}
                     onChange={(e) => setPrWeightInput(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm font-bold focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm font-bold focus:border-[#ff5a1f] focus:outline-none"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">
+                  <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">
                     Reps
                   </label>
                   <input
@@ -1768,7 +1773,7 @@ export default function WorkoutTrackerView({
                     min="1"
                     value={prRepsInput}
                     onChange={(e) => setPrRepsInput(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm font-bold focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm font-bold focus:border-[#ff5a1f] focus:outline-none"
                     required
                   />
                 </div>
@@ -1776,7 +1781,7 @@ export default function WorkoutTrackerView({
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider"
+                className="w-full py-3 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-black text-xs uppercase tracking-wider"
               >
                 Save Personal Record
               </button>

@@ -33,7 +33,7 @@ export default function Navbar({
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-[#090d16]/90 backdrop-blur-md border-b border-slate-800/80">
+    <header className="sticky top-0 z-40 bg-[#faf5ee]/90 backdrop-blur-md border-b border-[#e8e0d2]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           
@@ -47,10 +47,10 @@ export default function Navbar({
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-xl tracking-tight text-white">FIT<span className="text-emerald-400">PULSE</span></span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">PRO</span>
+                <span className="font-extrabold text-xl tracking-tight text-[#16151a]">FIT<span className="text-[#0e9f8f]">PULSE</span></span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-[#0e9f8f] border border-emerald-500/20 uppercase tracking-wider">PRO</span>
               </div>
-              <p className="text-[11px] text-slate-400 hidden sm:block">Elite Gym & Body Tracker</p>
+              <p className="text-[11px] text-[#8a8578] hidden sm:block">Elite Gym & Body Tracker</p>
             </div>
           </div>
 
@@ -65,11 +65,11 @@ export default function Navbar({
                   onClick={() => setCurrentTab(item.id)}
                   className={`relative flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
                     isActive
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                      ? 'bg-emerald-500/15 text-[#0e9f8f] border border-emerald-500/30 shadow-sm'
+                      : 'text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#0e9f8f]' : 'text-[#8a8578]'}`} />
                   <span>{item.label}</span>
                   {item.hasActive && (
                     <span className="relative flex h-2 w-2">
@@ -98,7 +98,7 @@ export default function Navbar({
             {/* Streak Counter */}
             <div 
               title="Daily consistency streak"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-bold"
             >
               <Flame className="w-4 h-4 fill-amber-500 text-amber-500 animate-bounce-short" />
               <span>{streak} Days</span>
@@ -107,7 +107,7 @@ export default function Navbar({
             {/* Unit Toggle */}
             <button
               onClick={() => setUnitSystem(unitSystem === 'metric' ? 'imperial' : 'metric')}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-mono font-bold text-slate-300 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] text-xs font-mono font-bold text-[#4a463d] transition-colors"
               title="Toggle Metric (kg, cm) / Imperial (lbs, in)"
             >
               {unitSystem.toUpperCase()}
@@ -117,7 +117,7 @@ export default function Navbar({
             <button
               onClick={onOpenBackupModal}
               title="Data Backup, Demo Data & Settings"
-              className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-400 hover:text-white transition-colors"
+              className="p-2 rounded-lg bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] text-[#8a8578] hover:text-[#16151a] transition-colors"
             >
               <Database className="w-4 h-4" />
             </button>
@@ -127,7 +127,7 @@ export default function Navbar({
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <div className="lg:hidden border-t border-slate-800/80 bg-[#090d16]/95 backdrop-blur-lg px-2 py-1.5 flex items-center justify-around overflow-x-auto">
+      <div className="lg:hidden border-t border-[#e8e0d2] bg-[#faf5ee]/95 backdrop-blur-lg px-2 py-1.5 flex items-center justify-around overflow-x-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;
@@ -137,8 +137,8 @@ export default function Navbar({
               onClick={() => setCurrentTab(item.id)}
               className={`flex flex-col items-center gap-1 py-1 px-2 rounded-lg text-[10px] font-medium transition-all ${
                 isActive
-                  ? 'text-emerald-400 font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'text-[#0e9f8f] font-bold'
+                  : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
               <div className="relative">

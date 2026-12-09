@@ -356,28 +356,28 @@ export default function StepTrackerCard({
   };
 
   return (
-    <div className="rounded-3xl bg-[#0c0d12] border border-[#1a1d26] p-5 shadow-xl relative overflow-hidden transition-all">
+    <div className="rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-xl relative overflow-hidden transition-all">
 
       {/* Background ambient neon glow */}
-      <div className="absolute top-0 right-0 w-36 h-36 bg-[#ccff00]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 right-0 w-36 h-36 bg-[#ff5a1f]/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#1a1d26]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#efe8dc]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center transition-all ${
               recentStepPulse
-                ? 'bg-[#ccff00] text-black scale-110 shadow-lg shadow-[#ccff00]/40'
-                : 'bg-[#14161f] border border-[#232734] text-[#ccff00]'
+                ? 'bg-[#ff5a1f] text-white scale-110 shadow-lg shadow-[#ff5a1f]/40'
+                : 'bg-white border border-[#efe8dc] text-[#ff5a1f]'
             }`}
           >
             <Footprints className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base leading-none whitespace-nowrap">
+            <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base leading-none whitespace-nowrap">
               Daily Steps
             </h3>
-            <p className="text-[10px] font-mono text-[#8e95a5] uppercase mt-1 leading-tight">
+            <p className="text-[10px] font-mono text-[#8a8578] uppercase mt-1 leading-tight">
               {nativeBridgeState?.isNativeAndroid
                 ? nativeBridgeState.source === 'health-connect'
                   ? `Health Connect · ${nativeBridgeState.deviceModel || 'Phone Sync'}`
@@ -399,14 +399,14 @@ export default function StepTrackerCard({
             onClick={handleToggleSensor}
             className={`px-2.5 py-1.5 rounded-xl text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
               isSensorActive
-                ? 'bg-[#ccff00]/20 border-[#ccff00] text-[#ccff00] shadow-sm shadow-[#ccff00]/30'
+                ? 'bg-[#ff5a1f]/20 border-[#ff5a1f] text-[#ff5a1f] shadow-sm shadow-[#ff5a1f]/30'
                 : sensorStatus === 'needs_tap'
-                ? 'bg-amber-500/15 border-amber-400/60 text-amber-300 animate-pulse'
-                : 'bg-[#14161f] border-[#232734] text-slate-400 hover:text-white hover:border-[#3b4256]'
+                ? 'bg-amber-500/15 border-amber-400/60 text-amber-700 animate-pulse'
+                : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] hover:border-[#3b4256]'
             }`}
             title="Toggle Live Mobile Accelerometer Sensor"
           >
-            <span className={`w-2 h-2 rounded-full ${isSensorActive ? 'bg-[#ccff00] animate-ping' : 'bg-slate-600'}`} />
+            <span className={`w-2 h-2 rounded-full ${isSensorActive ? 'bg-[#ff5a1f] animate-ping' : 'bg-slate-600'}`} />
             <span>
               {isSensorActive
                 ? 'Live ON'
@@ -427,7 +427,7 @@ export default function StepTrackerCard({
                 setShowHealthSyncModal(true);
               }
             }}
-            className="p-1.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00]/50 text-[#ccff00] transition-colors"
+            className="p-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[#ff5a1f] transition-colors"
             title="Fetch Steps from Phone Health (Apple Health / Google Fit)"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -440,7 +440,7 @@ export default function StepTrackerCard({
               setTempSteps(currentSteps);
               setShowGoalModal(true);
             }}
-            className="p-1.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-400 hover:text-white transition-colors"
+            className="p-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] transition-colors"
             title="Set Daily Step Goal & Calibrate"
           >
             <Sliders className="w-3.5 h-3.5" />
@@ -455,8 +455,8 @@ export default function StepTrackerCard({
         <div
           className={`mt-3 px-3 py-2 rounded-xl text-[11px] font-mono flex items-center justify-between gap-2 border ${
             syncNotice
-              ? 'bg-[#ccff00]/15 border-[#ccff00]/40 text-[#ccff00]'
-              : 'bg-amber-500/10 border-amber-400/30 text-amber-300'
+              ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/40 text-[#ff5a1f]'
+              : 'bg-amber-500/10 border-amber-400/30 text-amber-700'
           }`}
         >
           <span className="leading-snug">
@@ -476,7 +476,7 @@ export default function StepTrackerCard({
                   ? handleToggleSensor
                   : () => setShowHealthSyncModal(true)
               }
-              className="px-2 py-0.5 rounded-lg bg-[#ccff00] text-black font-bold text-[10px] shrink-0"
+              className="px-2 py-0.5 rounded-lg bg-[#ff5a1f] text-white font-bold text-[10px] shrink-0"
             >
               {nativeBridgeState?.isNativeAndroid || sensorStatus === 'needs_tap' ? 'Enable' : 'Sync'}
             </button>
@@ -492,14 +492,14 @@ export default function StepTrackerCard({
           <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
               <path
-                className="text-[#14161f]"
+                className="text-[#efe8dc]"
                 strokeWidth="3.5"
                 stroke="currentColor"
                 fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               />
               <path
-                className="text-[#ccff00] transition-all duration-700 ease-out"
+                className="text-[#ff5a1f] transition-all duration-700 ease-out"
                 strokeDasharray={`${progressPct}, 100`}
                 strokeWidth="3.5"
                 strokeLinecap="round"
@@ -509,24 +509,24 @@ export default function StepTrackerCard({
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="font-condensed font-black text-lg text-white leading-none">
+              <span className="font-condensed font-black text-lg text-[#16151a] leading-none">
                 {progressPct}%
               </span>
-              <span className="text-[8px] font-mono text-[#8e95a5] uppercase">
+              <span className="text-[8px] font-mono text-[#8a8578] uppercase">
                 Goal
               </span>
             </div>
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="text-4xl font-condensed font-black text-white tracking-tight leading-none tabular-nums">
+            <div className="text-4xl font-condensed font-black text-[#16151a] tracking-tight leading-none tabular-nums">
               {currentSteps.toLocaleString()}
             </div>
-            <div className="text-[11px] font-mono font-bold text-[#8e95a5] mt-1.5 uppercase">
+            <div className="text-[11px] font-mono font-bold text-[#8a8578] mt-1.5 uppercase">
               / {stepGoal.toLocaleString()} TARGET STEPS
             </div>
             {currentSteps >= stepGoal && (
-              <div className="mt-1 text-[10px] font-mono font-bold text-[#ccff00] flex items-center gap-1">
+              <div className="mt-1 text-[10px] font-mono font-bold text-[#ff5a1f] flex items-center gap-1">
                 <Check className="w-3 h-3 stroke-[3]" /> Daily Goal Achieved!
               </div>
             )}
@@ -537,65 +537,102 @@ export default function StepTrackerCard({
         <div className="grid grid-cols-3 gap-2">
 
           {/* Distance */}
-          <div className="p-2.5 rounded-2xl bg-[#14161f] border border-[#232734] flex flex-col justify-between">
-            <div className="flex items-center gap-1 text-[#8e95a5] text-[10px] font-mono font-bold uppercase">
-              <MapPin className="w-3 h-3 text-[#ccff00]" />
+          <div className="p-2.5 rounded-2xl bg-white border border-[#efe8dc] flex flex-col justify-between">
+            <div className="flex items-center gap-1 text-[#8a8578] text-[10px] font-mono font-bold uppercase">
+              <MapPin className="w-3 h-3 text-[#ff5a1f]" />
               <span>Dist</span>
             </div>
-            <div className="mt-1 font-condensed font-black text-xl text-white">
+            <div className="mt-1 font-condensed font-black text-xl text-[#16151a]">
               {distanceKm}
-              <span className="text-[10px] font-mono font-normal text-slate-400 ml-0.5">km</span>
+              <span className="text-[10px] font-mono font-normal text-[#8a8578] ml-0.5">km</span>
             </div>
           </div>
 
           {/* Calories */}
-          <div className="p-2.5 rounded-2xl bg-[#14161f] border border-[#232734] flex flex-col justify-between">
-            <div className="flex items-center gap-1 text-[#8e95a5] text-[10px] font-mono font-bold uppercase">
-              <Flame className="w-3 h-3 text-[#ccff00]" />
+          <div className="p-2.5 rounded-2xl bg-white border border-[#efe8dc] flex flex-col justify-between">
+            <div className="flex items-center gap-1 text-[#8a8578] text-[10px] font-mono font-bold uppercase">
+              <Flame className="w-3 h-3 text-[#ff5a1f]" />
               <span>Burn</span>
             </div>
-            <div className="mt-1 font-condensed font-black text-xl text-white">
+            <div className="mt-1 font-condensed font-black text-xl text-[#16151a]">
               {caloriesBurned}
-              <span className="text-[10px] font-mono font-normal text-slate-400 ml-0.5">kcal</span>
+              <span className="text-[10px] font-mono font-normal text-[#8a8578] ml-0.5">kcal</span>
             </div>
           </div>
 
           {/* Active Time */}
-          <div className="p-2.5 rounded-2xl bg-[#14161f] border border-[#232734] flex flex-col justify-between">
-            <div className="flex items-center gap-1 text-[#8e95a5] text-[10px] font-mono font-bold uppercase">
-              <Clock className="w-3 h-3 text-[#ccff00]" />
+          <div className="p-2.5 rounded-2xl bg-white border border-[#efe8dc] flex flex-col justify-between">
+            <div className="flex items-center gap-1 text-[#8a8578] text-[10px] font-mono font-bold uppercase">
+              <Clock className="w-3 h-3 text-[#ff5a1f]" />
               <span>Time</span>
             </div>
-            <div className="mt-1 font-condensed font-black text-xl text-white">
+            <div className="mt-1 font-condensed font-black text-xl text-[#16151a]">
               {activeMinutes}
-              <span className="text-[10px] font-mono font-normal text-slate-400 ml-0.5">min</span>
+              <span className="text-[10px] font-mono font-normal text-[#8a8578] ml-0.5">min</span>
             </div>
           </div>
 
         </div>
 
+        {/* 7-Day Animated Sunrise Step Bars */}
+        <div className="pt-2">
+          <div className="flex items-end gap-2 h-24">
+            {Array.from({ length: 7 }, (_, i) => {
+              const d = new Date();
+              d.setDate(d.getDate() - (6 - i));
+              const iso = d.toISOString().split('T')[0];
+              const isTodayBar = i === 6;
+              const log = Array.isArray(stepLogs) ? stepLogs.find((l) => l.date === iso) : null;
+              const stepsVal = isTodayBar ? currentSteps : Number(log?.steps || 0);
+              const maxScale = Math.max(stepGoal, 12000, ...((stepLogs || []).map((l) => Number(l?.steps || 0))));
+              const pctH = Math.max(6, Math.min(100, Math.round((stepsVal / Math.max(1, maxScale)) * 100)));
+              const dayChar = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()];
+              return (
+                <div key={iso} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                  <span className="font-mono text-[8px] font-bold text-[#8a8578]">
+                    {stepsVal >= 1000 ? `${(stepsVal / 1000).toFixed(1)}k` : stepsVal}
+                  </span>
+                  <div className="w-full flex-1 flex items-end">
+                    <div
+                      className={`w-full rounded-t-[10px] rounded-b-[4px] transition-all duration-700 ${
+                        isTodayBar
+                          ? 'bg-[#0e9f8f]'
+                          : 'bg-gradient-to-b from-[#ff5a1f] to-[#ffd23f]'
+                      }`}
+                      style={{ height: `${pctH}%` }}
+                    />
+                  </div>
+                  <span className={`font-mono text-[9px] font-bold ${isTodayBar ? 'text-[#0e9f8f]' : 'text-[#8a8578]'}`}>
+                    {dayChar}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
       </div>
 
       {/* Bottom Action Strip: Quick Add, History, Health Import & Mobile Phone Link */}
-      <div className="pt-3 border-t border-[#1a1d26] flex items-center justify-between gap-2 flex-wrap">
+      <div className="pt-3 border-t border-[#efe8dc] flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => handleAddManualSteps(500)}
-            className="px-2.5 py-1 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00]/40 text-slate-300 hover:text-white text-[11px] font-mono font-bold transition-colors"
+            className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#16151a] text-[11px] font-mono font-bold transition-colors"
           >
             +500
           </button>
           <button
             onClick={() => handleAddManualSteps(1000)}
-            className="px-2.5 py-1 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00]/40 text-slate-300 hover:text-white text-[11px] font-mono font-bold transition-colors"
+            className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#16151a] text-[11px] font-mono font-bold transition-colors"
           >
             +1,000
           </button>
           <button
             onClick={() => setShowHistoryModal(true)}
-            className="px-2.5 py-1 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00]/40 text-slate-300 hover:text-white text-[11px] font-mono font-bold flex items-center gap-1 transition-colors"
+            className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#16151a] text-[11px] font-mono font-bold flex items-center gap-1 transition-colors"
           >
-            <BarChart3 className="w-3 h-3 text-[#ccff00]" />
+            <BarChart3 className="w-3 h-3 text-[#ff5a1f]" />
             <span>7-Day Log</span>
           </button>
         </div>
@@ -603,16 +640,16 @@ export default function StepTrackerCard({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setShowHealthSyncModal(true)}
-            className="px-2.5 py-1 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] hover:border-[#ccff00]/40 text-slate-300 hover:text-[#ccff00] text-[11px] font-mono font-bold flex items-center gap-1 transition-colors"
+            className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#ff5a1f] text-[11px] font-mono font-bold flex items-center gap-1 transition-colors"
           >
-            <Radio className="w-3 h-3 text-[#ccff00]" />
+            <Radio className="w-3 h-3 text-[#ff5a1f]" />
             <span>Phone Health</span>
           </button>
 
           {onOpenMobileModal && (
             <button
               onClick={onOpenMobileModal}
-              className="px-3 py-1 rounded-xl bg-[#ccff00]/15 hover:bg-[#ccff00]/25 border border-[#ccff00]/40 text-[#ccff00] text-[11px] font-condensed font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
+              className="px-3 py-1 rounded-xl bg-[#ff5a1f]/15 hover:bg-[#ff5a1f]/25 border border-[#ff5a1f]/40 text-[#ff5a1f] text-[11px] font-condensed font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
             >
               <Smartphone className="w-3.5 h-3.5" />
               <span>Sync to Phone</span>
@@ -625,24 +662,24 @@ export default function StepTrackerCard({
       {showHealthSyncModal && (
         <div
           onClick={() => setShowHealthSyncModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <div>
-                <h3 className="text-lg font-condensed font-black text-white uppercase tracking-wider flex items-center gap-2">
-                  <Smartphone className="w-5 h-5 text-[#ccff00]" /> Fetch Steps From Phone
+                <h3 className="text-lg font-condensed font-black text-[#16151a] uppercase tracking-wider flex items-center gap-2">
+                  <Smartphone className="w-5 h-5 text-[#ff5a1f]" /> Fetch Steps From Phone
                 </h3>
-                <p className="text-[11px] text-[#8e95a5]">
+                <p className="text-[11px] text-[#8a8578]">
                   Live accelerometer tracking + Apple Health / Google Fit sync
                 </p>
               </div>
               <button
                 onClick={() => setShowHealthSyncModal(false)}
-                className="w-8 h-8 rounded-full bg-[#14161f] border border-[#232734] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -650,28 +687,28 @@ export default function StepTrackerCard({
 
             {/* Method 0 (Inside OnePlus / Android Native App): Direct Health Connect */}
             {nativeBridgeState?.isNativeAndroid && (
-              <div className="p-3.5 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/40 space-y-2">
+              <div className="p-3.5 rounded-2xl bg-[#ff5a1f]/10 border border-[#ff5a1f]/40 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-condensed font-black text-[#ccff00] uppercase tracking-wider">
+                  <span className="text-xs font-condensed font-black text-[#ff5a1f] uppercase tracking-wider">
                     OnePlus / Android Direct Sync
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-[#ccff00]/20 text-[#ccff00]">
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-[#ff5a1f]/20 text-[#ff5a1f]">
                     {nativeBridgeState.source}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-[11px] text-[#4a463d]">
                   Reads today&apos;s total directly from Android Health Connect &amp; hardware step sensor.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => window.TribeAndroidBridge?.refreshStepsNow()}
-                    className="py-2 rounded-xl bg-[#ccff00] text-black font-condensed font-black uppercase text-xs tracking-wider"
+                    className="py-2 rounded-xl bg-[#ff5a1f] text-white font-condensed font-black uppercase text-xs tracking-wider"
                   >
                     Fetch Now
                   </button>
                   <button
                     onClick={() => window.TribeAndroidBridge?.requestStepPermissions()}
-                    className="py-2 rounded-xl bg-[#0c0d12] border border-[#ccff00]/40 text-[#ccff00] font-condensed font-black uppercase text-xs tracking-wider"
+                    className="py-2 rounded-xl bg-white border border-[#ff5a1f]/40 text-[#ff5a1f] font-condensed font-black uppercase text-xs tracking-wider"
                   >
                     Permissions
                   </button>
@@ -680,63 +717,63 @@ export default function StepTrackerCard({
             )}
 
             {/* Method 1: Live Phone Accelerometer */}
-            <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] space-y-2">
+            <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-condensed font-black text-white uppercase tracking-wider">
+                <span className="text-xs font-condensed font-black text-[#16151a] uppercase tracking-wider">
                   1. Live Hardware Motion Pedometer
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase ${
                     isSensorActive
-                      ? 'bg-[#ccff00]/20 text-[#ccff00] border border-[#ccff00]/30'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-[#ff5a1f]/20 text-[#ff5a1f] border border-[#ff5a1f]/30'
+                      : 'bg-[#faf5ee] text-[#8a8578]'
                   }`}
                 >
                   {isSensorActive ? 'Active' : sensorStatus}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#8a8578]">
                 Counts live walking steps directly from your phone&apos;s built-in accelerometer while open (auto-enabled on Android; tap Enable once on iPhone).
               </p>
               <button
                 onClick={handleToggleSensor}
-                className="w-full py-2 rounded-xl bg-[#ccff00] text-black font-condensed font-black uppercase text-xs tracking-wider"
+                className="w-full py-2 rounded-xl bg-[#ff5a1f] text-white font-condensed font-black uppercase text-xs tracking-wider"
               >
                 {isSensorActive ? 'Pause Motion Sensor' : 'Enable Live Phone Sensor'}
               </button>
             </div>
 
             {/* Method 2: Apple Health Shortcuts / Health Connect Auto-URL */}
-            <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] space-y-2">
-              <div className="text-xs font-condensed font-black text-white uppercase tracking-wider">
+            <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
+              <div className="text-xs font-condensed font-black text-[#16151a] uppercase tracking-wider">
                 2. Direct Apple Health / Android Shortcut Sync
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Web browsers sandbox OS health apps, so use a 1-tap <span className="text-white font-semibold">Apple Shortcut</span> (Find Health Samples → Steps → Open URL) to send your exact OS step count straight into TRIBE:
+              <p className="text-[11px] text-[#8a8578] leading-relaxed">
+                Web browsers sandbox OS health apps, so use a 1-tap <span className="text-[#16151a] font-semibold">Apple Shortcut</span> (Find Health Samples → Steps → Open URL) to send your exact OS step count straight into TRIBE:
               </p>
               <div className="flex items-center gap-2">
-                <code className="flex-1 px-2.5 py-2 rounded-xl bg-[#0c0d12] border border-[#232734] text-[10px] font-mono text-[#ccff00] truncate">
+                <code className="flex-1 px-2.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-[10px] font-mono text-[#ff5a1f] truncate">
                   {baseAppUrl}?steps=[Steps]
                 </code>
                 <button
                   onClick={handleCopyShortcutUrl}
-                  className="px-3 py-2 rounded-xl bg-[#0c0d12] border border-[#232734] hover:border-[#ccff00]/50 text-xs font-mono text-white flex items-center gap-1 shrink-0"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-xs font-mono text-[#16151a] flex items-center gap-1 shrink-0"
                 >
-                  {copiedShortcutUrl ? <Check className="w-3.5 h-3.5 text-[#ccff00]" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedShortcutUrl ? <Check className="w-3.5 h-3.5 text-[#ff5a1f]" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedShortcutUrl ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
             </div>
 
             {/* Method 3: Import Export File (Apple Health XML / Google Fit CSV/JSON) */}
-            <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] space-y-2">
-              <div className="text-xs font-condensed font-black text-white uppercase tracking-wider">
+            <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
+              <div className="text-xs font-condensed font-black text-[#16151a] uppercase tracking-wider">
                 3. Import Health Export File
               </div>
-              <p className="text-[11px] text-slate-400">
-                Upload an <span className="text-white">Apple Health (.xml)</span> or <span className="text-white">Google Fit (.csv / .json)</span> export to pull today&apos;s step total.
+              <p className="text-[11px] text-[#8a8578]">
+                Upload an <span className="text-[#16151a]">Apple Health (.xml)</span> or <span className="text-[#16151a]">Google Fit (.csv / .json)</span> export to pull today&apos;s step total.
               </p>
-              <label className="w-full py-2.5 rounded-xl bg-[#0c0d12] border border-dashed border-[#343b50] hover:border-[#ccff00]/60 text-xs font-mono text-slate-300 hover:text-[#ccff00] flex items-center justify-center gap-2 cursor-pointer transition-colors">
+              <label className="w-full py-2.5 rounded-xl bg-white border border-dashed border-[#343b50] hover:border-[#ff5a1f]/60 text-xs font-mono text-[#4a463d] hover:text-[#ff5a1f] flex items-center justify-center gap-2 cursor-pointer transition-colors">
                 <Upload className="w-4 h-4" />
                 <span>Choose .xml, .csv, or .json File</span>
                 <input
@@ -755,22 +792,22 @@ export default function StepTrackerCard({
       {showGoalModal && (
         <div
           onClick={() => setShowGoalModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl bg-[#0c0d12] border border-[#232734] p-6 shadow-2xl relative"
+            className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative"
           >
-            <h3 className="text-xl font-condensed font-black text-white uppercase tracking-wider mb-2 flex items-center gap-2">
-              <Footprints className="w-5 h-5 text-[#ccff00]" /> Set Daily Step Target
+            <h3 className="text-xl font-condensed font-black text-[#16151a] uppercase tracking-wider mb-2 flex items-center gap-2">
+              <Footprints className="w-5 h-5 text-[#ff5a1f]" /> Set Daily Step Target
             </h3>
-            <p className="text-xs text-[#8e95a5] mb-4">
+            <p className="text-xs text-[#8a8578] mb-4">
               Customize your target steps goal and calibrate with your phone&apos;s Health / Fitness app count.
             </p>
 
             <form onSubmit={handleSaveGoalModal} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-mono font-bold uppercase text-[#8e95a5] mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">
                   Daily Step Goal
                 </label>
                 <div className="grid grid-cols-4 gap-1.5 mb-2">
@@ -781,8 +818,8 @@ export default function StepTrackerCard({
                       onClick={() => setTempGoal(g)}
                       className={`py-1.5 rounded-xl text-xs font-mono font-bold transition-all ${
                         tempGoal === g
-                          ? 'bg-[#ccff00] text-black'
-                          : 'bg-[#14161f] border border-[#232734] text-slate-400 hover:text-white'
+                          ? 'bg-[#ff5a1f] text-white'
+                          : 'bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a]'
                       }`}
                     >
                       {g / 1000}k
@@ -794,13 +831,13 @@ export default function StepTrackerCard({
                   step="500"
                   value={tempGoal}
                   onChange={(e) => setTempGoal(parseInt(e.target.value, 10) || 0)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm focus:border-[#ff5a1f] focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono font-bold uppercase text-[#8e95a5] mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">
                   Current Steps Today (Calibrate)
                 </label>
                 <input
@@ -808,22 +845,22 @@ export default function StepTrackerCard({
                   step="1"
                   value={tempSteps}
                   onChange={(e) => setTempSteps(parseInt(e.target.value, 10) || 0)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm focus:border-[#ff5a1f] focus:outline-none"
                   required
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#1a1d26]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#efe8dc]">
                 <button
                   type="button"
                   onClick={() => setShowGoalModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-slate-300 text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#4a463d] text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black uppercase text-xs tracking-wider shadow-md shadow-[#ccff00]/25 transition-all"
+                  className="px-5 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black uppercase text-xs tracking-wider shadow-md shadow-[#ff5a1f]/25 transition-all"
                 >
                   Save Steps
                 </button>
@@ -837,22 +874,22 @@ export default function StepTrackerCard({
       {showHistoryModal && (
         <div
           onClick={() => setShowHistoryModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-6 shadow-2xl relative"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26] mb-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc] mb-4">
               <div>
-                <h3 className="text-lg font-condensed font-black text-white uppercase tracking-wider flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-[#ccff00]" /> 7-Day Step Log
+                <h3 className="text-lg font-condensed font-black text-[#16151a] uppercase tracking-wider flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-[#ff5a1f]" /> 7-Day Step Log
                 </h3>
-                <p className="text-xs text-[#8e95a5]">Consistency history and active distance</p>
+                <p className="text-xs text-[#8a8578]">Consistency history and active distance</p>
               </div>
               <button
                 onClick={() => setShowHistoryModal(false)}
-                className="w-8 h-8 rounded-full bg-[#14161f] border border-[#232734] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -865,18 +902,18 @@ export default function StepTrackerCard({
                 return (
                   <div
                     key={log.date}
-                    className="p-3 rounded-2xl bg-[#14161f] border border-[#232734] flex items-center justify-between"
+                    className="p-3 rounded-2xl bg-white border border-[#efe8dc] flex items-center justify-between"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-white">{log.date}</span>
+                        <span className="font-mono text-xs font-bold text-[#16151a]">{log.date}</span>
                         {isMet && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#ccff00]/20 border border-[#ccff00]/30 text-[#ccff00] text-[9px] font-mono font-bold">
+                          <span className="px-1.5 py-0.5 rounded-full bg-[#ff5a1f]/20 border border-[#ff5a1f]/30 text-[#ff5a1f] text-[9px] font-mono font-bold">
                             Goal Met
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-400 mt-1 flex items-center gap-2">
+                      <div className="text-[10px] font-mono text-[#8a8578] mt-1 flex items-center gap-2">
                         <span>{log.distanceKm} km</span>
                         <span>•</span>
                         <span>{log.caloriesBurned} kcal</span>
@@ -886,10 +923,10 @@ export default function StepTrackerCard({
                     </div>
 
                     <div className="text-right">
-                      <div className="text-lg font-condensed font-black text-white">
+                      <div className="text-lg font-condensed font-black text-[#16151a]">
                         {log.steps.toLocaleString()}
                       </div>
-                      <div className="text-[10px] font-mono text-[#8e95a5]">
+                      <div className="text-[10px] font-mono text-[#8a8578]">
                         {pct}% of goal
                       </div>
                     </div>
@@ -898,10 +935,10 @@ export default function StepTrackerCard({
               })}
             </div>
 
-            <div className="pt-4 border-t border-[#1a1d26] mt-4 flex justify-end">
+            <div className="pt-4 border-t border-[#efe8dc] mt-4 flex justify-end">
               <button
                 onClick={() => setShowHistoryModal(false)}
-                className="px-4 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] text-xs font-bold"
               >
                 Close
               </button>

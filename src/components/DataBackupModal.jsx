@@ -89,34 +89,34 @@ export default function DataBackupModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-lg bg-[#faf5ee] border border-[#e8e0d2] rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="flex items-center justify-between pb-4 border-b border-[#e8e0d2]">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-              <Database className="w-5 h-5 text-emerald-400" />
+              <Database className="w-5 h-5 text-[#0e9f8f]" />
             </div>
             <div>
-              <h2 className="font-extrabold text-white text-lg">Settings & Data Management</h2>
-              <p className="text-xs text-slate-400">Manage backups, targets, and demo data</p>
+              <h2 className="font-extrabold text-[#16151a] text-lg">Settings & Data Management</h2>
+              <p className="text-xs text-[#8a8578]">Manage backups, targets, and demo data</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="p-1 rounded-lg text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab switcher */}
-        <div className="flex bg-slate-800/80 p-1 rounded-xl my-4">
+        <div className="flex bg-[#faf5ee] p-1 rounded-xl my-4">
           <button
             onClick={() => setActiveTab('data')}
             className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === 'data' ? 'bg-emerald-500 text-black shadow' : 'text-slate-400 hover:text-white'
+              activeTab === 'data' ? 'bg-emerald-500 text-black shadow' : 'text-[#8a8578] hover:text-white'
             }`}
           >
             Backup & Demo
@@ -124,7 +124,7 @@ export default function DataBackupModal({
           <button
             onClick={() => setActiveTab('profile')}
             className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === 'profile' ? 'bg-emerald-500 text-black shadow' : 'text-slate-400 hover:text-white'
+              activeTab === 'profile' ? 'bg-emerald-500 text-black shadow' : 'text-[#8a8578] hover:text-white'
             }`}
           >
             Athlete Goals & Profile
@@ -132,7 +132,7 @@ export default function DataBackupModal({
         </div>
 
         {successMsg && (
-          <div className="p-3 mb-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-2">
+          <div className="p-3 mb-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[#0e9f8f] text-xs font-semibold flex items-center gap-2">
             <Check className="w-4 h-4" /> {successMsg}
           </div>
         )}
@@ -144,10 +144,10 @@ export default function DataBackupModal({
             {/* Demo Data Button */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30">
               <div className="flex items-center gap-2 mb-1">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
-                <h3 className="font-bold text-white text-sm">Load 30-Day Elite Demo Data</h3>
+                <Sparkles className="w-4 h-4 text-[#0e9f8f]" />
+                <h3 className="font-bold text-[#16151a] text-sm">Load 30-Day Elite Demo Data</h3>
               </div>
-              <p className="text-xs text-slate-400 mb-3">
+              <p className="text-xs text-[#8a8578] mb-3">
                 Instantly populate your tracker with 30 days of realistic daily weigh-ins, progress photos, workout logs, PRs, and body measurements.
               </p>
               <button
@@ -162,17 +162,17 @@ export default function DataBackupModal({
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={handleExportJSON}
-                className="p-3 rounded-2xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 flex flex-col items-center justify-center text-center transition-colors group"
+                className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] flex flex-col items-center justify-center text-center transition-colors group"
               >
-                <Download className="w-6 h-6 text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
-                <span className="font-bold text-white text-xs">Export Backup</span>
-                <span className="text-[10px] text-slate-400">Download .json</span>
+                <Download className="w-6 h-6 text-[#0e9f8f] mb-1 group-hover:scale-110 transition-transform" />
+                <span className="font-bold text-[#16151a] text-xs">Export Backup</span>
+                <span className="text-[10px] text-[#8a8578]">Download .json</span>
               </button>
 
-              <label className="p-3 rounded-2xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 flex flex-col items-center justify-center text-center cursor-pointer transition-colors group">
-                <Upload className="w-6 h-6 text-cyan-400 mb-1 group-hover:scale-110 transition-transform" />
-                <span className="font-bold text-white text-xs">Import Backup</span>
-                <span className="text-[10px] text-slate-400">Restore .json</span>
+              <label className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] flex flex-col items-center justify-center text-center cursor-pointer transition-colors group">
+                <Upload className="w-6 h-6 text-[#0e9f8f] mb-1 group-hover:scale-110 transition-transform" />
+                <span className="font-bold text-[#16151a] text-xs">Import Backup</span>
+                <span className="text-[10px] text-[#8a8578]">Restore .json</span>
                 <input
                   type="file"
                   accept=".json"
@@ -183,7 +183,7 @@ export default function DataBackupModal({
             </div>
 
             {/* Reset All Data */}
-            <div className="pt-3 border-t border-slate-800">
+            <div className="pt-3 border-t border-[#e8e0d2]">
               <button
                 onClick={handleResetData}
                 className="w-full py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 font-bold text-xs transition-colors flex items-center justify-center gap-2"
@@ -199,59 +199,59 @@ export default function DataBackupModal({
         {activeTab === 'profile' && (
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-400 mb-1">Athlete Name</label>
+              <label className="block text-xs font-bold text-[#8a8578] mb-1">Athlete Name</label>
               <input
                 type="text"
                 value={profileForm.name}
                 onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] text-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Height (cm)</label>
+                <label className="block text-xs font-bold text-[#8a8578] mb-1">Height (cm)</label>
                 <input
                   type="number"
                   value={profileForm.heightCm}
                   onChange={(e) => setProfileForm({ ...profileForm, heightCm: parseFloat(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Target Weight (kg)</label>
+                <label className="block text-xs font-bold text-[#8a8578] mb-1">Target Weight (kg)</label>
                 <input
                   type="number"
                   step="0.1"
                   value={profileForm.targetWeightKg}
                   onChange={(e) => setProfileForm({ ...profileForm, targetWeightKg: parseFloat(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Daily Calories Goal (kcal)</label>
+                <label className="block text-xs font-bold text-[#8a8578] mb-1">Daily Calories Goal (kcal)</label>
                 <input
                   type="number"
                   value={profileForm.dailyCalorieGoal}
                   onChange={(e) => setProfileForm({ ...profileForm, dailyCalorieGoal: parseInt(e.target.value, 10) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Daily Water Goal (ml)</label>
+                <label className="block text-xs font-bold text-[#8a8578] mb-1">Daily Water Goal (ml)</label>
                 <input
                   type="number"
                   value={profileForm.dailyWaterGoalMl}
                   onChange={(e) => setProfileForm({ ...profileForm, dailyWaterGoalMl: parseInt(e.target.value, 10) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex justify-end">
+            <div className="pt-3 border-t border-[#e8e0d2] flex justify-end">
               <button
                 type="submit"
                 className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm shadow-md"

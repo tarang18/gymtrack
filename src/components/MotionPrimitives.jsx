@@ -1,30 +1,61 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Dumbbell, Droplets, TrendingUp } from 'lucide-react';
 
 export const FLUTTER_SPRING = {
   type: 'spring',
-  stiffness: 380,
-  damping: 32,
+  stiffness: 400,
+  damping: 26,
   mass: 0.85
 };
 
 export const FLUTTER_BOUNCE = {
   type: 'spring',
-  stiffness: 460,
-  damping: 26
+  stiffness: 480,
+  damping: 22
 };
+
+export function AnimatedCounter({ value = 0, duration = 950, suffix = '', decimals = 0, className = '' }) {
+  const numericTarget = Number(value) || 0;
+  const [displayVal, setDisplayVal] = useState(numericTarget);
+
+  useEffect(() => {
+    let rafId = 0;
+    const start = performance.now();
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 4);
+      const current = numericTarget * eased;
+      setDisplayVal(decimals > 0 ? Number(current.toFixed(decimals)) : Math.round(current));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [numericTarget, duration, decimals]);
+
+  return (
+    <span className={className}>
+      {displayVal.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      })}
+      {suffix}
+    </span>
+  );
+}
 
 export function FlutterScreen({ children, className = '', screenKey }) {
   return (
     <motion.div
       key={screenKey}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 20, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -6 }}
       transformTemplate={({ y }) => (y === 0 || y === '0px' || y === undefined ? 'none' : `translateY(${y})`)}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.34, ease: [0.3, 1.4, 0.5, 1] }}
       className={className}
     >
       {children}
@@ -42,12 +73,12 @@ export function FlutterCard({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, delay, ease: [0.22, 1, 0.36, 1] }}
-      whileTap={interactive ? { scale: 0.985 } : undefined}
+      initial={{ opacity: 0, y: 14, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.32, delay, ease: [0.3, 1.4, 0.5, 1] }}
+      whileTap={interactive ? { scale: 0.982 } : undefined}
       onClick={onClick}
-      className={`flutter-card relative overflow-hidden rounded-3xl ${
+      className={`flutter-card relative overflow-hidden ${
         onClick ? 'cursor-pointer' : ''
       } ${className}`}
       {...props}
@@ -82,7 +113,7 @@ export function InteractiveIconButton({
 }
 
 export function AnimatedTribeLogo({ size = 'md', onClick }) {
-  const iconDim = size === 'lg' ? 'w-6 h-6' : 'w-4 h-4';
+  const iconDim = size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
   const boxDim = size === 'lg' ? 'w-10 h-10 rounded-2xl' : 'w-8 h-8 rounded-xl';
 
   return (
@@ -90,7 +121,7 @@ export function AnimatedTribeLogo({ size = 'md', onClick }) {
       onClick={onClick}
       whileTap={{ scale: 0.93 }}
       transition={FLUTTER_BOUNCE}
-      className={`flex items-center justify-center ${boxDim} bg-[#C8F135] text-black cursor-pointer shrink-0 select-none`}
+      className={`flex items-center justify-center ${boxDim} bg-[#ff5a1f] text-white shadow-[0_3px_0_#c73f0e] cursor-pointer shrink-0 select-none`}
     >
       <svg className={iconDim} viewBox="0 0 24 24" fill="currentColor">
         <path d="M5 4h14l-6.2 16H8.8l4.4-12H5V4z" />
@@ -126,8 +157,8 @@ export function AnimatedProgressRing({
   progress = 0,
   size = 64,
   strokeWidth = 5.5,
-  color = '#C8F135',
-  trackColor = 'rgba(255,255,255,0.08)',
+  color = '#ff5a1f',
+  trackColor = '#efe8dc',
   children
 }) {
   const clamped = Math.max(0, Math.min(100, Number(progress) || 0));
@@ -221,7 +252,7 @@ export function SpringPillTabs({
 }) {
   return (
     <div
-      className={`relative flex items-center gap-1 p-1 rounded-2xl bg-[#14161A] border border-white/[0.07] ${className}`}
+      className={`relative flex items-center gap-1 p-1.5 rounded-full bg-white border border-[#efe8dc] shadow-[0_4px_16px_rgba(22,21,26,0.06)] ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = activeId === tab.id;
@@ -230,15 +261,15 @@ export function SpringPillTabs({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`relative flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-colors z-10 ${
-              isActive ? 'text-black' : 'text-slate-400 hover:text-white'
+            className={`relative flex-1 py-2 px-3 rounded-full text-xs font-bold transition-colors z-10 ${
+              isActive ? 'text-white' : 'text-[#8a8578] hover:text-[#16151a]'
             }`}
           >
             {isActive && (
               <motion.span
                 layoutId={layoutId}
                 transition={FLUTTER_SPRING}
-                className="absolute inset-0 rounded-xl bg-[#C8F135] -z-10"
+                className="absolute inset-0 rounded-full bg-[#ff5a1f] shadow-[0_2px_0_#c73f0e] -z-10"
               />
             )}
             <span className="relative z-10">{tab.label}</span>
@@ -261,17 +292,17 @@ export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-
           onClick={(e) => {
             if (e.target === e.currentTarget && onClose) onClose();
           }}
-          className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-[80] bg-[#16151a]/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
         >
           <motion.div
             initial={{ y: 44, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 36, opacity: 0 }}
             transition={FLUTTER_SPRING}
-            className={`w-full ${maxWidth} bg-[#14161A] border border-white/[0.08] rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col`}
+            className={`w-full ${maxWidth} bg-white border border-[#efe8dc] text-[#16151a] rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col`}
           >
             <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
-              <div className="w-10 h-1 rounded-full bg-white/15" />
+              <div className="w-10 h-1 rounded-full bg-[#e8e0d2]" />
             </div>
             {children}
           </motion.div>

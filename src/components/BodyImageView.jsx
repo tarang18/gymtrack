@@ -175,24 +175,24 @@ export default function BodyImageView({
       {/* Header and Action Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-wider uppercase flex items-center gap-2.5">
-            <Camera className="w-8 h-8 text-[#ccff00]" />
+          <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
+            <Camera className="w-8 h-8 text-[#ff5a1f]" />
             Body Image & Visual Progress
           </h1>
-          <p className="text-xs text-[#8e95a5] mt-0.5 font-sans">
+          <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
             Capture check-in photos, compare physical changes with the interactive before/after slider, and document your physique evolution.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Mode Switcher */}
-          <div className="flex bg-[#14161f] p-1 rounded-2xl border border-[#232734] gap-1">
+          <div className="flex bg-white p-1 rounded-2xl border border-[#efe8dc] gap-1">
             <button
               onClick={() => setActiveTab('compare')}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-condensed font-black uppercase tracking-wider transition-all ${
                 activeTab === 'compare'
-                  ? 'bg-[#ccff00] text-black shadow-md'
-                  : 'text-slate-400 hover:text-white hover:bg-[#1a1e2b]'
+                  ? 'bg-[#ff5a1f] text-white shadow-md'
+                  : 'text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee]'
               }`}
             >
               <Sliders className="w-3.5 h-3.5" /> Compare
@@ -201,8 +201,8 @@ export default function BodyImageView({
               onClick={() => setActiveTab('gallery')}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-condensed font-black uppercase tracking-wider transition-all ${
                 activeTab === 'gallery'
-                  ? 'bg-[#ccff00] text-black shadow-md'
-                  : 'text-slate-400 hover:text-white hover:bg-[#1a1e2b]'
+                  ? 'bg-[#ff5a1f] text-white shadow-md'
+                  : 'text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee]'
               }`}
             >
               <Grid className="w-3.5 h-3.5" /> Gallery ({photos.length})
@@ -211,7 +211,7 @@ export default function BodyImageView({
 
           <button
             onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ccff00]/25 transition-all hover:scale-[1.02]"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all hover:scale-[1.02]"
           >
             <Plus className="w-4 h-4 stroke-[3]" /> Add Check-In Photo
           </button>
@@ -219,15 +219,15 @@ export default function BodyImageView({
       </div>
 
       {photos.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
+        <div className="p-12 text-center rounded-3xl bg-white border border-[#efe8dc] shadow-xl">
           <Camera className="w-12 h-12 text-zinc-600 mx-auto mb-3" />
-          <h3 className="text-lg font-condensed font-black text-white uppercase tracking-wider">No progress photos logged yet</h3>
-          <p className="text-[#8e95a5] text-xs max-w-md mx-auto mt-1 mb-4">
+          <h3 className="text-lg font-condensed font-black text-[#16151a] uppercase tracking-wider">No progress photos logged yet</h3>
+          <p className="text-[#8a8578] text-xs max-w-md mx-auto mt-1 mb-4">
             Upload your first physique check-in photo to start tracking physical visual transformations!
           </p>
           <button
             onClick={() => setShowUploadModal(true)}
-            className="px-5 py-2.5 bg-[#ccff00] hover:bg-[#bcf000] text-black rounded-xl font-condensed font-black uppercase tracking-wider text-xs shadow-md shadow-[#ccff00]/25 transition-all"
+            className="px-5 py-2.5 bg-[#ff5a1f] hover:bg-[#e84b12] text-white rounded-xl font-condensed font-black uppercase tracking-wider text-xs shadow-md shadow-[#ff5a1f]/25 transition-all"
           >
             Add First Photo
           </button>
@@ -238,7 +238,7 @@ export default function BodyImageView({
         <div className="space-y-6">
           
           {/* Comparison Selector Controls Bar */}
-          <div className="p-4 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="p-4 rounded-3xl bg-white border border-[#efe8dc] shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
             
             {/* Before selector */}
             <div className="w-full md:w-auto flex items-center gap-3">
@@ -248,7 +248,7 @@ export default function BodyImageView({
               <select
                 value={beforeIndex}
                 onChange={(e) => setBeforeIndex(Number(e.target.value))}
-                className="px-3.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white text-xs font-mono font-semibold focus:border-[#ccff00] focus:outline-none"
+                className="px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] text-xs font-mono font-semibold focus:border-[#ff5a1f] focus:outline-none"
               >
                 {photos.map((p, idx) => (
                   <option key={p.id} value={idx}>
@@ -259,14 +259,14 @@ export default function BodyImageView({
             </div>
 
             {/* Difference KPI Pill */}
-            <div className="flex items-center gap-4 text-xs font-mono font-bold px-4 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-slate-300">
-              <span className="flex items-center gap-1.5 text-slate-400">
-                <Calendar className="w-3.5 h-3.5 text-[#ccff00]" /> {daysDiff} Days Apart
+            <div className="flex items-center gap-4 text-xs font-mono font-bold px-4 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#4a463d]">
+              <span className="flex items-center gap-1.5 text-[#8a8578]">
+                <Calendar className="w-3.5 h-3.5 text-[#ff5a1f]" /> {daysDiff} Days Apart
               </span>
-              <span className="text-[#232734]">|</span>
+              <span className="text-[#e8e0d2]">|</span>
               <span className="flex items-center gap-1.5">
-                <Scale className="w-3.5 h-3.5 text-[#ccff00]" />
-                <span className={weightDeltaKg <= 0 ? 'text-[#ccff00]' : 'text-rose-400'}>
+                <Scale className="w-3.5 h-3.5 text-[#ff5a1f]" />
+                <span className={weightDeltaKg <= 0 ? 'text-[#ff5a1f]' : 'text-rose-400'}>
                   {weightDeltaKg > 0 ? `+${weightDeltaDisplay}` : weightDeltaDisplay} {unitLabel}
                 </span>
               </span>
@@ -275,13 +275,13 @@ export default function BodyImageView({
             {/* After selector & View mode */}
             <div className="w-full md:w-auto flex items-center justify-between md:justify-end gap-3">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-[#ccff00]/15 text-[#ccff00] border border-[#ccff00]/40 text-xs font-mono font-bold uppercase">
+                <span className="px-2.5 py-1 rounded-lg bg-[#ff5a1f]/15 text-[#ff5a1f] border border-[#ff5a1f]/40 text-xs font-mono font-bold uppercase">
                   After
                 </span>
                 <select
                   value={afterIndex}
                   onChange={(e) => setAfterIndex(Number(e.target.value))}
-                  className="px-3.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-white text-xs font-mono font-semibold focus:border-[#ccff00] focus:outline-none"
+                  className="px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] text-xs font-mono font-semibold focus:border-[#ff5a1f] focus:outline-none"
                 >
                   {photos.map((p, idx) => (
                     <option key={p.id} value={idx}>
@@ -294,10 +294,10 @@ export default function BodyImageView({
               {/* Slider vs Side-by-Side toggle */}
               <button
                 onClick={() => setCompareMode(compareMode === 'slider' ? 'sideBySide' : 'slider')}
-                className="p-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] text-slate-300 border border-[#232734] text-xs font-bold transition-colors"
+                className="p-2 rounded-xl bg-white hover:bg-[#faf5ee] text-[#4a463d] border border-[#efe8dc] text-xs font-bold transition-colors"
                 title="Toggle Split-Slider / Side-by-Side view"
               >
-                {compareMode === 'slider' ? <Columns className="w-4 h-4 text-[#ccff00]" /> : <Sliders className="w-4 h-4 text-[#ccff00]" />}
+                {compareMode === 'slider' ? <Columns className="w-4 h-4 text-[#ff5a1f]" /> : <Sliders className="w-4 h-4 text-[#ff5a1f]" />}
               </button>
             </div>
 
@@ -307,13 +307,13 @@ export default function BodyImageView({
           {compareMode === 'slider' && beforePhoto && afterPhoto ? (
             
             /* SPLIT SLIDER VIEW */
-            <div className="p-4 sm:p-6 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl flex flex-col items-center">
+            <div className="p-4 sm:p-6 rounded-3xl bg-white border border-[#efe8dc] shadow-xl flex flex-col items-center">
               <div 
                 ref={sliderContainerRef}
                 onMouseDown={handleMouseMove}
                 onMouseMove={handleMouseMove}
                 onTouchMove={handleTouchMove}
-                className="relative w-full max-w-xl aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl border border-[#232734] cursor-ew-resize select-none bg-black"
+                className="relative w-full max-w-xl aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl border border-[#efe8dc] cursor-ew-resize select-none bg-black"
               >
                 {/* AFTER PHOTO (Base Layer - 100% width) */}
                 <img 
@@ -323,7 +323,7 @@ export default function BodyImageView({
                 />
 
                 {/* AFTER BADGE */}
-                <div className="absolute top-4 right-4 z-10 px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md border border-[#ccff00]/40 text-xs font-mono font-bold text-[#ccff00] shadow-lg pointer-events-none">
+                <div className="absolute top-4 right-4 z-10 px-3 py-1.5 rounded-xl bg-[#faf5ee] backdrop-blur-md border border-[#ff5a1f]/40 text-xs font-mono font-bold text-[#ff5a1f] shadow-lg pointer-events-none">
                   AFTER: {afterPhoto.date} ({isMetric ? afterPhoto.weightKg : kgToLbs(afterPhoto.weightKg)} {unitLabel})
                 </div>
 
@@ -339,7 +339,7 @@ export default function BodyImageView({
                     style={{ width: sliderContainerRef.current ? `${sliderContainerRef.current.clientWidth}px` : '100%' }}
                   />
                   {/* BEFORE BADGE */}
-                  <div className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md border border-rose-500/40 text-xs font-mono font-bold text-rose-300 shadow-lg">
+                  <div className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-xl bg-[#faf5ee] backdrop-blur-md border border-rose-500/40 text-xs font-mono font-bold text-rose-600 shadow-lg">
                     BEFORE: {beforePhoto.date} ({isMetric ? beforePhoto.weightKg : kgToLbs(beforePhoto.weightKg)} {unitLabel})
                   </div>
                 </div>
@@ -349,7 +349,7 @@ export default function BodyImageView({
                   className="absolute top-0 bottom-0 w-0.5 bg-white shadow-2xl z-20 pointer-events-none"
                   style={{ left: `${sliderPos}%` }}
                 >
-                  <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-[#ccff00] text-black flex items-center justify-center shadow-xl font-bold text-xs border-2 border-black">
+                  <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-[#ff5a1f] text-white flex items-center justify-center shadow-xl font-bold text-xs border-2 border-black">
                     ↔
                   </div>
                 </div>
@@ -364,9 +364,9 @@ export default function BodyImageView({
                   max="100"
                   value={sliderPos}
                   onChange={(e) => setSliderPos(Number(e.target.value))}
-                  className="flex-1 accent-[#ccff00] h-2 bg-[#14161f] border border-[#232734] rounded-lg cursor-pointer"
+                  className="flex-1 accent-[#ff5a1f] h-2 bg-white border border-[#efe8dc] rounded-lg cursor-pointer"
                 />
-                <span className="text-xs font-mono font-bold text-[#ccff00] uppercase">After</span>
+                <span className="text-xs font-mono font-bold text-[#ff5a1f] uppercase">After</span>
               </div>
             </div>
 
@@ -375,37 +375,37 @@ export default function BodyImageView({
             /* SIDE BY SIDE VIEW */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Before Card */}
-              <div className="rounded-3xl bg-[#0c0d12] border border-[#1a1d26] overflow-hidden shadow-xl p-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26] mb-3">
+              <div className="rounded-3xl bg-white border border-[#efe8dc] overflow-hidden shadow-xl p-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc] mb-3">
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-mono font-bold uppercase">Before</span>
-                    <span className="font-mono text-sm font-bold text-white">{beforePhoto?.date}</span>
+                    <span className="font-mono text-sm font-bold text-[#16151a]">{beforePhoto?.date}</span>
                   </div>
-                  <span className="font-mono text-xs font-bold text-slate-400">
+                  <span className="font-mono text-xs font-bold text-[#8a8578]">
                     {isMetric ? beforePhoto?.weightKg : kgToLbs(beforePhoto?.weightKg || 0)} {unitLabel}
                   </span>
                 </div>
-                <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-black relative border border-[#232734]">
+                <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-black relative border border-[#efe8dc]">
                   <img src={beforePhoto?.imageUrl} alt="Before" className="w-full h-full object-cover" />
                 </div>
-                <p className="text-xs text-[#8e95a5] italic mt-3">{beforePhoto?.notes || 'No notes'}</p>
+                <p className="text-xs text-[#8a8578] italic mt-3">{beforePhoto?.notes || 'No notes'}</p>
               </div>
 
               {/* After Card */}
-              <div className="rounded-3xl bg-[#0c0d12] border border-[#1a1d26] overflow-hidden shadow-xl p-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26] mb-3">
+              <div className="rounded-3xl bg-white border border-[#efe8dc] overflow-hidden shadow-xl p-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc] mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-[#ccff00]/15 text-[#ccff00] text-xs font-mono font-bold uppercase">After</span>
-                    <span className="font-mono text-sm font-bold text-white">{afterPhoto?.date}</span>
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[#ff5a1f]/15 text-[#ff5a1f] text-xs font-mono font-bold uppercase">After</span>
+                    <span className="font-mono text-sm font-bold text-[#16151a]">{afterPhoto?.date}</span>
                   </div>
-                  <span className="font-mono text-xs font-bold text-[#ccff00]">
+                  <span className="font-mono text-xs font-bold text-[#ff5a1f]">
                     {isMetric ? afterPhoto?.weightKg : kgToLbs(afterPhoto?.weightKg || 0)} {unitLabel}
                   </span>
                 </div>
-                <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-black relative border border-[#232734]">
+                <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-black relative border border-[#efe8dc]">
                   <img src={afterPhoto?.imageUrl} alt="After" className="w-full h-full object-cover" />
                 </div>
-                <p className="text-xs text-[#8e95a5] italic mt-3">{afterPhoto?.notes || 'No notes'}</p>
+                <p className="text-xs text-[#8a8578] italic mt-3">{afterPhoto?.notes || 'No notes'}</p>
               </div>
             </div>
 
@@ -426,8 +426,8 @@ export default function BodyImageView({
                 onClick={() => setFilterPose(pose)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-condensed font-black uppercase tracking-wider whitespace-nowrap transition-all ${
                   filterPose === pose
-                    ? 'bg-[#ccff00] text-black shadow-md'
-                    : 'bg-[#14161f] text-slate-400 hover:text-white hover:bg-[#1a1e2b] border border-[#232734]'
+                    ? 'bg-[#ff5a1f] text-white shadow-md'
+                    : 'bg-white text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee] border border-[#efe8dc]'
                 }`}
               >
                 {pose === 'all' ? 'All Poses' : pose}
@@ -440,7 +440,7 @@ export default function BodyImageView({
             {filteredPhotos.map((photo) => (
               <div 
                 key={photo.id}
-                className="group rounded-3xl bg-[#0c0d12] border border-[#1a1d26] overflow-hidden shadow-xl hover:border-[#ccff00]/40 transition-all"
+                className="group rounded-3xl bg-white border border-[#efe8dc] overflow-hidden shadow-xl hover:border-[#ff5a1f]/40 transition-all"
               >
                 <div className="relative aspect-[4/5] overflow-hidden bg-black cursor-pointer" onClick={() => setSelectedPhotoForZoom(photo)}>
                   <img 
@@ -452,12 +452,12 @@ export default function BodyImageView({
                   
                   {/* Top badges */}
                   <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-md text-[11px] font-mono font-bold text-white border border-white/10">
+                    <span className="px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-md text-[11px] font-mono font-bold text-white border border-white/15">
                       {photo.date}
                     </span>
                     <button
                       onClick={(e) => { e.stopPropagation(); handleDeletePhoto(photo.id); }}
-                      className="p-1 rounded-lg bg-black/70 hover:bg-rose-500/80 text-slate-300 hover:text-white transition-colors"
+                      className="p-1 rounded-lg bg-black/70 hover:bg-rose-500/80 text-white/85 hover:text-white transition-colors"
                       title="Delete photo"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -467,13 +467,13 @@ export default function BodyImageView({
                   {/* Bottom info */}
                   <div className="absolute bottom-2.5 left-2.5 right-2.5">
                     <div className="flex items-center justify-between text-xs font-bold font-mono">
-                      <span className="text-white font-condensed font-black uppercase text-sm">{photo.pose}</span>
-                      <span className="text-[#ccff00] font-mono">
+                      <span className="text-[#16151a] font-black uppercase text-sm">{photo.pose}</span>
+                      <span className="text-[#ff5a1f] font-mono">
                         {isMetric ? photo.weightKg : kgToLbs(photo.weightKg)} {unitLabel}
                       </span>
                     </div>
                     {photo.notes && (
-                      <p className="text-[11px] text-[#8e95a5] truncate mt-0.5">{photo.notes}</p>
+                      <p className="text-[11px] text-[#8a8578] truncate mt-0.5">{photo.notes}</p>
                     )}
                   </div>
                 </div>
@@ -489,22 +489,22 @@ export default function BodyImageView({
       {selectedPhotoForZoom && (
         <div 
           onClick={() => setSelectedPhotoForZoom(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-2xl w-full bg-[#0c0d12] border border-[#232734] rounded-3xl overflow-hidden shadow-2xl"
+            className="relative max-w-2xl w-full bg-white border border-[#efe8dc] rounded-3xl overflow-hidden shadow-2xl"
           >
-            <div className="p-4 border-b border-[#1a1d26] flex items-center justify-between">
+            <div className="p-4 border-b border-[#efe8dc] flex items-center justify-between">
               <div>
-                <h3 className="font-condensed font-black text-white text-lg uppercase tracking-wider">{selectedPhotoForZoom.pose}</h3>
-                <p className="text-xs text-[#8e95a5] font-mono">
+                <h3 className="font-condensed font-black text-[#16151a] text-lg uppercase tracking-wider">{selectedPhotoForZoom.pose}</h3>
+                <p className="text-xs text-[#8a8578] font-mono">
                   {selectedPhotoForZoom.date} • {isMetric ? selectedPhotoForZoom.weightKg : kgToLbs(selectedPhotoForZoom.weightKg)} {unitLabel}
                 </p>
               </div>
               <button 
                 onClick={() => setSelectedPhotoForZoom(null)}
-                className="p-1.5 rounded-xl bg-[#14161f] border border-[#232734] text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -517,7 +517,7 @@ export default function BodyImageView({
               />
             </div>
             {selectedPhotoForZoom.notes && (
-              <div className="p-4 bg-[#14161f] text-xs text-slate-300 border-t border-[#1a1d26]">
+              <div className="p-4 bg-white text-xs text-[#4a463d] border-t border-[#efe8dc]">
                 "{selectedPhotoForZoom.notes}"
               </div>
             )}
@@ -527,10 +527,10 @@ export default function BodyImageView({
 
       {/* Upload Modal */}
       {showUploadModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-condensed font-black text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-              <Camera className="w-5 h-5 text-[#ccff00]" /> Log Progress Photo
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
+          <div className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-condensed font-black text-[#16151a] uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Camera className="w-5 h-5 text-[#ff5a1f]" /> Log Progress Photo
             </h2>
 
             {uploadError && (
@@ -543,10 +543,10 @@ export default function BodyImageView({
               
               {/* Photo Input Area */}
               <div>
-                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">
                   Photo File / Camera Capture
                 </label>
-                <label className="flex flex-col items-center justify-center border-2 border-dashed border-[#232734] hover:border-[#ccff00]/60 rounded-2xl p-4 cursor-pointer bg-[#14161f] hover:bg-[#1a1e2b] transition-all">
+                <label className="flex flex-col items-center justify-center border-2 border-dashed border-[#efe8dc] hover:border-[#ff5a1f]/60 rounded-2xl p-4 cursor-pointer bg-white hover:bg-[#faf5ee] transition-all">
                   {imagePreview ? (
                     <div className="relative w-full aspect-[4/5] rounded-xl overflow-hidden">
                       <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
@@ -556,9 +556,9 @@ export default function BodyImageView({
                     </div>
                   ) : (
                     <div className="py-6 text-center">
-                      <Upload className="w-8 h-8 text-[#ccff00] mx-auto mb-2" />
-                      <span className="text-sm font-condensed font-black text-white uppercase tracking-wider block">Choose Photo or Snap Camera</span>
-                      <span className="text-xs text-[#8e95a5] font-mono mt-1 block">JPG, PNG, WEBP auto-optimized</span>
+                      <Upload className="w-8 h-8 text-[#ff5a1f] mx-auto mb-2" />
+                      <span className="text-sm font-condensed font-black text-[#16151a] uppercase tracking-wider block">Choose Photo or Snap Camera</span>
+                      <span className="text-xs text-[#8a8578] font-mono mt-1 block">JPG, PNG, WEBP auto-optimized</span>
                     </div>
                   )}
                   <input
@@ -572,23 +572,23 @@ export default function BodyImageView({
 
               {/* Date */}
               <div>
-                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">Check-In Date</label>
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">Check-In Date</label>
                 <input
                   type="date"
                   value={uploadDate}
                   onChange={(e) => setUploadDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm focus:border-[#ff5a1f] focus:outline-none"
                   required
                 />
               </div>
 
               {/* Pose Category */}
               <div>
-                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">Pose Category</label>
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">Pose Category</label>
                 <select
                   value={uploadPose}
                   onChange={(e) => setUploadPose(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white text-sm focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] text-sm focus:border-[#ff5a1f] focus:outline-none"
                 >
                   {poseOptions.map(p => (
                     <option key={p} value={p}>{p}</option>
@@ -598,7 +598,7 @@ export default function BodyImageView({
 
               {/* Weight at Check-in */}
               <div>
-                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">
                   Weight at Check-in ({unitLabel})
                 </label>
                 <input
@@ -607,34 +607,34 @@ export default function BodyImageView({
                   placeholder={isMetric ? "e.g. 78.5" : "e.g. 173.0"}
                   value={uploadWeight}
                   onChange={(e) => setUploadWeight(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
 
               {/* Notes */}
               <div>
-                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">Notes</label>
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">Notes</label>
                 <input
                   type="text"
                   placeholder="e.g. Morning lighting, end of week 4, abs definition"
                   value={uploadNotes}
                   onChange={(e) => setUploadNotes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white text-sm focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] text-sm focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1a1d26]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#efe8dc]">
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-300 font-semibold text-sm transition-colors"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#4a463d] font-semibold text-sm transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!imagePreview}
-                  className="px-5 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] disabled:opacity-50 text-black font-condensed font-black uppercase tracking-wider text-sm shadow-lg shadow-[#ccff00]/25 transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] disabled:opacity-50 text-white font-condensed font-black uppercase tracking-wider text-sm shadow-lg shadow-[#ff5a1f]/25 transition-all"
                 >
                   Save Photo
                 </button>

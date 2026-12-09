@@ -576,29 +576,29 @@ export default function AppleWatchSyncCard({
   const shortcutQueryTemplate = `${backendOrigin}/api/integrations/apple-watch?sync=1${authQuery ? `&${authQuery}` : ''}&steps=8500&activeCalories=420&avgHeartRate=72&exerciseMinutes=35&sleepHours=7.5`;
 
   return (
-    <div className={`rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}>
+    <div className={`rounded-3xl bg-white border border-[#efe8dc] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
-            <Watch className="w-4 h-4 text-cyan-400" />
+            <Watch className="w-4 h-4 text-[#0e9f8f]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-condensed font-black uppercase tracking-wider text-white truncate">
-                Apple Watch Health Sync
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h3 className="text-sm font-black uppercase tracking-tight text-[#16151a]">
+                Apple Watch
               </h3>
               <span
-                className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border whitespace-nowrap shrink-0 flex items-center gap-1 ${
                   isRealSynced
-                    ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
-                    : 'bg-slate-800 border-slate-700 text-slate-400'
+                    ? 'bg-cyan-500/15 border-cyan-500/35 text-[#0e9f8f]'
+                    : 'bg-[#faf5ee] border-[#e8e0d2] text-[#8a8578]'
                 }`}
               >
                 <Wifi className="w-2.5 h-2.5" />
-                <span>{isRealSynced ? w.source : 'Not Connected'}</span>
+                <span>{isRealSynced ? w.source : 'Standby'}</span>
               </span>
             </div>
-            <p className="text-[10px] font-mono text-slate-400 truncate">
+            <p className="text-[10px] font-mono text-[#8a8578] truncate">
               {isRealSynced
                 ? `${w.deviceName || 'Apple Watch'} • ${w.date || 'Today'}`
                 : 'No Watch data fetched yet — setup Wi-Fi Shortcut or import file'}
@@ -609,7 +609,7 @@ export default function AppleWatchSyncCard({
         <button
           type="button"
           onClick={() => setShowExtractModal(true)}
-          className="px-2.5 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1b1f2c] border border-[#232734] text-[10px] font-bold uppercase tracking-wider text-cyan-300 hover:text-white flex items-center gap-1 shrink-0 transition-colors"
+          className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#0e9f8f] hover:text-[#16151a] flex items-center gap-1 shrink-0 transition-colors"
         >
           <Wifi className="w-3 h-3" />
           <span>{isRealSynced ? 'Manage' : 'Connect'}</span>
@@ -617,40 +617,40 @@ export default function AppleWatchSyncCard({
       </div>
 
       {notice && (
-        <div className="mt-2 p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold flex items-center gap-1.5">
+        <div className="mt-2 p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-[#0e9f8f] text-[11px] font-bold flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5 shrink-0" /> <span>{notice}</span>
         </div>
       )}
 
       {/* Vitals Grid — shows real fetched data or '--' when unconnected */}
       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-        <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
+        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
           <HeartPulse className="w-3.5 h-3.5 text-rose-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">
+          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.avgHeartRate !== null ? w.avgHeartRate : '--'}
           </div>
-          <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Avg BPM</div>
+          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Avg BPM</div>
         </div>
-        <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
+        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
           <Flame className="w-3.5 h-3.5 text-orange-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">
+          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.activeCalories !== null ? w.activeCalories : '--'}
           </div>
-          <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Active Cal</div>
+          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Active Cal</div>
         </div>
-        <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
-          <Clock className="w-3.5 h-3.5 text-[#ccff00] mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">
+        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
+          <Clock className="w-3.5 h-3.5 text-[#ff5a1f] mx-auto mb-1" />
+          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.exerciseMinutes !== null ? `${w.exerciseMinutes}m` : '--'}
           </div>
-          <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Exercise</div>
+          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Exercise</div>
         </div>
-        <div className="p-2 rounded-xl bg-[#12141c] border border-[#1e222f]">
+        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
           <Moon className="w-3.5 h-3.5 text-indigo-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-white leading-none">
+          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.sleepHours !== null ? `${w.sleepHours}h` : '--'}
           </div>
-          <div className="text-[9px] font-mono text-slate-500 uppercase mt-0.5">Sleep</div>
+          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Sleep</div>
         </div>
       </div>
 
@@ -658,29 +658,30 @@ export default function AppleWatchSyncCard({
       {showExtractModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowExtractModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <div className="flex items-center gap-2">
-                <Watch className="w-5 h-5 text-cyan-400" />
-                <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
+                <Watch className="w-5 h-5 text-[#0e9f8f]" />
+                <h3 className="font-condensed font-black text-lg text-[#16151a] uppercase tracking-wider">
                   Apple Watch Data Extraction
                 </h3>
               </div>
               <button
                 type="button"
+                aria-label="Close Apple Watch setup"
                 onClick={() => setShowExtractModal(false)}
-                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#12141c] border border-[#232734]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-[#efe8dc]">
               {[
                 { id: 'wifi', label: 'Wi-Fi Webhook' },
                 { id: 'import', label: 'Import File' },
@@ -691,7 +692,7 @@ export default function AppleWatchSyncCard({
                   type="button"
                   onClick={() => setModalTab(t.id)}
                   className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
-                    modalTab === t.id ? 'bg-cyan-500 text-black' : 'text-slate-400 hover:text-white'
+                    modalTab === t.id ? 'bg-cyan-500 text-black' : 'text-[#8a8578] hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -700,7 +701,7 @@ export default function AppleWatchSyncCard({
             </div>
 
             {errorMsg && (
-              <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
+              <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
@@ -708,21 +709,21 @@ export default function AppleWatchSyncCard({
 
             {modalTab === 'wifi' && (
               <div className="space-y-3 text-xs">
-                <div className="p-3.5 rounded-2xl bg-[#12141c] border border-cyan-500/25 space-y-2">
-                  <div className="flex items-center gap-1.5 text-cyan-300 font-black uppercase text-[11px]">
+                <div className="p-3.5 rounded-2xl bg-white border border-cyan-500/25 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[#0e9f8f] font-black uppercase text-[11px]">
                     <Smartphone className="w-3.5 h-3.5" /> Technical Reality (Android + Apple Watch)
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                  <p className="text-[11px] text-[#4a463d] leading-relaxed">
                     Apple encrypts HealthKit inside your Watch/paired iPhone (there is no iCloud Health API and no Android Bluetooth pairing). To fetch <strong>real</strong> Watch readings automatically over Wi-Fi, push from either <strong>Health Auto Export</strong> (iOS REST API) or an <strong>Apple Shortcut</strong> to the real webhook below:
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2.5">
-                  <div className="text-[11px] font-black text-white uppercase">
+                <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2.5">
+                  <div className="text-[11px] font-black text-[#16151a] uppercase">
                     1. Webhook Endpoint (Supports Health Auto Export &amp; Shortcuts)
                   </div>
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 bg-black/50 px-2.5 py-1.5 rounded-lg text-[10px] font-mono text-cyan-300 truncate">
+                    <code className="flex-1 bg-[#faf5ee] border border-[#e8e0d2] px-2.5 py-1.5 rounded-lg text-[10px] font-mono text-[#0e9f8f] truncate">
                       {webhookUrl}
                     </code>
                     <button
@@ -732,16 +733,16 @@ export default function AppleWatchSyncCard({
                         setCopiedWebhook(true);
                         setTimeout(() => setCopiedWebhook(false), 2000);
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#1a1d28] text-white text-[10px] font-bold flex items-center gap-1 shrink-0"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#faf5ee] text-[#16151a] text-[10px] font-bold flex items-center gap-1 shrink-0"
                     >
-                      {copiedWebhook ? <Check className="w-3 h-3 text-[#ccff00]" /> : <Copy className="w-3 h-3" />}
+                      {copiedWebhook ? <Check className="w-3 h-3 text-[#ff5a1f]" /> : <Copy className="w-3 h-3" />}
                       <span>{copiedWebhook ? 'Copied' : 'URL'}</span>
                     </button>
                   </div>
 
                   <div className="pt-1 border-t border-[#1e222f] space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono text-slate-400">2. Easy 1-Action Apple Shortcut GET URL:</span>
+                      <span className="text-[10px] font-mono text-[#8a8578]">2. Easy 1-Action Apple Shortcut GET URL:</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -749,13 +750,13 @@ export default function AppleWatchSyncCard({
                           setCopiedShortcutUrl(true);
                           setTimeout(() => setCopiedShortcutUrl(false), 2000);
                         }}
-                        className="text-[10px] font-bold text-cyan-300 hover:underline flex items-center gap-1"
+                        className="text-[10px] font-bold text-[#0e9f8f] hover:underline flex items-center gap-1"
                       >
-                        {copiedShortcutUrl ? <Check className="w-3 h-3 text-[#ccff00]" /> : <Copy className="w-3 h-3" />}
+                        {copiedShortcutUrl ? <Check className="w-3 h-3 text-[#ff5a1f]" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedShortcutUrl ? 'Copied' : 'Copy Example'}</span>
                       </button>
                     </div>
-                    <p className="text-[10px] text-slate-400 leading-relaxed">
+                    <p className="text-[10px] text-[#8a8578] leading-relaxed">
                       In Apple Shortcuts on your Watch or paired iPhone: fetch Steps / Active Energy / Heart Rate / Exercise / Sleep, insert into that URL, and call <strong>Get Contents of URL</strong>.
                     </p>
                   </div>
@@ -774,12 +775,12 @@ export default function AppleWatchSyncCard({
             )}
 
             {modalTab === 'import' && (
-              <div className="p-4 rounded-2xl bg-[#12141c] border border-[#232734] space-y-3">
-                <div className="text-xs font-black text-white uppercase">
+              <div className="p-4 rounded-2xl bg-white border border-[#efe8dc] space-y-3">
+                <div className="text-xs font-black text-[#16151a] uppercase">
                   Parse Real Apple Health File (.zip, .xml, .json, .csv)
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Reads genuine Apple Health `<code className="text-cyan-300">&lt;Record&gt;</code>` metrics directly from <code className="text-cyan-300">export.zip</code> or <code className="text-cyan-300">export.xml</code>, <strong>Health Auto Export</strong> <code className="text-cyan-300">.json</code>, or <code className="text-cyan-300">.csv</code>.
+                <p className="text-[11px] text-[#8a8578] leading-relaxed">
+                  Reads genuine Apple Health `<code className="text-[#0e9f8f]">&lt;Record&gt;</code>` metrics directly from <code className="text-[#0e9f8f]">export.zip</code> or <code className="text-[#0e9f8f]">export.xml</code>, <strong>Health Auto Export</strong> <code className="text-[#0e9f8f]">.json</code>, or <code className="text-[#0e9f8f]">.csv</code>.
                 </p>
                 <label className="w-full py-3 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all">
                   <Upload className="w-4 h-4" />
@@ -790,77 +791,77 @@ export default function AppleWatchSyncCard({
             )}
 
             {modalTab === 'manual' && (
-              <form onSubmit={handleSaveManual} className="p-3.5 rounded-2xl bg-[#12141c] border border-[#232734] space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-black text-white uppercase">
-                  <Edit3 className="w-3.5 h-3.5 text-[#ccff00]" />
+              <form onSubmit={handleSaveManual} className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-black text-[#16151a] uppercase">
+                  <Edit3 className="w-3.5 h-3.5 text-[#ff5a1f]" />
                   <span>Log Watch Readings Manually</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Steps</label>
+                    <label className="block text-[9px] font-mono uppercase text-[#8a8578] mb-1">Steps</label>
                     <input
                       type="number"
                       placeholder="--"
                       value={manualForm.steps}
                       onChange={(e) => setManualForm({ ...manualForm, steps: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Active Cal</label>
+                    <label className="block text-[9px] font-mono uppercase text-[#8a8578] mb-1">Active Cal</label>
                     <input
                       type="number"
                       placeholder="--"
                       value={manualForm.activeCalories}
                       onChange={(e) => setManualForm({ ...manualForm, activeCalories: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Avg BPM</label>
+                    <label className="block text-[9px] font-mono uppercase text-[#8a8578] mb-1">Avg BPM</label>
                     <input
                       type="number"
                       placeholder="--"
                       value={manualForm.avgHeartRate}
                       onChange={(e) => setManualForm({ ...manualForm, avgHeartRate: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Rest BPM</label>
+                    <label className="block text-[9px] font-mono uppercase text-[#8a8578] mb-1">Rest BPM</label>
                     <input
                       type="number"
                       placeholder="--"
                       value={manualForm.restingHeartRate}
                       onChange={(e) => setManualForm({ ...manualForm, restingHeartRate: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Exercise m</label>
+                    <label className="block text-[9px] font-mono uppercase text-[#8a8578] mb-1">Exercise m</label>
                     <input
                       type="number"
                       placeholder="--"
                       value={manualForm.exerciseMinutes}
                       onChange={(e) => setManualForm({ ...manualForm, exerciseMinutes: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] font-mono uppercase text-slate-400 mb-1">Sleep hrs</label>
+                    <label className="block text-[9px] font-mono uppercase text-[#8a8578] mb-1">Sleep hrs</label>
                     <input
                       type="number"
                       step="0.1"
                       placeholder="--"
                       value={manualForm.sleepHours}
                       onChange={(e) => setManualForm({ ...manualForm, sleepHours: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#181b25] border border-[#252a38] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider"
+                  className="w-full py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-black text-xs uppercase tracking-wider"
                 >
                   Save Manual Entry
                 </button>
@@ -871,7 +872,7 @@ export default function AppleWatchSyncCard({
               <button
                 type="button"
                 onClick={handleDisconnectWatch}
-                className="w-full py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Clear Watch Data &amp; Disconnect
               </button>
