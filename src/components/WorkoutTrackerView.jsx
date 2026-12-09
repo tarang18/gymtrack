@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { 
   Dumbbell, 
   Play, 
@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
-import ExerciseTutorialModal from './ExerciseTutorialModal';
+const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
 import ConfirmDialog from './ConfirmDialog';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import { apiLogWorkout } from '../utils/apiClient';
@@ -931,7 +931,7 @@ export default function WorkoutTrackerView({
                           onClick={() => setSelectedTutorialExercise(exMeta || ex)}
                           className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#faf5ee] border border-[#e8e0d2] shrink-0 cursor-pointer group"
                         >
-                          <img src={thumbUrl} alt={ex.exerciseName} className="w-full h-full object-cover opacity-85" />
+                          <img src={thumbUrl} alt={ex.exerciseName} loading="lazy" decoding="async" className="w-full h-full object-cover opacity-85" />
                           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                             <Play className="w-3.5 h-3.5 text-[#ff5a1f] fill-current" />
                           </div>
@@ -1195,9 +1195,11 @@ export default function WorkoutTrackerView({
                     onClick={() => setSelectedTutorialExercise(ex)}
                     className="relative aspect-video w-full bg-[#faf5ee] overflow-hidden cursor-pointer"
                   >
-                    <img 
-                      src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
-                      alt={ex.name} 
+                    <img
+                      src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'}
+                      alt={ex.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-80"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#16151a]/70 via-transparent to-black/20"></div>
@@ -1551,11 +1553,13 @@ export default function WorkoutTrackerView({
 
       {/* Exercise Video Tutorial & Biomechanics Form Modal */}
       {selectedTutorialExercise && (
-        <ExerciseTutorialModal
-          exercise={selectedTutorialExercise}
-          onClose={() => setSelectedTutorialExercise(null)}
-          onAddToWorkout={activeWorkout ? handleAddExerciseToActive : null}
-        />
+        <Suspense fallback={null}>
+          <ExerciseTutorialModal
+            exercise={selectedTutorialExercise}
+            onClose={() => setSelectedTutorialExercise(null)}
+            onAddToWorkout={activeWorkout ? handleAddExerciseToActive : null}
+          />
+        </Suspense>
       )}
 
       {/* Barbell Plate Loader Calculator Modal */}

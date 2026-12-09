@@ -15,7 +15,7 @@ export default function LiveWaveBackground({ heightRatio = 0.44 }) {
     let rafId = 0;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
       height = Math.max(220, Math.round(window.innerHeight * heightRatio));
       canvas.width = Math.round(width * dpr);
@@ -39,11 +39,15 @@ export default function LiveWaveBackground({ heightRatio = 0.44 }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const drawFrame = () => {
+      if (document.visibilityState === 'hidden') {
+        rafId = 0;
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
       layers.forEach((L, li) => {
         ctx.beginPath();
         ctx.moveTo(0, height);
-        for (let x = 0; x <= width; x += 8) {
+        for (let x = 0; x <= width; x += 10) {
           ctx.lineTo(x, height * 0.36 + Math.sin(x * L[4] + time * L[0] + li * 2) * L[3] + li * 28);
         }
         ctx.lineTo(width, height);
@@ -59,9 +63,17 @@ export default function LiveWaveBackground({ heightRatio = 0.44 }) {
       }
     };
 
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && !prefersReduced && !rafId) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
     drawFrame();
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', resize);
     };
   }, [heightRatio]);

@@ -162,11 +162,12 @@ export default function SpotifyMonitorCard({
     setLiveProgressMs(spotifyState?.currentTrack?.progressMs || 0);
   }, [spotifyState?.currentTrack?.id, spotifyState?.currentTrack?.progressMs]);
 
-  // Smooth 1-second progress ticker while track is actively playing
+  // Smooth 1-second progress ticker while track is actively playing (pauses when tab hidden)
   useEffect(() => {
     const track = spotifyState?.currentTrack;
     if (!track?.isPlaying || !track?.durationMs) return;
     const tick = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
       setLiveProgressMs((prev) => Math.min(track.durationMs, prev + 1000));
     }, 1000);
     return () => clearInterval(tick);
@@ -243,9 +244,16 @@ export default function SpotifyMonitorCard({
     };
 
     pollNative();
-    const timer = setInterval(pollNative, 3000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') pollNative();
+    }, 3000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pollNative();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
       if (window.__onTribeNativeSpotify === handleNativePayload) {
         delete window.__onTribeNativeSpotify;
       }
@@ -332,8 +340,17 @@ export default function SpotifyMonitorCard({
   useEffect(() => {
     if (spotifyState?.mode !== 'server-oauth' || !spotifyState?.connected) return;
     fetchServerSpotifyLive({ silent: true });
-    const interval = setInterval(() => fetchServerSpotifyLive({ silent: true }), 5000);
-    return () => clearInterval(interval);
+    const poll = () => {
+      if (document.visibilityState === 'visible') {
+        fetchServerSpotifyLive({ silent: true });
+      }
+    };
+    const interval = setInterval(poll, 5000);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', poll);
+    };
   }, [spotifyState?.mode, spotifyState?.connected, fetchServerSpotifyLive]);
 
   const refreshAccessToken = useCallback(async (refreshToken, activeClientId) => {
@@ -560,8 +577,15 @@ export default function SpotifyMonitorCard({
   useEffect(() => {
     if (!authData?.accessToken) return;
     fetchSpotifyPlayback();
-    const interval = setInterval(fetchSpotifyPlayback, 4000);
-    return () => clearInterval(interval);
+    const poll = () => {
+      if (document.visibilityState === 'visible') fetchSpotifyPlayback();
+    };
+    const interval = setInterval(poll, 4000);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', poll);
+    };
   }, [authData?.accessToken]);
 
   const handleOneTapSpotifyConnect = () => {
@@ -880,6 +904,8 @@ export default function SpotifyMonitorCard({
                   <img
                     src={track.albumArt}
                     alt={track.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-12 h-12 rounded-xl object-cover border border-[#efe8dc]"
                   />
                   {track.isPlaying && (
@@ -1066,7 +1092,7 @@ export default function SpotifyMonitorCard({
                 className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 text-left flex items-center gap-2 shrink-0 max-w-[180px]"
               >
                 {t.albumArt ? (
-                  <img src={t.albumArt} alt={t.title} className="w-7 h-7 rounded-lg object-cover shrink-0" />
+                  <img src={t.albumArt} alt={t.title} loading="lazy" decoding="async" className="w-7 h-7 rounded-lg object-cover shrink-0" />
                 ) : null}
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-[#16151a] truncate">{t.title}</div>

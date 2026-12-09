@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -41,7 +41,31 @@ import {
   FLUTTER_BOUNCE
 } from './MotionPrimitives';
 import { showSunriseToast, launchSunriseConfetti } from '../utils/celebrate';
-import ExerciseTutorialModal from './ExerciseTutorialModal';
+const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
+
+function LiveHeaderClock() {
+  const [timeStr, setTimeStr] = useState(() => new Date().toTimeString().slice(0, 5));
+
+  useEffect(() => {
+    const syncTime = () => {
+      if (document.visibilityState === 'hidden') return;
+      const next = new Date().toTimeString().slice(0, 5);
+      setTimeStr((prev) => (prev === next ? prev : next));
+    };
+    const timer = setInterval(syncTime, 10000);
+    document.addEventListener('visibilitychange', syncTime);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncTime);
+    };
+  }, []);
+
+  return (
+    <span className="bg-[#16151a] text-white rounded-full px-3 py-1.5 font-mono text-[11px] font-bold">
+      {timeStr}
+    </span>
+  );
+}
 import StepTrackerCard from './StepTrackerCard';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
@@ -107,15 +131,23 @@ export default function GymTrackHome({
   });
   const [tempSplit, setTempSplit] = useState(weeklySplit || []);
 
-  // Live real-time clock synced every second
-  const [clock, setClock] = useState(new Date());
+  // Check date rollover only once per minute or when app returns to foreground (avoids 1Hz full-Home re-renders!)
+  const [realTodayKey, setRealTodayKey] = useState(() => getTodayDayKey(new Date()));
 
   useEffect(() => {
-    const timer = setInterval(() => setClock(new Date()), 1000);
-    return () => clearInterval(timer);
+    const syncDay = () => {
+      if (document.visibilityState === 'hidden') return;
+      const nextDay = getTodayDayKey(new Date());
+      setRealTodayKey((prev) => (prev === nextDay ? prev : nextDay));
+    };
+    const timer = setInterval(syncDay, 60000);
+    document.addEventListener('visibilitychange', syncDay);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncDay);
+    };
   }, []);
 
-  const realTodayKey = getTodayDayKey(clock);
   const [selectedDay, setSelectedDay] = useState(realTodayKey);
 
   // Sync selected day whenever real day changes
@@ -123,10 +155,10 @@ export default function GymTrackHome({
     setSelectedDay(realTodayKey);
   }, [realTodayKey]);
 
-  // Synchronize weekly split dynamically with real current day
+  // Synchronize weekly split dynamically only when split or calendar day changes
   const effectiveSplit = useMemo(() => {
-    return syncWeeklySplitWithRealDate(weeklySplit, clock);
-  }, [weeklySplit, clock]);
+    return syncWeeklySplitWithRealDate(weeklySplit, new Date());
+  }, [weeklySplit, realTodayKey]);
 
   // Selected day focus synced directly with the user's weekly split schedule
   const selectedSplitItem = effectiveSplit?.find(s => s.day === selectedDay);
@@ -295,9 +327,7 @@ export default function GymTrackHome({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="bg-[#16151a] text-white rounded-full px-3 py-1.5 font-mono text-[11px] font-bold">
-            {clock.toTimeString().slice(0, 5)}
-          </span>
+          <LiveHeaderClock />
           {onOpenAccountModal && (
             <InteractiveIconButton
               onClick={() => onOpenAccountModal(accountSession?.account ? 'send' : 'account')}
@@ -820,10 +850,12 @@ export default function GymTrackHome({
                   >
                     <div className="flex items-center gap-3">
                       <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#faf5ee] shrink-0">
-                        <img 
-                          src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
-                          alt={ex.name} 
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform" 
+                        <img
+                          src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'}
+                          alt={ex.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                           <Play className="w-3.5 h-3.5 text-[#16151a] fill-white ml-0.5" />
@@ -868,10 +900,12 @@ export default function GymTrackHome({
 
       {/* Tutorial Video Modal */}
       {selectedTutorial && (
-        <ExerciseTutorialModal
-          exercise={selectedTutorial}
-          onClose={() => setSelectedTutorial(null)}
-        />
+        <Suspense fallback={null}>
+          <ExerciseTutorialModal
+            exercise={selectedTutorial}
+            onClose={() => setSelectedTutorial(null)}
+          />
+        </Suspense>
       )}
 
       {/* Split Editor Modal */}
