@@ -4,26 +4,38 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: 'class',
   theme: {
     extend: {
       fontFamily: {
-        condensed: ['"Barlow Condensed"', 'sans-serif'],
-        bebas: ['"Bebas Neue"', 'sans-serif'],
-        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace']
+        condensed: ['"Archivo"', 'sans-serif'],
+        bebas: ['"Archivo"', 'sans-serif'],
+        sans: ['"Archivo"', 'sans-serif'],
+        mono: ['"Space Mono"', 'monospace']
       },
       colors: {
+        sunrise: {
+          bg: '#faf5ee',
+          ink: '#16151a',
+          orange: '#ff5a1f',
+          orangeDark: '#c73f0e',
+          teal: '#0e9f8f',
+          tealDark: '#0a7a6d',
+          yellow: '#ffd23f',
+          muted: '#8a8578',
+          card: '#ffffff',
+          line: '#efe8dc',
+          chip: '#e8e0d2'
+        },
         gym: {
-          bg: '#0a0c14',
-          card: '#121624',
-          cardHover: '#181e30',
-          border: '#1f263d',
-          purple: '#8b5cf6',
-          purpleLight: '#a855f7',
-          purpleDark: '#6d28d9',
-          cyan: '#38bdf8',
-          emerald: '#10b981',
+          bg: '#faf5ee',
+          card: '#ffffff',
+          cardHover: '#faf5ee',
+          border: '#efe8dc',
+          purple: '#ff5a1f',
+          purpleLight: '#ffd23f',
+          purpleDark: '#c73f0e',
+          cyan: '#0e9f8f',
+          emerald: '#0e9f8f',
           danger: '#ef4444'
         }
       },
