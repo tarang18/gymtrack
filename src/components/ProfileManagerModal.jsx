@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Check, Trash2, Users, Sparkles, Mail, ShieldCheck, LogOut, Edit3 } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
+import { FlutterBottomSheet } from './MotionPrimitives';
 
 const AVATAR_COLORS = ['#ccff00', '#22d3ee', '#a855f7', '#fb923c', '#f43f5e', '#10b981'];
 
@@ -34,8 +35,6 @@ export default function ProfileManagerModal({
     avatarColor: '#ccff00'
   });
 
-  if (!isOpen) return null;
-
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
@@ -65,14 +64,8 @@ export default function ProfileManagerModal({
 
   return (
     <>
-      <div
-        onClick={onClose}
-        className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
-      >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
-        >
+      <FlutterBottomSheet isOpen={isOpen} onClose={onClose}>
+        <div className="p-5 space-y-4 overflow-y-auto">
           <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-[#ccff00]" />
@@ -318,7 +311,7 @@ export default function ProfileManagerModal({
             </form>
           )}
         </div>
-      </div>
+      </FlutterBottomSheet>
 
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteId)}
