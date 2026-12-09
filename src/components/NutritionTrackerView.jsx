@@ -587,7 +587,7 @@ export default function NutritionTrackerView({
             onClick={() => handleAnalyzeSentence()}
             className="px-5 py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all flex items-center gap-2 hover:scale-[1.02] shrink-0"
           >
-            <Sparkles className="w-4 h-4 fill-black text-black" />
+            <Sparkles className="w-4 h-4 text-[#ff5a1f]" />
             <span className="hidden sm:inline">Calculate Calories</span>
           </button>
         </div>
@@ -949,7 +949,7 @@ export default function NutritionTrackerView({
       {/* METABOLIC TARGET ADVISOR MODAL */}
       {/* ========================================================================= */}
       {showAdvisor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl relative">
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-2 flex items-center gap-2">
               <Calculator className="w-5 h-5 text-[#ff5a1f]" />
@@ -1025,7 +1025,7 @@ export default function NutritionTrackerView({
       {/* MANUAL ADD MEAL MODAL */}
       {/* ========================================================================= */}
       {showAddMealModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl">
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
               {editingMealId ? <Edit2 className="w-5 h-5 text-[#ff5a1f]" /> : <Plus className="w-5 h-5 text-[#ff5a1f]" />}
@@ -1133,7 +1133,7 @@ export default function NutritionTrackerView({
       {showHistoryModal && (
         <div 
           onClick={() => setShowHistoryModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
