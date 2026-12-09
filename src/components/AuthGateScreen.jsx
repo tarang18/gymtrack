@@ -191,6 +191,10 @@ export default function AuthGateScreen({
 
   const handleGoogleContinue = () => {
     setErrorMsg('');
+    if (!authConfig.googleEnabled) {
+      setErrorMsg('Google 1-tap sign-in requires GOOGLE_CLIENT_ID on the server. Enter your Gmail & passcode below to continue now.');
+      return;
+    }
     const isAndroidApp = Boolean(
       typeof window !== 'undefined' &&
         (window.TribeAndroidBridge || window.location.hostname === 'appassets.androidplatform.net')
@@ -275,30 +279,26 @@ export default function AuthGateScreen({
 
         {/* Auth Surface */}
         <FlutterCard interactive={false} className="p-5 space-y-4">
-          {authConfig.googleEnabled && (
-            <>
-              <motion.button
-                type="button"
-                disabled={googleBusy}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleGoogleContinue}
-                className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
-              >
-                {googleBusy ? (
-                  <RefreshCw className="w-4 h-4 animate-spin text-slate-700" />
-                ) : (
-                  <GoogleGLogo className="w-4 h-4 shrink-0" />
-                )}
-                <span>{googleBusy ? 'Signing in...' : 'Continue with Google'}</span>
-              </motion.button>
+          <motion.button
+            type="button"
+            disabled={googleBusy}
+            whileTap={{ scale: 0.98 }}
+            onClick={handleGoogleContinue}
+            className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
+          >
+            {googleBusy ? (
+              <RefreshCw className="w-4 h-4 animate-spin text-slate-700" />
+            ) : (
+              <GoogleGLogo className="w-4 h-4 shrink-0" />
+            )}
+            <span>{googleBusy ? 'Signing in...' : 'Continue with Google'}</span>
+          </motion.button>
 
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-white/[0.08]" />
-                <span className="text-xs text-slate-500">or with email</span>
-                <div className="h-px flex-1 bg-white/[0.08]" />
-              </div>
-            </>
-          )}
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-white/[0.08]" />
+            <span className="text-xs text-slate-500">or continue with Gmail</span>
+            <div className="h-px flex-1 bg-white/[0.08]" />
+          </div>
 
           {cloudOffline && (
             <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs">
