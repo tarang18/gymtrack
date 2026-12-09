@@ -166,6 +166,12 @@ export default function AuthGateScreen({
             }
           });
         }
+
+        try {
+          window.google.accounts.id.prompt();
+        } catch {
+          // Non-fatal One Tap suppression on cooldown
+        }
       } catch {
         // Optional GIS load
       }

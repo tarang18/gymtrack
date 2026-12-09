@@ -1,0 +1,600 @@
+import { encryptSecretJson, decryptSecretJson, signHmacState, verifyHmacState } from './cryptoVault.js';
+import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
+
+export const SPOTIFY_OAUTH_SCOPES = [
+  'user-read-email',
+  'user-read-private',
+  'user-read-currently-playing',
+  'user-read-playback-state',
+  'user-modify-playback-state',
+  'user-read-recently-played',
+  'user-top-read',
+  'playlist-read-private',
+  'playlist-read-collaborative'
+].join(' ');
+
+const ALLOWED_RETURN_ORIGINS = [
+  'https://tarang18.github.io',
+  'https://gymtrack-tribe.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5050'
+];
+
+export function getSpotifyOAuthSettings(headers = {}) {
+  const clientId = String(process.env.SPOTIFY_CLIENT_ID || '').trim();
+  const clientSecret = String(process.env.SPOTIFY_CLIENT_SECRET || '').trim();
+  const host = headers['x-forwarded-host'] || headers.host || 'gymtrack-tribe.vercel.app';
+  const proto = String(headers['x-forwarded-proto'] || '').includes('http')
+    ? String(headers['x-forwarded-proto']).split(',')[0].trim()
+    : host.startsWith('localhost') || host.startsWith('127.')
+    ? 'http'
+    : 'https';
+  const origin = `${proto}://${host}`;
+  return {
+    spotifyEnabled: Boolean(clientId && clientSecret),
+    spotifyClientId: clientId,
+    spotifyRedirectUri: String(
+      process.env.SPOTIFY_REDIRECT_URI || `${origin}/api/integrations/spotify/auth/callback`
+    ).trim(),
+    clientSecret
+  };
+}
+
+function isAllowedReturnTarget(rawUrl) {
+  if (!rawUrl) return false;
+  const trimmed = String(rawUrl).trim();
+  if (trimmed.startsWith('tribe://auth')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return ALLOWED_RETURN_ORIGINS.includes(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
+function buildReturnUrl(returnTo, paramsObj) {
+  if (returnTo.startsWith('tribe://auth')) {
+    return `tribe://auth?${new URLSearchParams(paramsObj).toString()}`;
+  }
+  const target = new URL(returnTo);
+  for (const [k, v] of Object.entries(paramsObj)) {
+    target.searchParams.set(k, v);
+  }
+  return target.toString();
+}
+
+function secretScopeKey(accountId) {
+  return `spotify_secret_${String(accountId || '').replace(/[^a-zA-Z0-9_-]/g, '')}`;
+}
+
+export function normalizeSpotifyTrackItem(
+  item,
+  { isPlaying = false, progressMs = 0, device = null, context = null, tempoBpm = null, energy = null } = {}
+) {
+  if (!item) return null;
+  const artists =
+    item.artists?.map((a) => a.name).join(', ') ||
+    item.show?.publisher ||
+    item.show?.name ||
+    'Spotify';
+  const albumArt =
+    item.album?.images?.[0]?.url ||
+    item.images?.[0]?.url ||
+    item.show?.images?.[0]?.url ||
+    '';
+  return {
+    id: item.id || `sp_${Date.now()}`,
+    title: item.name || 'Unknown Track',
+    artist: artists,
+    album: item.album?.name || item.show?.name || '',
+    albumArt,
+    durationMs: item.duration_ms || 0,
+    progressMs: progressMs || 0,
+    isPlaying: Boolean(isPlaying),
+    bpm: tempoBpm ? Math.round(tempoBpm) : null,
+    energyPercent: typeof energy === 'number' ? Math.round(energy * 100) : null,
+    deviceId: device?.id || null,
+    deviceName: device?.name || (isPlaying ? 'Spotify App' : 'Recently Played'),
+    deviceType: device?.type || '',
+    volumePercent: typeof device?.volume_percent === 'number' ? device.volume_percent : null,
+    contextUri: context?.uri || null,
+    spotifyUrl: item.external_urls?.spotify || 'https://open.spotify.com',
+    syncedAt: new Date().toISOString()
+  };
+}
+
+async function refreshServerSpotifyToken({ refreshToken, settings, fetchFn = fetch }) {
+  if (!refreshToken || !settings?.spotifyEnabled) return null;
+  const authHeader = Buffer.from(`${settings.spotifyClientId}:${settings.clientSecret}`).toString('base64');
+  const res = await fetchFn('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${authHeader}`,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken
+    }).toString()
+  });
+  if (!res.ok) return null;
+  const json = await res.json().catch(() => null);
+  if (!json?.access_token) return null;
+  return {
+    accessToken: json.access_token,
+    refreshToken: json.refresh_token || refreshToken,
+    expiresAt: Date.now() + (json.expires_in || 3600) * 1000,
+    scope: json.scope || SPOTIFY_OAUTH_SCOPES
+  };
+}
+
+export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } = {}) {
+  const headers = { Authorization: `Bearer ${accessToken}` };
+
+  const [meRes, playerRes, devicesRes, playlistsRes, recentRes, topTracksRes] = await Promise.all([
+    fetchFn('https://api.spotify.com/v1/me', { headers }),
+    fetchFn('https://api.spotify.com/v1/me/player?additional_types=track,episode', { headers }),
+    fetchFn('https://api.spotify.com/v1/me/player/devices', { headers }),
+    fetchFn('https://api.spotify.com/v1/me/playlists?limit=20', { headers }),
+    fetchFn('https://api.spotify.com/v1/me/player/recently-played?limit=15', { headers }),
+    fetchFn('https://api.spotify.com/v1/me/top/tracks?limit=10&time_range=short_term', { headers })
+  ]);
+
+  if (meRes.status === 401 || playerRes.status === 401) {
+    return { unauthorized: true };
+  }
+
+  let spotifyProfile = null;
+  if (meRes.ok) {
+    const me = await meRes.json().catch(() => null);
+    if (me?.id) {
+      spotifyProfile = {
+        id: me.id,
+        displayName: me.display_name || me.id,
+        email: me.email || '',
+        country: me.country || '',
+        product: me.product || 'free',
+        followers: me.followers?.total ?? 0,
+        avatarUrl: me.images?.[0]?.url || '',
+        profileUrl: me.external_urls?.spotify || ''
+      };
+    }
+  }
+
+  let devices = [];
+  if (devicesRes.ok) {
+    const dJson = await devicesRes.json().catch(() => ({}));
+    devices = (dJson.devices || []).map((d) => ({
+      id: d.id,
+      name: d.name,
+      type: d.type,
+      isActive: Boolean(d.is_active),
+      volumePercent: d.volume_percent ?? null
+    }));
+  }
+
+  let playlists = [];
+  if (playlistsRes.ok) {
+    const plJson = await playlistsRes.json().catch(() => ({}));
+    playlists = (plJson.items || []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      uri: p.uri,
+      tracks: p.tracks?.total || 0,
+      image: p.images?.[0]?.url || '',
+      owner: p.owner?.display_name || ''
+    }));
+  }
+
+  let activeTrack = null;
+  if (playerRes.status === 200) {
+    const pJson = await playerRes.json().catch(() => null);
+    if (pJson?.item) {
+      activeTrack = normalizeSpotifyTrackItem(pJson.item, {
+        isPlaying: pJson.is_playing,
+        progressMs: pJson.progress_ms,
+        device: pJson.device,
+        context: pJson.context
+      });
+    }
+  } else {
+    const cpRes = await fetchFn(
+      'https://api.spotify.com/v1/me/player/currently-playing?additional_types=track,episode',
+      { headers }
+    );
+    if (cpRes.status === 200) {
+      const cpJson = await cpRes.json().catch(() => null);
+      if (cpJson?.item) {
+        activeTrack = normalizeSpotifyTrackItem(cpJson.item, {
+          isPlaying: cpJson.is_playing,
+          progressMs: cpJson.progress_ms,
+          context: cpJson.context
+        });
+      }
+    }
+  }
+
+  let recentTracks = [];
+  if (recentRes.ok) {
+    const rJson = await recentRes.json().catch(() => ({}));
+    recentTracks = (rJson.items || [])
+      .map((row) => ({
+        ...normalizeSpotifyTrackItem(row.track, { isPlaying: false, progressMs: 0 }),
+        playedAt: row.played_at
+      }))
+      .filter(Boolean);
+    if (!activeTrack && recentTracks.length > 0) {
+      activeTrack = recentTracks[0];
+    }
+  }
+
+  let topTracks = [];
+  if (topTracksRes.ok) {
+    const tJson = await topTracksRes.json().catch(() => ({}));
+    topTracks = (tJson.items || [])
+      .map((item) => normalizeSpotifyTrackItem(item, { isPlaying: false, progressMs: 0 }))
+      .filter(Boolean);
+  }
+
+  // Enrich active track with tempo (BPM) + energy if permitted cleanly
+  if (activeTrack?.id && !String(activeTrack.id).startsWith('sp_')) {
+    try {
+      const afRes = await fetchFn(`https://api.spotify.com/v1/audio-features/${encodeURIComponent(activeTrack.id)}`, {
+        headers
+      });
+      if (afRes.ok) {
+        const af = await afRes.json().catch(() => null);
+        if (af?.tempo) {
+          activeTrack = {
+            ...activeTrack,
+            bpm: Math.round(af.tempo),
+            energyPercent: typeof af.energy === 'number' ? Math.round(af.energy * 100) : null
+          };
+        }
+      }
+    } catch {
+      // Non-fatal audio-features restriction fallback
+    }
+  }
+
+  return {
+    connected: true,
+    mode: 'server-oauth',
+    spotifyProfile,
+    currentTrack: activeTrack,
+    devices,
+    playlists,
+    recentTracks,
+    topTracks,
+    lastSyncedAt: new Date().toISOString()
+  };
+}
+
+async function getValidServerSpotifyToken({
+  accountId,
+  headers,
+  loadScope,
+  saveScope,
+  fetchFn = fetch
+}) {
+  const envelope = await loadScope(secretScopeKey(accountId));
+  const stored = decryptSecretJson(envelope);
+  if (!stored?.accessToken) return null;
+
+  const settings = getSpotifyOAuthSettings(headers);
+  if (stored.expiresAt && Date.now() > stored.expiresAt - 60000) {
+    const refreshed = await refreshServerSpotifyToken({
+      refreshToken: stored.refreshToken,
+      settings,
+      fetchFn
+    });
+    if (refreshed?.accessToken) {
+      await saveScope(encryptSecretJson(refreshed), secretScopeKey(accountId));
+      return { token: refreshed.accessToken, settings, stored: refreshed };
+    }
+  }
+
+  return { token: stored.accessToken, settings, stored };
+}
+
+export async function handleSpotifyOAuthRoutes({
+  pathname,
+  method,
+  headers = {},
+  searchParams = new URLSearchParams(),
+  getBody,
+  loadScope,
+  saveScope,
+  resolveAccountSession,
+  appendActivity,
+  fetchFn = fetch
+}) {
+  // 1. Start 1-Tap Server-Side Spotify OAuth (Web + Android APK)
+  if (pathname === '/api/integrations/spotify/auth/start' && method === 'GET') {
+    const settings = getSpotifyOAuthSettings(headers);
+    if (!settings.spotifyEnabled) {
+      return {
+        status: 503,
+        body: {
+          error: 'Spotify 1-tap OAuth requires SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET on Vercel.'
+        }
+      };
+    }
+
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    if (!resolved.authenticated || !resolved.account?.id) {
+      return { status: 401, body: { error: 'Sign in to your TRIBE profile first before connecting Spotify.' } };
+    }
+
+    const platform = searchParams.get('platform') || 'web';
+    const rawReturnTo =
+      searchParams.get('returnTo') ||
+      (platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/gymtrack/');
+    const returnTo = isAllowedReturnTarget(rawReturnTo)
+      ? rawReturnTo
+      : 'https://tarang18.github.io/gymtrack/';
+
+    const state = signHmacState({
+      accountId: resolved.account.id,
+      returnTo,
+      platform,
+      exp: Date.now() + 10 * 60 * 1000
+    });
+
+    const authUrl = new URL('https://accounts.spotify.com/authorize');
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('client_id', settings.spotifyClientId);
+    authUrl.searchParams.set('scope', SPOTIFY_OAUTH_SCOPES);
+    authUrl.searchParams.set('redirect_uri', settings.spotifyRedirectUri);
+    authUrl.searchParams.set('state', state);
+
+    return {
+      status: 302,
+      redirectUrl: authUrl.toString(),
+      body: { redirectUrl: authUrl.toString() }
+    };
+  }
+
+  // 2. Callback -> exchange code on backend, encrypt tokens, fetch complete Spotify data, redirect cleanly
+  if (pathname === '/api/integrations/spotify/auth/callback' && method === 'GET') {
+    const settings = getSpotifyOAuthSettings(headers);
+    const code = searchParams.get('code') || '';
+    const state = searchParams.get('state') || '';
+    const oauthErr = searchParams.get('error') || '';
+    const parsed = verifyHmacState(state);
+    const returnTo =
+      parsed?.returnTo && isAllowedReturnTarget(parsed.returnTo)
+        ? parsed.returnTo
+        : 'https://tarang18.github.io/gymtrack/';
+
+    if (oauthErr || !code || !parsed?.accountId || !settings.spotifyEnabled) {
+      return {
+        status: 302,
+        redirectUrl: buildReturnUrl(returnTo, {
+          spotifyError: oauthErr || 'Spotify authorization cancelled or expired.'
+        }),
+        body: { error: oauthErr || 'Spotify callback failed' }
+      };
+    }
+
+    try {
+      const basicAuth = Buffer.from(`${settings.spotifyClientId}:${settings.clientSecret}`).toString('base64');
+      const tokenRes = await fetchFn('https://accounts.spotify.com/api/token', {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          redirect_uri: settings.spotifyRedirectUri
+        }).toString()
+      });
+
+      const tokens = await tokenRes.json().catch(() => ({}));
+      if (!tokenRes.ok || !tokens?.access_token) {
+        return {
+          status: 302,
+          redirectUrl: buildReturnUrl(returnTo, {
+            spotifyError: tokens?.error_description || 'Spotify token exchange failed.'
+          }),
+          body: { error: 'Spotify token exchange failed' }
+        };
+      }
+
+      const secretRecord = {
+        accessToken: tokens.access_token,
+        refreshToken: tokens.refresh_token || '',
+        expiresAt: Date.now() + (tokens.expires_in || 3600) * 1000,
+        scope: tokens.scope || SPOTIFY_OAUTH_SCOPES,
+        updatedAt: new Date().toISOString()
+      };
+      await saveScope(encryptSecretJson(secretRecord), secretScopeKey(parsed.accountId));
+
+      const completeData = await fetchCompleteSpotifyData(tokens.access_token, { fetchFn });
+      const acctScope = `acct_${parsed.accountId}`;
+      const db = (await loadScope(acctScope)) || createFreshProfileSnapshot({ name: 'Athlete' });
+      db.spotifyState = {
+        ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
+        ...completeData
+      };
+      appendActivity?.(db, {
+        type: 'spotify',
+        title: 'Connected Spotify Account',
+        description: `${completeData?.spotifyProfile?.displayName || 'Spotify'} • ${completeData?.playlists?.length || 0} playlists synced`,
+        icon: 'Music',
+        badgeColor: 'lime'
+      });
+      await saveScope(db, acctScope);
+
+      return {
+        status: 302,
+        redirectUrl: buildReturnUrl(returnTo, { spotify: 'connected' }),
+        body: { success: true, redirectUrl: buildReturnUrl(returnTo, { spotify: 'connected' }) }
+      };
+    } catch (err) {
+      return {
+        status: 302,
+        redirectUrl: buildReturnUrl(returnTo, {
+          spotifyError: err?.message || 'Unable to complete Spotify sign-in.'
+        }),
+        body: { error: err?.message || 'Unable to complete Spotify sign-in.' }
+      };
+    }
+  }
+
+  // 3. Authenticated live complete Spotify fetch (auto-refreshes server token)
+  if (pathname === '/api/integrations/spotify/live' && method === 'GET') {
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    if (resolved.errorStatus) return { status: resolved.errorStatus, body: resolved.errorBody };
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Authentication required.' } };
+    }
+
+    const tokenCtx = await getValidServerSpotifyToken({
+      accountId: resolved.account.id,
+      headers,
+      loadScope,
+      saveScope,
+      fetchFn
+    });
+    if (!tokenCtx?.token) {
+      const db = (await loadScope(resolved.scopeKey)) || {};
+      return {
+        status: 200,
+        body: {
+          ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
+          hasServerToken: false
+        }
+      };
+    }
+
+    let fetched = await fetchCompleteSpotifyData(tokenCtx.token, { fetchFn });
+    if (fetched?.unauthorized && tokenCtx.stored?.refreshToken) {
+      const refreshed = await refreshServerSpotifyToken({
+        refreshToken: tokenCtx.stored.refreshToken,
+        settings: tokenCtx.settings,
+        fetchFn
+      });
+      if (refreshed?.accessToken) {
+        await saveScope(encryptSecretJson(refreshed), secretScopeKey(resolved.account.id));
+        fetched = await fetchCompleteSpotifyData(refreshed.accessToken, { fetchFn });
+      }
+    }
+
+    if (fetched?.unauthorized) {
+      return {
+        status: 401,
+        body: { error: 'Spotify session expired. Please reconnect Spotify in 1 tap.' }
+      };
+    }
+
+    const db = (await loadScope(resolved.scopeKey)) || createFreshProfileSnapshot({ name: resolved.account.name });
+    db.spotifyState = {
+      ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
+      ...fetched
+    };
+    await saveScope(db, resolved.scopeKey);
+
+    return {
+      status: 200,
+      body: {
+        ...db.spotifyState,
+        hasServerToken: true
+      }
+    };
+  }
+
+  // 4. Authenticated Server-Side Playback Control
+  if (pathname === '/api/integrations/spotify/control' && method === 'POST') {
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    if (resolved.errorStatus) return { status: resolved.errorStatus, body: resolved.errorBody };
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Authentication required.' } };
+    }
+
+    const tokenCtx = await getValidServerSpotifyToken({
+      accountId: resolved.account.id,
+      headers,
+      loadScope,
+      saveScope,
+      fetchFn
+    });
+    if (!tokenCtx?.token) {
+      return { status: 401, body: { error: 'Connect Spotify first to control playback.' } };
+    }
+
+    const body = await getBody();
+    const { action, payload, isCurrentlyPlaying } = body;
+    let url = '';
+    let spMethod = 'PUT';
+    let spBody = undefined;
+
+    if (action === 'toggle') {
+      url = `https://api.spotify.com/v1/me/player/${isCurrentlyPlaying ? 'pause' : 'play'}`;
+    } else if (action === 'next' || action === 'previous') {
+      spMethod = 'POST';
+      url = `https://api.spotify.com/v1/me/player/${action}`;
+    } else if (action === 'play_context') {
+      url = 'https://api.spotify.com/v1/me/player/play';
+      spBody = JSON.stringify({ context_uri: payload });
+    } else if (action === 'play_track') {
+      url = 'https://api.spotify.com/v1/me/player/play';
+      spBody = JSON.stringify({ uris: [payload] });
+    } else if (action === 'transfer_device') {
+      url = 'https://api.spotify.com/v1/me/player';
+      spBody = JSON.stringify({ device_ids: [payload], play: true });
+    } else {
+      return { status: 400, body: { error: 'Unsupported Spotify playback action.' } };
+    }
+
+    const res = await fetchFn(url, {
+      method: spMethod,
+      headers: {
+        Authorization: `Bearer ${tokenCtx.token}`,
+        ...(spBody ? { 'Content-Type': 'application/json' } : {})
+      },
+      body: spBody
+    });
+
+    if (res.status === 403) {
+      return { status: 403, body: { error: 'Playback control requires Spotify Premium (Live listening still syncs!).' } };
+    }
+    if (res.status === 404) {
+      return { status: 404, body: { error: 'Open Spotify on your phone or desktop so an active device is ready.' } };
+    }
+    if (!res.ok) {
+      return { status: res.status, body: { error: `Spotify playback returned HTTP ${res.status}` } };
+    }
+    return { status: 200, body: { success: true } };
+  }
+
+  // 5. Disconnect Spotify securely (wipe encrypted server token + reset state)
+  if (pathname === '/api/integrations/spotify/disconnect' && method === 'POST') {
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    if (resolved.errorStatus) return { status: resolved.errorStatus, body: resolved.errorBody };
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Authentication required.' } };
+    }
+
+    await saveScope({}, secretScopeKey(resolved.account.id));
+    const db = (await loadScope(resolved.scopeKey)) || {};
+    db.spotifyState = {
+      connected: false,
+      mode: 'disconnected',
+      spotifyProfile: null,
+      currentTrack: null,
+      devices: [],
+      playlists: [],
+      recentTracks: [],
+      topTracks: [],
+      lastSyncedAt: new Date().toISOString()
+    };
+    await saveScope(db, resolved.scopeKey);
+    return { status: 200, body: { success: true, spotifyState: db.spotifyState } };
+  }
+
+  return null;
+}
