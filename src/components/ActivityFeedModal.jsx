@@ -42,46 +42,46 @@ export default function ActivityFeedModal({
   const getIcon = (type) => {
     switch (type) {
       case 'nutrition':
-        return <Utensils className="w-4 h-4 text-[#ccff00]" />;
+        return <Utensils className="w-4 h-4 text-[#ff5a1f]" />;
       case 'water':
-        return <Droplets className="w-4 h-4 text-cyan-400" />;
+        return <Droplets className="w-4 h-4 text-[#0e9f8f]" />;
       case 'workout':
-        return <Dumbbell className="w-4 h-4 text-[#ccff00]" />;
+        return <Dumbbell className="w-4 h-4 text-[#ff5a1f]" />;
       case 'pr':
-        return <Trophy className="w-4 h-4 text-amber-400" />;
+        return <Trophy className="w-4 h-4 text-amber-600" />;
       case 'weight':
-        return <Scale className="w-4 h-4 text-[#ccff00]" />;
+        return <Scale className="w-4 h-4 text-[#ff5a1f]" />;
       case 'split':
         return <Calendar className="w-4 h-4 text-indigo-400" />;
       case 'spotify':
         return <Music className="w-4 h-4 text-[#1DB954]" />;
       case 'watch':
-        return <Watch className="w-4 h-4 text-cyan-400" />;
+        return <Watch className="w-4 h-4 text-[#0e9f8f]" />;
       default:
-        return <Sparkles className="w-4 h-4 text-[#ccff00]" />;
+        return <Sparkles className="w-4 h-4 text-[#ff5a1f]" />;
     }
   };
 
   const getBadgeStyle = (type) => {
     switch (type) {
       case 'nutrition':
-        return 'bg-[#ccff00]/10 border-[#ccff00]/30 text-[#ccff00]';
+        return 'bg-[#ff5a1f]/10 border-[#ff5a1f]/30 text-[#ff5a1f]';
       case 'water':
-        return 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300';
+        return 'bg-cyan-500/10 border-cyan-500/30 text-[#0e9f8f]';
       case 'workout':
-        return 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]';
+        return 'bg-[#ff5a1f]/15 border-[#ff5a1f]/30 text-[#ff5a1f]';
       case 'pr':
-        return 'bg-amber-500/15 border-amber-500/30 text-amber-300';
+        return 'bg-amber-500/15 border-amber-500/30 text-amber-700';
       case 'weight':
-        return 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]';
+        return 'bg-[#ff5a1f]/15 border-[#ff5a1f]/30 text-[#ff5a1f]';
       case 'split':
-        return 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300';
+        return 'bg-indigo-500/15 border-indigo-500/30 text-indigo-700';
       case 'spotify':
-        return 'bg-[#1DB954]/15 border-[#1DB954]/30 text-[#1DB954]';
+        return 'bg-[#faf5ee] border-[#1DB954]/30 text-[#1DB954]';
       case 'watch':
-        return 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300';
+        return 'bg-cyan-500/15 border-cyan-500/30 text-[#0e9f8f]';
       default:
-        return 'bg-slate-800 border-slate-700 text-slate-300';
+        return 'bg-[#faf5ee] border-[#e8e0d2] text-[#4a463d]';
     }
   };
 
@@ -92,27 +92,27 @@ export default function ActivityFeedModal({
   return (
     <div 
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#0c0d11] border border-[#1f2330] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+        className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
       >
         {/* Header */}
-        <div className="p-4 bg-[#12141c] border-b border-[#1f2330] flex items-center justify-between">
+        <div className="p-4 bg-white border-b border-[#efe8dc] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#ccff00]/20 border border-[#ccff00]/30 flex items-center justify-center text-[#ccff00]">
+            <div className="w-9 h-9 rounded-xl bg-[#ff5a1f]/20 border border-[#ff5a1f]/30 flex items-center justify-center text-[#ff5a1f]">
               <Activity className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-white uppercase font-['Bebas_Neue',sans-serif] tracking-wider">Activity Audit Trail</h3>
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[10px] font-bold text-[#ccff00]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-ping"></span>
+                <h3 className="text-base font-black text-[#16151a] uppercase font-['Bebas_Neue',sans-serif] tracking-wider">Activity Audit Trail</h3>
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 text-[10px] font-bold text-[#ff5a1f]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#ff5a1f] animate-ping"></span>
                   Live Recording
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#8a8578]">
                 {activityLogs.length} verified events logged & saved to backend database
               </p>
             </div>
@@ -120,25 +120,25 @@ export default function ActivityFeedModal({
 
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#181a24] hover:bg-[#202433] text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-[#faf5ee] hover:bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a] flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Database Status Banner */}
-        <div className="px-4 py-2.5 bg-[#14161f] border-b border-[#1f2330] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-slate-300">
-            <Database className="w-3.5 h-3.5 text-[#ccff00]" />
-            <span>Disk Persistence: <strong className="text-white font-mono">data/database.json</strong></span>
+        <div className="px-4 py-2.5 bg-white border-b border-[#efe8dc] flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2 text-[#4a463d]">
+            <Database className="w-3.5 h-3.5 text-[#ff5a1f]" />
+            <span>Disk Persistence: <strong className="text-[#16151a] font-mono">data/database.json</strong></span>
           </div>
-          <span className="text-[10px] font-bold text-[#ccff00] bg-[#ccff00]/10 border border-[#ccff00]/30 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-bold text-[#ff5a1f] bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 px-2 py-0.5 rounded-full">
             Auto-Sync 100%
           </span>
         </div>
 
         {/* Filter Pills */}
-        <div className="p-3 bg-[#0f1118] border-b border-[#1f2330] flex items-center gap-1.5 overflow-x-auto">
+        <div className="p-3 bg-[#faf5ee] border-b border-[#efe8dc] flex items-center gap-1.5 overflow-x-auto">
           {[
             { id: 'all', label: 'All Events', count: activityLogs.length },
             { id: 'nutrition', label: 'Food & Water', count: activityLogs.filter(a => a.type === 'nutrition' || a.type === 'water').length },
@@ -150,13 +150,13 @@ export default function ActivityFeedModal({
               onClick={() => setFilterType(f.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 filterType === f.id
-                  ? 'bg-[#ccff00] text-black font-black shadow-md shadow-[#ccff00]/25'
-                  : 'bg-[#181a24] text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#ff5a1f] text-white font-black shadow-md shadow-[#ff5a1f]/25'
+                  : 'bg-[#faf5ee] text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
               <span>{f.label}</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                filterType === f.id ? 'bg-black text-[#ccff00]' : 'bg-[#222636] text-slate-300'
+                filterType === f.id ? 'bg-black text-[#ff5a1f]' : 'bg-[#faf5ee] text-[#4a463d]'
               }`}>
                 {f.count}
               </span>
@@ -167,15 +167,15 @@ export default function ActivityFeedModal({
         {/* Activity Stream List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
           {filteredLogs.length === 0 ? (
-            <div className="text-center py-12 text-slate-500 space-y-2">
-              <Activity className="w-8 h-8 mx-auto text-slate-600 stroke-[1.5]" />
+            <div className="text-center py-12 text-[#8a8578] space-y-2">
+              <Activity className="w-8 h-8 mx-auto text-[#8a8578] stroke-[1.5]" />
               <p className="text-xs">No activity records found in this category.</p>
             </div>
           ) : (
             filteredLogs.map((act) => (
               <div 
                 key={act.id}
-                className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 hover:border-purple-500/40 transition-all flex items-start gap-3 group"
+                className="p-3 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] hover:border-purple-500/40 transition-all flex items-start gap-3 group"
               >
                 <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${getBadgeStyle(act.type)}`}>
                   {getIcon(act.type)}
@@ -183,18 +183,18 @@ export default function ActivityFeedModal({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-black text-white group-hover:text-purple-300 transition-colors truncate">
+                    <h4 className="text-xs font-black text-[#16151a] group-hover:text-purple-700 transition-colors truncate">
                       {act.title}
                     </h4>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] font-mono text-slate-400 flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-slate-500" />
+                      <span className="text-[10px] font-mono text-[#8a8578] flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-[#8a8578]" />
                         {formatTimestamp(act.timestamp)}
                       </span>
                       {onDeleteActivity && (
                         <button
                           onClick={() => onDeleteActivity(act.id)}
-                          className="opacity-60 hover:opacity-100 text-slate-500 hover:text-rose-400 p-0.5 transition-all"
+                          className="opacity-60 hover:opacity-100 text-[#8a8578] hover:text-rose-400 p-0.5 transition-all"
                           title="Delete activity record"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -203,7 +203,7 @@ export default function ActivityFeedModal({
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-300 mt-0.5 font-medium leading-snug">
+                  <p className="text-xs text-[#4a463d] mt-0.5 font-medium leading-snug">
                     {act.description}
                   </p>
 
@@ -211,7 +211,7 @@ export default function ActivityFeedModal({
                     <span className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border ${getBadgeStyle(act.type)}`}>
                       {act.type}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-mono">
+                    <span className="text-[10px] text-[#8a8578] font-mono">
                       {act.date}
                     </span>
                   </div>
@@ -222,9 +222,9 @@ export default function ActivityFeedModal({
         </div>
 
         {/* Footer */}
-        <div className="p-3.5 bg-slate-950/90 border-t border-slate-800 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="p-3.5 bg-[#faf5ee] border-t border-[#e8e0d2] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-[11px] text-[#8a8578]">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#0e9f8f]" />
             <span>Synced to TRIBE Cloud &amp; Active Profile</span>
           </div>
 

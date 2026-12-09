@@ -3,7 +3,7 @@ import { X, Plus, Check, Trash2, Users, Sparkles, Mail, ShieldCheck, LogOut, Edi
 import ConfirmDialog from './ConfirmDialog';
 import { FlutterBottomSheet } from './MotionPrimitives';
 
-const AVATAR_COLORS = ['#ccff00', '#22d3ee', '#a855f7', '#fb923c', '#f43f5e', '#10b981'];
+const AVATAR_COLORS = ['#ff5a1f', '#22d3ee', '#a855f7', '#fb923c', '#f43f5e', '#10b981'];
 
 export default function ProfileManagerModal({
   isOpen,
@@ -32,7 +32,7 @@ export default function ProfileManagerModal({
     targetWeightKg: '72',
     bodyFatPercent: '16',
     unitSystem: 'metric',
-    avatarColor: '#ccff00'
+    avatarColor: '#ff5a1f'
   });
 
   const handleSubmit = (e) => {
@@ -56,7 +56,7 @@ export default function ProfileManagerModal({
       targetWeightKg: '72',
       bodyFatPercent: '16',
       unitSystem: 'metric',
-      avatarColor: '#ccff00'
+      avatarColor: '#ff5a1f'
     });
     setMode('list');
     onClose?.();
@@ -66,17 +66,17 @@ export default function ProfileManagerModal({
     <>
       <FlutterBottomSheet isOpen={isOpen} onClose={onClose}>
         <div className="p-5 space-y-4 overflow-y-auto">
-          <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
+          <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#C8F135]" />
-              <h3 className="font-bold text-base text-white">
+              <ShieldCheck className="w-5 h-5 text-[#ff5a1f]" />
+              <h3 className="font-bold text-base text-[#16151a]">
                 {mode === 'create' ? 'New profile' : 'Account & Profile'}
               </h3>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+              className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
             >
               <X className="w-4 h-4" />
             </button>
@@ -85,12 +85,12 @@ export default function ProfileManagerModal({
           {mode === 'list' ? (
             <div className="space-y-3">
               {accountSession?.account?.gmail && (
-                <div className="p-3 rounded-2xl bg-[#1a1d24] border border-white/[0.07] text-xs text-slate-300 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[#C8F135] font-medium text-xs">
+                <div className="p-3 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#4a463d] space-y-1">
+                  <div className="flex items-center gap-1.5 text-[#ff5a1f] font-medium text-xs">
                     <Mail className="w-3.5 h-3.5" />
                     <span>{accountSession.account.gmail}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#8a8578]">
                     Your workouts and nutrition logs stay private to this email.
                   </p>
                 </div>
@@ -104,7 +104,7 @@ export default function ProfileManagerModal({
                   const pUnit = pMeta.unitSystem === 'imperial' ? 'lbs' : 'kg';
                   const displayW = pUnit === 'lbs' ? (pWeight * 2.20462).toFixed(1) : Number(pWeight).toFixed(1);
                   const displayName = pMeta.name || prof.name || 'Athlete';
-                  const color = prof.avatarColor || '#ccff00';
+                  const color = prof.avatarColor || '#ff5a1f';
 
                   return (
                     <div
@@ -115,8 +115,8 @@ export default function ProfileManagerModal({
                       }}
                       className={`p-3 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
                         isActive
-                          ? 'bg-[#151822] border-[#ccff00]'
-                          : 'bg-[#12141c] border-[#222634] hover:border-slate-500'
+                          ? 'bg-white border-[#ff5a1f]'
+                          : 'bg-white border-[#efe8dc] hover:border-slate-500'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -128,21 +128,21 @@ export default function ProfileManagerModal({
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-black text-white truncate">{displayName}</span>
+                            <span className="text-sm font-black text-[#16151a] truncate">{displayName}</span>
                             {isActive && (
-                              <span className="px-2 py-0.5 rounded-full bg-[#ccff00]/15 border border-[#ccff00]/40 text-[#ccff00] text-[9px] font-mono font-bold uppercase">
+                              <span className="px-2 py-0.5 rounded-full bg-[#ff5a1f]/15 border border-[#ff5a1f]/40 text-[#ff5a1f] text-[9px] font-mono font-bold uppercase">
                                 Active
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-slate-400">
+                          <div className="text-[11px] font-mono text-[#8a8578]">
                             {displayW} {pUnit} • {pMeta.dailyCalorieGoal || 2400} kcal • {prof.data?.workoutLogs?.length || 0} workouts
                           </div>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {isActive && <Check className="w-4 h-4 text-[#ccff00]" />}
+                        {isActive && <Check className="w-4 h-4 text-[#ff5a1f]" />}
                         {profiles.length > 1 && (
                           <button
                             type="button"
@@ -150,7 +150,7 @@ export default function ProfileManagerModal({
                               e.stopPropagation();
                               setPendingDeleteId(prof.id);
                             }}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-[#1a1d28] transition-colors"
+                            className="p-1.5 rounded-lg text-[#8a8578] hover:text-rose-400 hover:bg-[#faf5ee] transition-colors"
                             title="Delete profile"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -167,7 +167,7 @@ export default function ProfileManagerModal({
                   <button
                     type="button"
                     onClick={() => onEditOwnProfile()}
-                    className="w-full py-3 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-[#ccff00]/20"
+                    className="w-full py-3 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-[#ff5a1f]/20"
                   >
                     <Edit3 className="w-4 h-4 stroke-[2.5]" />
                     <span>Edit My Profile Only</span>
@@ -179,9 +179,9 @@ export default function ProfileManagerModal({
                     <button
                       type="button"
                       onClick={() => onSwitchGmailAccount()}
-                      className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5"
+                      className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] font-bold text-xs flex items-center justify-center gap-1.5"
                     >
-                      <Mail className="w-3.5 h-3.5 text-[#ccff00]" />
+                      <Mail className="w-3.5 h-3.5 text-[#ff5a1f]" />
                       <span>Gmail Settings</span>
                     </button>
                   )}
@@ -189,7 +189,7 @@ export default function ProfileManagerModal({
                     <button
                       type="button"
                       onClick={() => onSignOut()}
-                      className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-rose-500/20 border border-[#232734] text-slate-300 hover:text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5"
+                      className="py-2.5 px-3 rounded-xl bg-white hover:bg-rose-500/20 border border-[#efe8dc] text-[#4a463d] hover:text-rose-600 font-bold text-xs flex items-center justify-center gap-1.5"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Switch Account</span>
@@ -201,20 +201,20 @@ export default function ProfileManagerModal({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Profile Name</label>
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Profile Name</label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g. Alex / Sarah / Client 2"
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                   required
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1.5">Avatar Color</label>
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1.5">Avatar Color</label>
                 <div className="flex items-center gap-2">
                   {AVATAR_COLORS.map((c) => (
                     <button
@@ -232,11 +232,11 @@ export default function ProfileManagerModal({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Fitness Goal</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Fitness Goal</label>
                   <select
                     value={form.goal}
                     onChange={(e) => setForm({ ...form, goal: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                   >
                     <option value="lean_bulk">Lean Bulk (+300 kcal)</option>
                     <option value="maintain">Maintain / Recomp</option>
@@ -244,11 +244,11 @@ export default function ProfileManagerModal({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Units</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Units</label>
                   <select
                     value={form.unitSystem}
                     onChange={(e) => setForm({ ...form, unitSystem: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                   >
                     <option value="metric">Metric (kg / cm)</option>
                     <option value="imperial">Imperial (lbs / in)</option>
@@ -258,38 +258,38 @@ export default function ProfileManagerModal({
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Height (cm)</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Height (cm)</label>
                   <input
                     type="number"
                     value={form.heightCm}
                     onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
-                    className="w-full px-2.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Weight (kg)</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Weight (kg)</label>
                   <input
                     type="number"
                     step="0.1"
                     value={form.weightKg}
                     onChange={(e) => setForm({ ...form, weightKg: e.target.value })}
-                    className="w-full px-2.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Goal (kg)</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Goal (kg)</label>
                   <input
                     type="number"
                     step="0.1"
                     value={form.targetWeightKg}
                     onChange={(e) => setForm({ ...form, targetWeightKg: e.target.value })}
-                    className="w-full px-2.5 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-mono text-white focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#12141c] border border-[#232734] text-[11px] text-slate-400 flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#ccff00] shrink-0" />
+              <div className="p-2.5 rounded-xl bg-white border border-[#efe8dc] text-[11px] text-[#8a8578] flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-[#ff5a1f] shrink-0" />
                 <span>Creates an isolated profile with tailored calories, macros, split, logs, steps &amp; Watch sync.</span>
               </div>
 
@@ -297,13 +297,13 @@ export default function ProfileManagerModal({
                 <button
                   type="button"
                   onClick={() => setMode('list')}
-                  className="px-4 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs font-bold text-slate-300 hover:text-white"
+                  className="px-4 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-bold text-[#4a463d] hover:text-[#16151a]"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-xs uppercase tracking-wider"
+                  className="flex-1 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs uppercase tracking-wider"
                 >
                   Create &amp; Switch Profile
                 </button>

@@ -9,17 +9,17 @@ export default function GymTrackBottomNav({
   hasActiveWorkout = false
 }) {
   const tabs = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'workouts', label: 'Train', icon: Dumbbell, dot: hasActiveWorkout },
-    { id: 'progress', label: 'Progress', icon: BarChart2 },
-    { id: 'nutrition', label: 'Food', icon: Utensils },
-    { id: 'profile', label: 'Profile', icon: User }
+    { id: 'home', label: 'HOME', icon: Home },
+    { id: 'workouts', label: 'TRAIN', icon: Dumbbell, dot: hasActiveWorkout },
+    { id: 'progress', label: 'PROOF', icon: BarChart2 },
+    { id: 'nutrition', label: 'EAT', icon: Utensils },
+    { id: 'profile', label: 'PROFILE', icon: User }
   ];
 
   return (
     <nav className="fixed bottom-3 left-0 right-0 z-40 px-3 pointer-events-none">
-      <div className="max-w-md mx-auto pointer-events-auto">
-        <div className="flutter-dock rounded-3xl px-1.5 py-1.5 flex items-center justify-around relative">
+      <div className="max-w-md mx-auto pointer-events-auto flex justify-center">
+        <div className="flutter-dock w-full px-1.5 py-1.5 flex items-center justify-around relative">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
@@ -30,13 +30,13 @@ export default function GymTrackBottomNav({
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => setCurrentTab(tab.id)}
-                className="relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors z-10 touch-manipulation select-none"
+                className="relative flex-1 flex flex-col items-center justify-center py-2 rounded-full transition-colors z-10 touch-manipulation select-none"
               >
                 {isActive && (
                   <motion.span
                     layoutId="flutterDockActivePill"
                     transition={FLUTTER_SPRING}
-                    className="absolute inset-0.5 rounded-2xl bg-white/[0.08] -z-10"
+                    className="absolute inset-0.5 rounded-full bg-[#ff5a1f] shadow-[0_3px_0_#c73f0e] -z-10"
                   />
                 )}
 
@@ -46,18 +46,18 @@ export default function GymTrackBottomNav({
                   className="relative"
                 >
                   <Icon
-                    className={`w-5 h-5 transition-colors ${
-                      isActive ? 'stroke-[2.3] text-[#C8F135]' : 'stroke-[1.75] text-slate-400'
+                    className={`w-[18px] h-[18px] transition-colors ${
+                      isActive ? 'stroke-[2.2] text-white' : 'stroke-[2] text-[#8a8578]'
                     }`}
                   />
-                  {tab.dot && (
-                    <span className="absolute -top-0.5 -right-1 flex h-2 w-2 rounded-full bg-[#C8F135]" />
+                  {tab.dot && !isActive && (
+                    <span className="absolute -top-0.5 -right-1 flex h-2 w-2 rounded-full bg-[#ff5a1f]" />
                   )}
                 </motion.div>
 
                 <span
-                  className={`text-[10px] mt-1 transition-colors ${
-                    isActive ? 'font-bold text-[#C8F135]' : 'font-medium text-slate-400'
+                  className={`font-mono text-[8.5px] font-bold tracking-wider mt-0.5 transition-colors ${
+                    isActive ? 'text-white' : 'text-[#8a8578]'
                   }`}
                 >
                   {tab.label}

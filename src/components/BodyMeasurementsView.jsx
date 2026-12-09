@@ -111,18 +111,18 @@ export default function BodyMeasurementsView({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-condensed font-black text-white tracking-wider uppercase flex items-center gap-2.5">
-            <Ruler className="w-8 h-8 text-[#ccff00]" />
+          <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
+            <Ruler className="w-8 h-8 text-[#ff5a1f]" />
             Body Circumference & Measurements
           </h1>
-          <p className="text-xs text-[#8e95a5] mt-0.5 font-sans">
+          <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
             Track muscular expansion and waist reduction with precise circumference metrics.
           </p>
         </div>
 
         <button
           onClick={() => setShowLogModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ccff00]/25 transition-all hover:scale-[1.02]"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all hover:scale-[1.02]"
         >
           <Plus className="w-4 h-4 stroke-[3]" /> Log Measurements
         </button>
@@ -132,21 +132,21 @@ export default function BodyMeasurementsView({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Interactive Anatomical SVG Body Map */}
-        <div className="lg:col-span-1 p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl flex flex-col items-center justify-center">
-          <h3 className="text-sm font-condensed font-black text-white mb-1 uppercase tracking-wider">
+        <div className="lg:col-span-1 p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-xl flex flex-col items-center justify-center">
+          <h3 className="text-sm font-condensed font-black text-[#16151a] mb-1 uppercase tracking-wider">
             Anatomical Target Zones
           </h3>
-          <p className="text-[11px] text-[#8e95a5] mb-4 text-center font-mono">
+          <p className="text-[11px] text-[#8a8578] mb-4 text-center font-mono">
             Hover over body parts or metrics below to locate measurement sites.
           </p>
 
           <div className="w-48 h-80 relative flex items-center justify-center">
             <svg viewBox="0 0 200 360" className="w-full h-full drop-shadow-xl select-none">
               {/* Head / Neck */}
-              <circle cx="100" cy="35" r="22" fill="#14161f" stroke="#232734" strokeWidth="2" />
+              <circle cx="100" cy="35" r="22" fill="#faf5ee" stroke="#d8cfc0" strokeWidth="2" />
               <rect 
                 x="92" y="56" width="16" height="15" rx="3"
-                fill={activeHighlight === 'neck' ? '#ccff00' : '#232734'}
+                fill={activeHighlight === 'neck' ? '#ff5a1f' : '#e8e0d2'}
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('neck')}
                 onMouseLeave={() => setActiveHighlight(null)}
@@ -155,8 +155,8 @@ export default function BodyMeasurementsView({
               {/* Shoulders */}
               <path 
                 d="M50 82 Q100 68 150 82 L160 105 L40 105 Z" 
-                fill={activeHighlight === 'shoulders' ? '#ccff00' : '#14161f'} 
-                stroke="#232734"
+                fill={activeHighlight === 'shoulders' ? '#ff5a1f' : '#faf5ee'} 
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('shoulders')}
                 onMouseLeave={() => setActiveHighlight(null)}
@@ -165,8 +165,8 @@ export default function BodyMeasurementsView({
               {/* Chest */}
               <rect 
                 x="60" y="102" width="80" height="40" rx="6"
-                fill={activeHighlight === 'chest' ? '#ccff00' : '#232734'}
-                stroke="#232734"
+                fill={activeHighlight === 'chest' ? '#ff5a1f' : '#e8e0d2'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('chest')}
                 onMouseLeave={() => setActiveHighlight(null)}
@@ -175,14 +175,16 @@ export default function BodyMeasurementsView({
               {/* Biceps / Arms */}
               <rect 
                 x="32" y="105" width="22" height="55" rx="8"
-                fill={activeHighlight === 'arms' ? '#ccff00' : '#14161f'}
+                fill={activeHighlight === 'arms' ? '#ff5a1f' : '#faf5ee'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('arms')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
               <rect 
                 x="146" y="105" width="22" height="55" rx="8"
-                fill={activeHighlight === 'arms' ? '#ccff00' : '#14161f'}
+                fill={activeHighlight === 'arms' ? '#ff5a1f' : '#faf5ee'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('arms')}
                 onMouseLeave={() => setActiveHighlight(null)}
@@ -191,8 +193,8 @@ export default function BodyMeasurementsView({
               {/* Waist */}
               <rect 
                 x="68" y="146" width="64" height="26" rx="4"
-                fill={activeHighlight === 'waist' ? '#ccff00' : '#14161f'}
-                stroke="#ccff00"
+                fill={activeHighlight === 'waist' ? '#ff5a1f' : '#faf5ee'}
+                stroke="#ff5a1f"
                 strokeWidth="1.5"
                 strokeDasharray="4 2"
                 className="transition-colors cursor-pointer"
@@ -203,7 +205,8 @@ export default function BodyMeasurementsView({
               {/* Hips */}
               <path 
                 d="M65 174 Q100 178 135 174 L142 205 Q100 215 58 205 Z"
-                fill={activeHighlight === 'hips' ? '#ccff00' : '#232734'}
+                fill={activeHighlight === 'hips' ? '#ff5a1f' : '#e8e0d2'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('hips')}
                 onMouseLeave={() => setActiveHighlight(null)}
@@ -212,14 +215,16 @@ export default function BodyMeasurementsView({
               {/* Thighs */}
               <rect 
                 x="64" y="210" width="32" height="75" rx="8"
-                fill={activeHighlight === 'thighs' ? '#ccff00' : '#14161f'}
+                fill={activeHighlight === 'thighs' ? '#ff5a1f' : '#faf5ee'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('thighs')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
               <rect 
                 x="104" y="210" width="32" height="75" rx="8"
-                fill={activeHighlight === 'thighs' ? '#ccff00' : '#14161f'}
+                fill={activeHighlight === 'thighs' ? '#ff5a1f' : '#faf5ee'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('thighs')}
                 onMouseLeave={() => setActiveHighlight(null)}
@@ -228,14 +233,16 @@ export default function BodyMeasurementsView({
               {/* Calves */}
               <rect 
                 x="68" y="290" width="26" height="55" rx="6"
-                fill={activeHighlight === 'calves' ? '#ccff00' : '#232734'}
+                fill={activeHighlight === 'calves' ? '#ff5a1f' : '#e8e0d2'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('calves')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
               <rect 
                 x="106" y="290" width="26" height="55" rx="6"
-                fill={activeHighlight === 'calves' ? '#ccff00' : '#232734'}
+                fill={activeHighlight === 'calves' ? '#ff5a1f' : '#e8e0d2'}
+                stroke="#d8cfc0"
                 className="transition-colors cursor-pointer"
                 onMouseEnter={() => setActiveHighlight('calves')}
                 onMouseLeave={() => setActiveHighlight(null)}
@@ -257,15 +264,15 @@ export default function BodyMeasurementsView({
                 key={m.key}
                 onMouseEnter={() => setActiveHighlight(m.partId)}
                 onMouseLeave={() => setActiveHighlight(null)}
-                className={`p-4 rounded-2xl bg-[#0c0d12] border transition-all ${activeHighlight === m.partId ? 'border-[#ccff00] shadow-[#ccff00]/10 shadow-lg' : 'border-[#1a1d26]'}`}
+                className={`p-4 rounded-2xl bg-white border transition-all ${activeHighlight === m.partId ? 'border-[#ff5a1f] shadow-[#ff5a1f]/10 shadow-lg' : 'border-[#efe8dc]'}`}
               >
-                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e95a5] mb-1">{m.label}</div>
+                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">{m.label}</div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-condensed font-black text-white">{getDisplayVal(m.current)}</span>
-                  <span className="text-xs font-bold text-slate-400">{unitLabel}</span>
+                  <span className="text-3xl font-condensed font-black text-[#16151a]">{getDisplayVal(m.current)}</span>
+                  <span className="text-xs font-bold text-[#8a8578]">{unitLabel}</span>
                 </div>
                 {delta && (
-                  <div className={`mt-2 text-xs font-bold flex items-center gap-1 ${isGood ? 'text-[#ccff00]' : 'text-slate-400'}`}>
+                  <div className={`mt-2 text-xs font-bold flex items-center gap-1 ${isGood ? 'text-[#ff5a1f]' : 'text-[#8a8578]'}`}>
                     {delta > 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
                     <span>{delta} {unitLabel} from start</span>
                   </div>
@@ -278,18 +285,18 @@ export default function BodyMeasurementsView({
       </div>
 
       {/* Measurement History Table */}
-      <div className="rounded-3xl bg-[#0c0d12] border border-[#1a1d26] overflow-hidden shadow-xl">
-        <div className="p-4 sm:p-5 border-b border-[#1a1d26] flex items-center justify-between">
-          <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#ccff00]" />
+      <div className="rounded-3xl bg-white border border-[#efe8dc] overflow-hidden shadow-xl">
+        <div className="p-4 sm:p-5 border-b border-[#efe8dc] flex items-center justify-between">
+          <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#ff5a1f]" />
             Measurement History Log
           </h3>
-          <span className="text-xs text-slate-400 font-semibold">{measurements.length} Records</span>
+          <span className="text-xs text-[#8a8578] font-semibold">{measurements.length} Records</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-[#14161f] font-mono font-bold text-[#8e95a5] uppercase tracking-wider border-b border-[#1a1d26]">
+          <table className="w-full text-left text-xs text-[#4a463d]">
+            <thead className="bg-white font-mono font-bold text-[#8a8578] uppercase tracking-wider border-b border-[#efe8dc]">
               <tr>
                 <th className="py-3 px-3">Date</th>
                 <th className="py-3 px-3">Chest</th>
@@ -301,12 +308,12 @@ export default function BodyMeasurementsView({
                 <th className="py-3 px-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1a1d26] font-mono">
+            <tbody className="divide-y divide-[#efe8dc] font-mono">
               {sortedMeas.reverse().map((entry) => (
-                <tr key={entry.id} className="hover:bg-[#14161f]/50 transition-colors">
-                  <td className="py-3 px-3 font-bold text-white">{entry.date}</td>
-                  <td className="py-3 px-3 text-[#ccff00] font-bold">{getDisplayVal(entry.chestCm)}</td>
-                  <td className="py-3 px-3 text-white">{getDisplayVal(entry.waistCm)}</td>
+                <tr key={entry.id} className="hover:bg-[#faf5ee] transition-colors">
+                  <td className="py-3 px-3 font-bold text-[#16151a]">{entry.date}</td>
+                  <td className="py-3 px-3 text-[#ff5a1f] font-bold">{getDisplayVal(entry.chestCm)}</td>
+                  <td className="py-3 px-3 text-[#16151a]">{getDisplayVal(entry.waistCm)}</td>
                   <td className="py-3 px-3">{getDisplayVal(entry.hipsCm)}</td>
                   <td className="py-3 px-3">{getDisplayVal(entry.armsLeftCm)} / {getDisplayVal(entry.armsRightCm)}</td>
                   <td className="py-3 px-3">{getDisplayVal(entry.thighRightCm)}</td>
@@ -314,7 +321,7 @@ export default function BodyMeasurementsView({
                   <td className="py-3 px-3 text-right">
                     <button
                       onClick={() => handleDelete(entry.id)}
-                      className="text-slate-500 hover:text-rose-400 transition-colors"
+                      className="text-[#8a8578] hover:text-rose-400 transition-colors"
                       title="Delete record"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -329,20 +336,20 @@ export default function BodyMeasurementsView({
 
       {/* Log Measurement Modal */}
       {showLogModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-lg bg-[#0c0d12] border border-[#232734] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-condensed font-black uppercase text-white tracking-wider mb-4 flex items-center gap-2">
-              <Ruler className="w-5 h-5 text-[#ccff00] font-bold" /> Log Body Circumference ({unitLabel})
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
+          <div className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
+              <Ruler className="w-5 h-5 text-[#ff5a1f] font-bold" /> Log Body Circumference ({unitLabel})
             </h2>
 
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-400 mb-1">Date</label>
+                <label className="block text-xs font-bold uppercase text-[#8a8578] mb-1">Date</label>
                 <input
                   type="date"
                   value={formDate}
                   onChange={(e) => setFormDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm focus:border-[#ff5a1f] focus:outline-none"
                   required
                 />
               </div>
@@ -360,30 +367,30 @@ export default function BodyMeasurementsView({
                   { id: 'neck', label: 'Neck' }
                 ].map(item => (
                   <div key={item.id}>
-                    <label className="block text-xs font-bold text-slate-400 mb-1">{item.label} ({unitLabel})</label>
+                    <label className="block text-xs font-bold text-[#8a8578] mb-1">{item.label} ({unitLabel})</label>
                     <input
                       type="number"
                       step="0.1"
                       placeholder="0.0"
                       value={formFields[item.id]}
                       onChange={(e) => handleFieldChange(item.id, e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-white font-mono text-sm focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-sm focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#1a1d26]">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#efe8dc]">
                 <button
                   type="button"
                   onClick={() => setShowLogModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-300 font-semibold text-sm transition-colors"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#4a463d] font-semibold text-sm transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black uppercase tracking-wider text-sm shadow-md shadow-[#ccff00]/25 transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black uppercase tracking-wider text-sm shadow-md shadow-[#ff5a1f]/25 transition-all"
                 >
                   Save Measurements
                 </button>

@@ -767,27 +767,27 @@ export default function SpotifyMonitorCard({
   const shownRecents = recentTracks.length > 0 ? recentTracks : (spotifyState?.recentTracks || []);
 
   return (
-    <div className={`rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}>
+    <div className={`rounded-3xl bg-white border border-[#efe8dc] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}>
       {/* Header Row */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-[#1DB954]/15 border border-[#1DB954]/30 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-[#faf5ee] border border-[#1DB954]/30 flex items-center justify-center shrink-0">
             <Music className="w-4 h-4 text-[#1DB954]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-condensed font-black uppercase tracking-wider text-white truncate">
-                Spotify Live Monitor
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h3 className="text-sm font-black uppercase tracking-tight text-[#16151a]">
+                Spotify Live
               </h3>
               <span
-                className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border whitespace-nowrap shrink-0 flex items-center gap-1 ${
                   isDirectMobile || isLocalOAuth
-                    ? 'bg-[#1DB954]/15 border-[#1DB954]/40 text-[#1DB954]'
+                    ? 'bg-[#faf5ee] border-[#1DB954]/40 text-[#1DB954]'
                     : isCloudLive
-                    ? 'bg-[#1DB954]/10 border-[#1DB954]/30 text-[#1DB954]'
+                    ? 'bg-[#faf5ee] border-[#1DB954]/30 text-[#1DB954]'
                     : track
-                    ? 'bg-[#ccff00]/15 border-[#ccff00]/30 text-[#ccff00]'
-                    : 'bg-slate-800 border-slate-700 text-slate-400'
+                    ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/30 text-[#ff5a1f]'
+                    : 'bg-[#faf5ee] border-[#e8e0d2] text-[#8a8578]'
                 }`}
               >
                 {track?.isPlaying && <span className="w-1.5 h-1.5 rounded-full bg-[#1DB954] animate-pulse" />}
@@ -806,7 +806,7 @@ export default function SpotifyMonitorCard({
                 </span>
               </span>
             </div>
-            <p className="text-[10px] font-mono text-slate-400 truncate">
+            <p className="text-[10px] font-mono text-[#8a8578] truncate">
               {isServerOAuth
                 ? `${spotifyState?.spotifyProfile?.displayName || 'Spotify Account'}${spotifyState?.spotifyProfile?.product ? ` (${spotifyState.spotifyProfile.product})` : ''}${track?.deviceName ? ` • ${track.deviceName}` : ''}`
                 : isDirectMobile
@@ -835,7 +835,7 @@ export default function SpotifyMonitorCard({
                   ? window.TribeSpotifyBridge?.refreshPlaybackAsync?.()
                   : fetchSpotifyPlayback()
               }
-              className="p-2 rounded-xl bg-[#14161f] border border-[#232734] text-slate-300 hover:text-[#1DB954] transition-colors"
+              className="p-2 rounded-xl bg-white border border-[#efe8dc] text-[#4a463d] hover:text-[#1DB954] transition-colors"
               title="Refresh Spotify playback"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#1DB954]' : ''}`} />
@@ -847,7 +847,7 @@ export default function SpotifyMonitorCard({
               setSetupTab(hasNativeBridge ? 'mobile' : serverSpotifyEnabled ? 'oauth' : 'link');
               setShowSetupModal(true);
             }}
-            className="px-2.5 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1b1f2c] border border-[#232734] text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:text-white flex items-center gap-1 transition-colors"
+            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#4a463d] hover:text-[#16151a] flex items-center gap-1 transition-colors"
           >
             <Sliders className="w-3 h-3 text-[#1DB954]" />
             <span>{isDirectMobile || isLocalOAuth ? 'Setup' : 'Connect'}</span>
@@ -856,15 +856,15 @@ export default function SpotifyMonitorCard({
       </div>
 
       {statusMsg && (
-        <div className="mt-2 p-2.5 rounded-xl bg-[#1DB954]/15 border border-[#1DB954]/30 text-[#1DB954] text-[11px] font-bold flex items-center gap-1.5">
+        <div className="mt-2 p-2.5 rounded-xl bg-[#faf5ee] border border-[#1DB954]/30 text-[#1DB954] text-[11px] font-bold flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5" /> {statusMsg}
         </div>
       )}
 
       {errorMsg && (
-        <div className="mt-2 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-medium flex items-center justify-between gap-2">
+        <div className="mt-2 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 text-[11px] font-medium flex items-center justify-between gap-2">
           <span>{errorMsg}</span>
-          <button type="button" onClick={() => setErrorMsg('')} className="text-rose-200 hover:text-white">
+          <button type="button" onClick={() => setErrorMsg('')} className="text-rose-700 hover:text-[#16151a]">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -872,7 +872,7 @@ export default function SpotifyMonitorCard({
 
       {/* Active Track Display */}
       {track ? (
-        <div className="mt-3 p-3 rounded-2xl bg-gradient-to-br from-[#121815] to-[#12141c] border border-[#1e2620] space-y-2.5">
+        <div className="mt-3 p-3 rounded-2xl bg-gradient-to-br from-[#121815] to-[#12141c] border border-[#efe8dc] space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               {track.albumArt ? (
@@ -880,7 +880,7 @@ export default function SpotifyMonitorCard({
                   <img
                     src={track.albumArt}
                     alt={track.title}
-                    className="w-12 h-12 rounded-xl object-cover border border-[#232734]"
+                    className="w-12 h-12 rounded-xl object-cover border border-[#efe8dc]"
                   />
                   {track.isPlaying && (
                     <span className="absolute -bottom-1 -right-1 px-1 py-0.5 rounded bg-[#1DB954] text-black text-[8px] font-black">
@@ -889,7 +889,7 @@ export default function SpotifyMonitorCard({
                   )}
                 </div>
               ) : (
-                <div className="w-12 h-12 rounded-xl bg-[#1DB954]/15 border border-[#1DB954]/30 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#faf5ee] border border-[#1DB954]/30 flex items-center justify-center shrink-0">
                   <Disc3 className={`w-5 h-5 text-[#1DB954] ${track.isPlaying ? 'animate-spin' : ''}`} />
                 </div>
               )}
@@ -899,14 +899,14 @@ export default function SpotifyMonitorCard({
                     {track.isPlaying ? 'Now Listening' : 'Paused / Recent'}
                   </span>
                   {track.volumePercent !== null && track.volumePercent !== undefined && (
-                    <span className="text-[9px] font-mono text-slate-400 flex items-center gap-0.5">
+                    <span className="text-[9px] font-mono text-[#8a8578] flex items-center gap-0.5">
                       <Volume2 className="w-2.5 h-2.5" />
                       {track.volumePercent}%
                     </span>
                   )}
                 </div>
-                <div className="text-xs font-black text-white truncate">{track.title}</div>
-                <div className="text-[11px] text-slate-400 truncate">
+                <div className="text-xs font-black text-[#16151a] truncate">{track.title}</div>
+                <div className="text-[11px] text-[#8a8578] truncate">
                   {track.artist}
                   {track.album ? ` • ${track.album}` : ''}
                   {track.bpm ? ` • ${track.bpm} BPM` : ''}
@@ -921,7 +921,7 @@ export default function SpotifyMonitorCard({
                   <button
                     type="button"
                     onClick={() => handlePlaybackCommand('previous')}
-                    className="p-1.5 rounded-lg bg-[#1a1d28] text-slate-300 hover:text-white"
+                    className="p-1.5 rounded-lg bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a]"
                     title="Previous track"
                   >
                     <SkipBack className="w-3.5 h-3.5" />
@@ -929,7 +929,7 @@ export default function SpotifyMonitorCard({
                   <button
                     type="button"
                     onClick={() => handlePlaybackCommand('toggle')}
-                    className="p-2 rounded-xl bg-[#1DB954] text-black hover:bg-[#1ed760] transition-colors"
+                    className="p-2 rounded-xl bg-[#1DB954] text-black hover:bg-[#efe8dc] transition-colors"
                     title={track.isPlaying ? 'Pause' : 'Play'}
                   >
                     {track.isPlaying ? <Pause className="w-3.5 h-3.5 fill-black" /> : <Play className="w-3.5 h-3.5 fill-black" />}
@@ -937,7 +937,7 @@ export default function SpotifyMonitorCard({
                   <button
                     type="button"
                     onClick={() => handlePlaybackCommand('next')}
-                    className="p-1.5 rounded-lg bg-[#1a1d28] text-slate-300 hover:text-white"
+                    className="p-1.5 rounded-lg bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a]"
                     title="Next track"
                   >
                     <SkipForward className="w-3.5 h-3.5" />
@@ -959,12 +959,12 @@ export default function SpotifyMonitorCard({
 
           {track.durationMs > 0 && (
             <div className="space-y-1">
-              <div className="w-full h-1.5 rounded-full bg-[#1e222f] overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#faf5ee] overflow-hidden">
                 <div className="h-full bg-[#1DB954] transition-all duration-700" style={{ width: `${progressPct}%` }} />
               </div>
-              <div className="flex justify-between text-[9px] font-mono text-slate-400">
+              <div className="flex justify-between text-[9px] font-mono text-[#8a8578]">
                 <span>{formatMs(liveProgressMs)}</span>
-                <span className="text-slate-500">{track.deviceName || 'Spotify'}</span>
+                <span className="text-[#8a8578]">{track.deviceName || 'Spotify'}</span>
                 <span>{formatMs(track.durationMs)}</span>
               </div>
             </div>
@@ -976,7 +976,7 @@ export default function SpotifyMonitorCard({
             <button
               type="button"
               onClick={handleOneTapSpotifyConnect}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
             >
               <Music className="w-3.5 h-3.5" /> Continue with Spotify
             </button>
@@ -984,7 +984,7 @@ export default function SpotifyMonitorCard({
             <button
               type="button"
               onClick={() => window.TribeSpotifyBridge?.openNotificationAccessSettings?.()}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
             >
               <Smartphone className="w-3.5 h-3.5" /> Allow Direct Spotify Access
             </button>
@@ -995,7 +995,7 @@ export default function SpotifyMonitorCard({
                 setSetupTab(hasNativeBridge ? 'mobile' : 'link');
                 setShowSetupModal(true);
               }}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
             >
               <Radio className="w-3.5 h-3.5" /> Connect Live Spotify
             </button>
@@ -1006,7 +1006,7 @@ export default function SpotifyMonitorCard({
               setSetupTab('link');
               setShowSetupModal(true);
             }}
-            className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 font-bold text-[11px] transition-all"
+            className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] font-bold text-[11px] transition-all"
           >
             Paste Track Link
           </button>
@@ -1014,15 +1014,15 @@ export default function SpotifyMonitorCard({
       )}
 
       {!compact && spotifyState?.playlists?.length > 0 && (
-        <div className="pt-2 border-t border-[#1a1d26]">
-          <div className="text-[10px] font-mono font-bold uppercase text-slate-400 mb-2">
+        <div className="pt-2 border-t border-[#efe8dc]">
+          <div className="text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-2">
             Your Spotify Playlists {isServerOAuth || isLocalOAuth ? '(Tap Play)' : ''}
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {spotifyState.playlists.map((pl) => (
               <div
                 key={pl.id}
-                className="px-2.5 py-1.5 rounded-xl bg-[#14161f] border border-[#232734] flex items-center gap-2 shrink-0"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] flex items-center gap-2 shrink-0"
               >
                 {(isServerOAuth || isLocalOAuth) && (
                   <button
@@ -1038,9 +1038,9 @@ export default function SpotifyMonitorCard({
                   href={`https://open.spotify.com/playlist/${pl.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-slate-200 hover:text-[#1DB954] font-semibold"
+                  className="text-xs text-[#16151a] hover:text-[#1DB954] font-semibold"
                 >
-                  {pl.name} <span className="text-[10px] text-slate-500">({pl.tracks})</span>
+                  {pl.name} <span className="text-[10px] text-[#8a8578]">({pl.tracks})</span>
                 </a>
               </div>
             ))}
@@ -1049,8 +1049,8 @@ export default function SpotifyMonitorCard({
       )}
 
       {!compact && spotifyState?.topTracks?.length > 0 && (
-        <div className="pt-2 border-t border-[#1a1d26] space-y-1.5">
-          <div className="text-[10px] font-mono font-bold uppercase text-slate-400">
+        <div className="pt-2 border-t border-[#efe8dc] space-y-1.5">
+          <div className="text-[10px] font-mono font-bold uppercase text-[#8a8578]">
             Top Workout Tracks
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -1063,14 +1063,14 @@ export default function SpotifyMonitorCard({
                     ? handlePlaybackCommand('play_track', t.uri)
                     : window.open(t.spotifyUrl || 'https://open.spotify.com', '_blank', 'noreferrer')
                 }
-                className="px-2.5 py-1.5 rounded-xl bg-[#12141c] border border-[#1f2330] hover:border-[#1DB954]/40 text-left flex items-center gap-2 shrink-0 max-w-[180px]"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 text-left flex items-center gap-2 shrink-0 max-w-[180px]"
               >
                 {t.albumArt ? (
                   <img src={t.albumArt} alt={t.title} className="w-7 h-7 rounded-lg object-cover shrink-0" />
                 ) : null}
                 <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-white truncate">{t.title}</div>
-                  <div className="text-[10px] text-slate-400 truncate">{t.artist}</div>
+                  <div className="text-[11px] font-bold text-[#16151a] truncate">{t.title}</div>
+                  <div className="text-[10px] text-[#8a8578] truncate">{t.artist}</div>
                 </div>
               </button>
             ))}
@@ -1079,8 +1079,8 @@ export default function SpotifyMonitorCard({
       )}
 
       {!compact && shownRecents.length > 0 && (
-        <div className="pt-2 border-t border-[#1a1d26] space-y-1.5">
-          <div className="text-[10px] font-mono font-bold uppercase text-slate-400 flex items-center gap-1">
+        <div className="pt-2 border-t border-[#efe8dc] space-y-1.5">
+          <div className="text-[10px] font-mono font-bold uppercase text-[#8a8578] flex items-center gap-1">
             <Clock className="w-3 h-3 text-[#1DB954]" />
             <span>Recently Listened</span>
           </div>
@@ -1091,13 +1091,13 @@ export default function SpotifyMonitorCard({
                 href={item.spotifyUrl || 'https://open.spotify.com'}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-between p-2 rounded-xl bg-[#12141c] border border-[#1f2330] hover:border-[#1DB954]/40 transition-colors"
+                className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 transition-colors"
               >
                 <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-white truncate">{item.title}</div>
-                  <div className="text-[10px] text-slate-400 truncate">{item.artist}</div>
+                  <div className="text-[11px] font-bold text-[#16151a] truncate">{item.title}</div>
+                  <div className="text-[10px] text-[#8a8578] truncate">{item.artist}</div>
                 </div>
-                <ExternalLink className="w-3 h-3 text-slate-500 shrink-0 ml-2" />
+                <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0 ml-2" />
               </a>
             ))}
           </div>
@@ -1108,29 +1108,29 @@ export default function SpotifyMonitorCard({
       {showSetupModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowSetupModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#0c0d12] border border-[#232734] p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <div className="flex items-center gap-2">
                 <Music className="w-5 h-5 text-[#1DB954]" />
-                <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
+                <h3 className="font-condensed font-black text-lg text-[#16151a] uppercase tracking-wider">
                   Spotify Integration
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowSetupModal(false)}
-                className="w-8 h-8 rounded-full bg-[#14161f] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#12141c] border border-[#232734]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-[#efe8dc]">
               {[
                 { id: 'mobile', label: 'Phone Direct' },
                 { id: 'oauth', label: 'Web OAuth' },
@@ -1141,7 +1141,7 @@ export default function SpotifyMonitorCard({
                   type="button"
                   onClick={() => setSetupTab(t.id)}
                   className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
-                    setupTab === t.id ? 'bg-[#1DB954] text-black' : 'text-slate-400 hover:text-white'
+                    setupTab === t.id ? 'bg-[#1DB954] text-black' : 'text-[#8a8578] hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -1151,40 +1151,40 @@ export default function SpotifyMonitorCard({
 
             {setupTab === 'mobile' && (
               <div className="space-y-3 text-xs">
-                <div className="p-3.5 rounded-2xl bg-[#12141c] border border-[#1DB954]/30 space-y-2">
+                <div className="p-3.5 rounded-2xl bg-white border border-[#1DB954]/30 space-y-2">
                   <div className="font-black text-[#1DB954] uppercase text-[11px] flex items-center gap-1.5">
                     <Smartphone className="w-3.5 h-3.5" /> Zero-Login Direct Mobile Sync (Android APK)
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                  <p className="text-[11px] text-[#4a463d] leading-relaxed">
                     Reads Spotify directly from your phone&apos;s Media Session (`com.spotify.music`) — <strong>no Spotify Developer Client ID, no API key, works on Free &amp; Premium</strong>, and syncs what you are listening to live across your profile.
                   </p>
                 </div>
 
                 {hasNativeBridge ? (
                   <div className="space-y-2">
-                    <div className="p-3 rounded-xl bg-[#14161f] border border-[#232734] flex items-center justify-between">
-                      <span className="text-slate-300 font-bold">Android Notification Access</span>
-                      <span className={`font-mono font-bold ${nativeAccess ? 'text-[#1DB954]' : 'text-amber-400'}`}>
+                    <div className="p-3 rounded-xl bg-white border border-[#efe8dc] flex items-center justify-between">
+                      <span className="text-[#4a463d] font-bold">Android Notification Access</span>
+                      <span className={`font-mono font-bold ${nativeAccess ? 'text-[#1DB954]' : 'text-amber-600'}`}>
                         {nativeAccess ? 'GRANTED' : 'REQUIRED'}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => window.TribeSpotifyBridge?.openNotificationAccessSettings?.()}
-                      className="w-full py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-xs uppercase tracking-wider"
+                      className="w-full py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-xs uppercase tracking-wider"
                     >
                       {nativeAccess ? 'Manage Android Notification Access' : 'Enable Direct Spotify Access Now'}
                     </button>
                     <button
                       type="button"
                       onClick={() => window.TribeSpotifyBridge?.openSpotifyApp?.()}
-                      className="w-full py-2 rounded-xl bg-[#14161f] border border-[#232734] text-slate-200 font-bold text-xs"
+                      className="w-full py-2 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-bold text-xs"
                     >
                       Open Spotify App on Phone
                     </button>
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-2xl bg-[#14161f] border border-[#232734] space-y-2 text-[11px] text-slate-300">
+                  <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2 text-[11px] text-[#4a463d]">
                     <p>
                       You are currently viewing TRIBE in a web browser. Install the <strong>TRIBE v1.3.0 Android APK</strong> so TRIBE can read Spotify directly on your phone without setting up any Developer API keys.
                     </p>
@@ -1203,14 +1203,14 @@ export default function SpotifyMonitorCard({
 
             {setupTab === 'oauth' && (
               <div className="space-y-3">
-                <div className="p-3.5 rounded-2xl bg-[#12141c] border border-[#1DB954]/30 space-y-2.5">
+                <div className="p-3.5 rounded-2xl bg-white border border-[#1DB954]/30 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white">1-Tap Spotify Sign-In</span>
-                    <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full ${serverSpotifyEnabled ? 'bg-[#1DB954]/20 text-[#1DB954]' : 'bg-amber-500/15 text-amber-300'}`}>
+                    <span className="text-xs font-bold text-[#16151a]">1-Tap Spotify Sign-In</span>
+                    <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full ${serverSpotifyEnabled ? 'bg-[#faf5ee] text-[#1DB954]' : 'bg-amber-500/15 text-amber-700'}`}>
                       {serverSpotifyEnabled ? 'Ready' : 'Needs Server Keys'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[11px] text-[#8a8578] leading-relaxed">
                     {serverSpotifyEnabled
                       ? 'Tokens stay encrypted (AES-256-GCM) on the backend and sync your profile, live playback, BPM, playlists, recent tracks, and top workout tracks.'
                       : 'Add SPOTIFY_CLIENT_ID & SPOTIFY_CLIENT_SECRET on Vercel to enable 1-tap OAuth without pasting any keys.'}
@@ -1219,7 +1219,7 @@ export default function SpotifyMonitorCard({
                     <button
                       type="button"
                       onClick={handleOneTapSpotifyConnect}
-                      className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-xs uppercase tracking-wider"
+                      className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-xs uppercase tracking-wider"
                     >
                       {isServerOAuth ? 'Reconnect 1-Tap Spotify' : 'Continue with Spotify'}
                     </button>
@@ -1227,7 +1227,7 @@ export default function SpotifyMonitorCard({
                       <button
                         type="button"
                         onClick={handleDisconnect}
-                        className="px-3 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center gap-1"
+                        className="px-3 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 font-bold text-xs flex items-center gap-1"
                       >
                         <Unlink className="w-3.5 h-3.5" /> Disconnect
                       </button>
@@ -1235,16 +1235,16 @@ export default function SpotifyMonitorCard({
                   </div>
                 </div>
 
-                <div className="text-xs text-slate-300 space-y-2 leading-relaxed">
-                  <p className="text-[11px] text-slate-400">Or use custom browser OAuth PKCE:</p>
-                  <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2 font-mono text-[11px]">
+                <div className="text-xs text-[#4a463d] space-y-2 leading-relaxed">
+                  <p className="text-[11px] text-[#8a8578]">Or use custom browser OAuth PKCE:</p>
+                  <div className="p-3 rounded-2xl bg-white border border-[#efe8dc] space-y-2 font-mono text-[11px]">
                     <div className="flex items-center justify-between">
                       <span className="text-[#1DB954] font-bold">1. Spotify Developer App:</span>
                       <a
                         href="https://developer.spotify.com/dashboard"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-white hover:text-[#1DB954] underline flex items-center gap-1"
+                        className="text-[#16151a] hover:text-[#1DB954] underline flex items-center gap-1"
                       >
                         <span>Dashboard</span>
                         <ExternalLink className="w-3 h-3" />
@@ -1252,7 +1252,7 @@ export default function SpotifyMonitorCard({
                     </div>
                     <div className="text-[#1DB954] font-bold">2. Redirect URI:</div>
                     <div className="flex items-center gap-2">
-                      <code className="flex-1 bg-black/50 px-2.5 py-1.5 rounded-lg text-slate-200 truncate">{redirectUri}</code>
+                      <code className="flex-1 bg-[#faf5ee] border border-[#e8e0d2] px-2.5 py-1.5 rounded-lg text-[#16151a] truncate">{redirectUri}</code>
                       <button
                         type="button"
                         onClick={() => {
@@ -1260,9 +1260,9 @@ export default function SpotifyMonitorCard({
                           setCopiedRedirect(true);
                           setTimeout(() => setCopiedRedirect(false), 2000);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#1a1d28] text-white font-bold flex items-center gap-1 shrink-0"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#faf5ee] text-[#16151a] font-bold flex items-center gap-1 shrink-0"
                       >
-                        {copiedRedirect ? <Check className="w-3 h-3 text-[#ccff00]" /> : <Copy className="w-3 h-3" />}
+                        {copiedRedirect ? <Check className="w-3 h-3 text-[#ff5a1f]" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedRedirect ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
@@ -1271,7 +1271,7 @@ export default function SpotifyMonitorCard({
 
                 <form onSubmit={handleStartSpotifyOAuth} className="space-y-3">
                   <div>
-                    <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">
+                    <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">
                       3. Paste Spotify Client ID
                     </label>
                     <input
@@ -1279,13 +1279,13 @@ export default function SpotifyMonitorCard({
                       value={clientId}
                       onChange={(e) => setClientId(e.target.value)}
                       placeholder="32-char Client ID"
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white font-mono focus:outline-none focus:border-[#1DB954]"
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] font-mono focus:outline-none focus:border-[#1DB954]"
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="submit"
-                      className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-black text-xs uppercase tracking-wider"
+                      className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-xs uppercase tracking-wider"
                     >
                       {isLocalOAuth ? 'Re-authorize Spotify' : 'Authorize via Spotify'}
                     </button>
@@ -1293,7 +1293,7 @@ export default function SpotifyMonitorCard({
                       <button
                         type="button"
                         onClick={handleDisconnect}
-                        className="px-3 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center gap-1"
+                        className="px-3 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 font-bold text-xs flex items-center gap-1"
                       >
                         <Unlink className="w-3.5 h-3.5" /> Disconnect
                       </button>
@@ -1302,8 +1302,8 @@ export default function SpotifyMonitorCard({
                 </form>
 
                 {devices.length > 0 && (
-                  <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2">
-                    <div className="text-[10px] font-mono font-bold uppercase text-slate-400">Active Spotify Devices</div>
+                  <div className="p-3 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
+                    <div className="text-[10px] font-mono font-bold uppercase text-[#8a8578]">Active Spotify Devices</div>
                     {devices.map((dev) => (
                       <button
                         type="button"
@@ -1311,15 +1311,15 @@ export default function SpotifyMonitorCard({
                         onClick={() => dev.id && handlePlaybackCommand('transfer_device', dev.id)}
                         className={`w-full p-2 rounded-xl border text-left flex items-center justify-between text-xs ${
                           dev.is_active
-                            ? 'bg-[#1DB954]/15 border-[#1DB954]/40 text-white'
-                            : 'bg-[#0e1017] border-[#222634] text-slate-300'
+                            ? 'bg-[#faf5ee] border-[#1DB954]/40 text-[#16151a]'
+                            : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d]'
                         }`}
                       >
                         <span className="flex items-center gap-2 truncate">
                           {dev.type === 'Smartphone' ? (
                             <Smartphone className="w-3.5 h-3.5 text-[#1DB954]" />
                           ) : (
-                            <Laptop className="w-3.5 h-3.5 text-slate-400" />
+                            <Laptop className="w-3.5 h-3.5 text-[#8a8578]" />
                           )}
                           <span className="truncate font-bold">{dev.name}</span>
                         </span>
@@ -1333,7 +1333,7 @@ export default function SpotifyMonitorCard({
 
             {setupTab === 'link' && (
               <form onSubmit={handleSavePinnedSession} className="space-y-3">
-                <div className="p-3 rounded-2xl bg-[#12141c] border border-[#232734] space-y-2">
+                <div className="p-3 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
                   <label className="block text-[10px] font-mono uppercase text-[#1DB954]">
                     Paste Spotify Track/Playlist Link (Auto-Fetches Cover &amp; Title)
                   </label>
@@ -1343,7 +1343,7 @@ export default function SpotifyMonitorCard({
                       value={spotifyLinkInput}
                       onChange={(e) => setSpotifyLinkInput(e.target.value)}
                       placeholder="https://open.spotify.com/track/..."
-                      className="flex-1 px-3 py-2 rounded-xl bg-[#0e1017] border border-[#232734] text-xs text-white focus:border-[#1DB954] focus:outline-none"
+                      className="flex-1 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#1DB954] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -1358,41 +1358,41 @@ export default function SpotifyMonitorCard({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Track Title</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Track Title</label>
                   <input
                     type="text"
                     value={pinTrack}
                     onChange={(e) => setPinTrack(e.target.value)}
                     placeholder="e.g. Till I Collapse"
-                    className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     required
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Artist</label>
+                    <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Artist</label>
                     <input
                       type="text"
                       value={pinArtist}
                       onChange={(e) => setPinArtist(e.target.value)}
                       placeholder="e.g. Eminem"
-                      className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Tempo (BPM)</label>
+                    <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Tempo (BPM)</label>
                     <input
                       type="number"
                       value={pinBpm}
                       onChange={(e) => setPinBpm(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#14161f] border border-[#232734] text-xs text-white font-mono focus:border-[#ccff00] focus:outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] font-mono focus:border-[#ff5a1f] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-xs uppercase tracking-wider"
+                  className="w-full py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-black text-xs uppercase tracking-wider"
                 >
                   Save &amp; Display Track
                 </button>
