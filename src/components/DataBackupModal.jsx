@@ -89,8 +89,8 @@ export default function DataBackupModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg bg-[#faf5ee] border border-[#e8e0d2] rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[#e8e0d2]">
@@ -116,7 +116,7 @@ export default function DataBackupModal({
           <button
             onClick={() => setActiveTab('data')}
             className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === 'data' ? 'bg-emerald-500 text-black shadow' : 'text-[#8a8578] hover:text-white'
+              activeTab === 'data' ? 'bg-[#ff5a1f] text-white shadow' : 'text-[#8a8578] hover:text-[#16151a]'
             }`}
           >
             Backup & Demo
@@ -124,7 +124,7 @@ export default function DataBackupModal({
           <button
             onClick={() => setActiveTab('profile')}
             className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === 'profile' ? 'bg-emerald-500 text-black shadow' : 'text-[#8a8578] hover:text-white'
+              activeTab === 'profile' ? 'bg-[#ff5a1f] text-white shadow' : 'text-[#8a8578] hover:text-[#16151a]'
             }`}
           >
             Athlete Goals & Profile

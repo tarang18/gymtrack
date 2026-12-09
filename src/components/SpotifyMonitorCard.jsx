@@ -872,7 +872,7 @@ export default function SpotifyMonitorCard({
 
       {/* Active Track Display */}
       {track ? (
-        <div className="mt-3 p-3 rounded-2xl bg-gradient-to-br from-[#121815] to-[#12141c] border border-[#efe8dc] space-y-2.5">
+        <div className="mt-3 p-3 rounded-2xl bg-gradient-to-br from-[#effaf3] to-[#faf5ee] border border-[#1DB954]/30 space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               {track.albumArt ? (
@@ -883,7 +883,7 @@ export default function SpotifyMonitorCard({
                     className="w-12 h-12 rounded-xl object-cover border border-[#efe8dc]"
                   />
                   {track.isPlaying && (
-                    <span className="absolute -bottom-1 -right-1 px-1 py-0.5 rounded bg-[#1DB954] text-black text-[8px] font-black">
+                    <span className="absolute -bottom-1 -right-1 px-1 py-0.5 rounded bg-[#1DB954] text-white text-[8px] font-black shadow-sm">
                       LIVE
                     </span>
                   )}
@@ -929,10 +929,10 @@ export default function SpotifyMonitorCard({
                   <button
                     type="button"
                     onClick={() => handlePlaybackCommand('toggle')}
-                    className="p-2 rounded-xl bg-[#1DB954] text-black hover:bg-[#efe8dc] transition-colors"
+                    className="p-2 rounded-xl bg-[#1DB954] text-white hover:bg-[#17a449] transition-colors shadow-sm"
                     title={track.isPlaying ? 'Pause' : 'Play'}
                   >
-                    {track.isPlaying ? <Pause className="w-3.5 h-3.5 fill-black" /> : <Play className="w-3.5 h-3.5 fill-black" />}
+                    {track.isPlaying ? <Pause className="w-3.5 h-3.5 fill-white" /> : <Play className="w-3.5 h-3.5 fill-white" />}
                   </button>
                   <button
                     type="button"
@@ -948,7 +948,7 @@ export default function SpotifyMonitorCard({
                   href={track.spotifyUrl || 'https://open.spotify.com'}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-2.5 py-1.5 rounded-xl bg-[#1DB954] text-black font-black text-[10px] uppercase flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-xl bg-[#1DB954] text-white hover:bg-[#17a449] font-black text-[10px] uppercase flex items-center gap-1 transition-colors"
                 >
                   <span>Open</span>
                   <ExternalLink className="w-3 h-3" />
@@ -1028,10 +1028,10 @@ export default function SpotifyMonitorCard({
                   <button
                     type="button"
                     onClick={() => handlePlaybackCommand('play_context', pl.uri)}
-                    className="w-5 h-5 rounded-full bg-[#1DB954] text-black flex items-center justify-center"
+                    className="w-5 h-5 rounded-full bg-[#1DB954] text-white flex items-center justify-center shrink-0"
                     title={`Play ${pl.name}`}
                   >
-                    <Play className="w-2.5 h-2.5 fill-black ml-0.5" />
+                    <Play className="w-2.5 h-2.5 fill-white ml-0.5" />
                   </button>
                 )}
                 <a
@@ -1108,7 +1108,7 @@ export default function SpotifyMonitorCard({
       {showSetupModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowSetupModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1123,14 +1123,15 @@ export default function SpotifyMonitorCard({
               </div>
               <button
                 type="button"
+                aria-label="Close Spotify setup"
                 onClick={() => setShowSetupModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-[#efe8dc]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
               {[
                 { id: 'mobile', label: 'Phone Direct' },
                 { id: 'oauth', label: 'Web OAuth' },
@@ -1141,7 +1142,7 @@ export default function SpotifyMonitorCard({
                   type="button"
                   onClick={() => setSetupTab(t.id)}
                   className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
-                    setupTab === t.id ? 'bg-[#1DB954] text-black' : 'text-[#8a8578] hover:text-white'
+                    setupTab === t.id ? 'bg-[#1DB954] text-white shadow-sm' : 'text-[#8a8578] hover:text-[#16151a]'
                   }`}
                 >
                   {t.label}

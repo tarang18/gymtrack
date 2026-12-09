@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Footprints,
   Flame,
@@ -15,6 +16,8 @@ import {
   Radio
 } from 'lucide-react';
 import { apiSyncSteps } from '../utils/apiClient';
+import { AnimatedCounter } from './MotionPrimitives';
+import { launchSunriseConfetti, showSunriseToast } from '../utils/celebrate';
 
 function buildStepSnapshot(prev, steps, goal, strideM, source) {
   const safeSteps = Math.max(0, parseInt(steps, 10) || 0);
@@ -260,9 +263,15 @@ export default function StepTrackerCard({
 
   // Quick manual add helper (+500 or +1000)
   const handleAddManualSteps = (amount) => {
+    const prevSteps = todaySteps?.steps || 0;
+    const goalSteps = todaySteps?.goal || 10000;
     commitStepsUpdate((prev) =>
       buildStepSnapshot(prev, (prev?.steps || 0) + amount, prev?.goal || 10000, strideM, 'manual')
     );
+    showSunriseToast(`+${amount.toLocaleString()} steps added!`);
+    if (prevSteps < goalSteps && prevSteps + amount >= goalSteps) {
+      launchSunriseConfetti(28);
+    }
     if (navigator.vibrate) navigator.vibrate(40);
   };
 
@@ -272,6 +281,7 @@ export default function StepTrackerCard({
     commitStepsUpdate((prev) =>
       buildStepSnapshot(prev, tempSteps, tempGoal, strideM, 'calibrated')
     );
+    showSunriseToast('Step target saved!');
     setShowGoalModal(false);
   };
 
@@ -402,7 +412,7 @@ export default function StepTrackerCard({
                 ? 'bg-[#ff5a1f]/20 border-[#ff5a1f] text-[#ff5a1f] shadow-sm shadow-[#ff5a1f]/30'
                 : sensorStatus === 'needs_tap'
                 ? 'bg-amber-500/15 border-amber-400/60 text-amber-700 animate-pulse'
-                : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] hover:border-[#3b4256]'
+                : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] hover:border-[#ff5a1f]/40'
             }`}
             title="Toggle Live Mobile Accelerometer Sensor"
           >
@@ -520,7 +530,7 @@ export default function StepTrackerCard({
 
           <div className="min-w-0 flex-1">
             <div className="text-4xl font-condensed font-black text-[#16151a] tracking-tight leading-none tabular-nums">
-              {currentSteps.toLocaleString()}
+              <AnimatedCounter value={currentSteps} />
             </div>
             <div className="text-[11px] font-mono font-bold text-[#8a8578] mt-1.5 uppercase">
               / {stepGoal.toLocaleString()} TARGET STEPS
@@ -659,10 +669,10 @@ export default function StepTrackerCard({
       </div>
 
       {/* Phone Health Bridge Modal (Auto-Sensor + Apple Health / Google Fit Import + Shortcut URL) */}
-      {showHealthSyncModal && (
+      {showHealthSyncModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowHealthSyncModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -678,8 +688,10 @@ export default function StepTrackerCard({
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close health sync setup"
                 onClick={() => setShowHealthSyncModal(false)}
-                className="w-8 h-8 rounded-full bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -773,7 +785,7 @@ export default function StepTrackerCard({
               <p className="text-[11px] text-[#8a8578]">
                 Upload an <span className="text-[#16151a]">Apple Health (.xml)</span> or <span className="text-[#16151a]">Google Fit (.csv / .json)</span> export to pull today&apos;s step total.
               </p>
-              <label className="w-full py-2.5 rounded-xl bg-white border border-dashed border-[#343b50] hover:border-[#ff5a1f]/60 text-xs font-mono text-[#4a463d] hover:text-[#ff5a1f] flex items-center justify-center gap-2 cursor-pointer transition-colors">
+              <label className="w-full py-2.5 rounded-xl bg-white border border-dashed border-[#d8cfc0] hover:border-[#ff5a1f]/60 text-xs font-mono text-[#4a463d] hover:text-[#ff5a1f] flex items-center justify-center gap-2 cursor-pointer transition-colors">
                 <Upload className="w-4 h-4" />
                 <span>Choose .xml, .csv, or .json File</span>
                 <input
@@ -785,22 +797,33 @@ export default function StepTrackerCard({
               </label>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Goal & Calibrate Modal */}
-      {showGoalModal && (
+      {showGoalModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowGoalModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative"
           >
-            <h3 className="text-xl font-condensed font-black text-[#16151a] uppercase tracking-wider mb-2 flex items-center gap-2">
-              <Footprints className="w-5 h-5 text-[#ff5a1f]" /> Set Daily Step Target
-            </h3>
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <h3 className="text-xl font-condensed font-black text-[#16151a] uppercase tracking-wider flex items-center gap-2">
+                <Footprints className="w-5 h-5 text-[#ff5a1f]" /> Set Daily Step Target
+              </h3>
+              <button
+                type="button"
+                aria-label="Close goal settings"
+                onClick={() => setShowGoalModal(false)}
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <p className="text-xs text-[#8a8578] mb-4">
               Customize your target steps goal and calibrate with your phone&apos;s Health / Fitness app count.
             </p>
@@ -867,14 +890,15 @@ export default function StepTrackerCard({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* 7-Day History Modal */}
-      {showHistoryModal && (
+      {showHistoryModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowHistoryModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -888,8 +912,10 @@ export default function StepTrackerCard({
                 <p className="text-xs text-[#8a8578]">Consistency history and active distance</p>
               </div>
               <button
+                type="button"
+                aria-label="Close step log"
                 onClick={() => setShowHistoryModal(false)}
-                className="w-8 h-8 rounded-full bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -938,14 +964,15 @@ export default function StepTrackerCard({
             <div className="pt-4 border-t border-[#efe8dc] mt-4 flex justify-end">
               <button
                 onClick={() => setShowHistoryModal(false)}
-                className="px-4 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] text-xs font-bold"
               >
                 Close
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
     </div>
   );
