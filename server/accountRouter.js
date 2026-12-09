@@ -876,14 +876,25 @@ export async function handleAccountAndReportRoutes({
       };
     }
 
+function formatDisplayNameFromEmail(gmail) {
+  const local = String(gmail || '').split('@')[0] || 'Athlete';
+  const cleaned = local.replace(/[._-]+/g, ' ').replace(/\d+/g, ' ').trim();
+  const base = cleaned || local;
+  return base
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ') || 'Athlete';
+}
+
     // Create new isolated persistent account vault tied strictly to this Gmail
     const newId = `u_${randomBytes(8).toString('hex')}`;
     const { salt, hash } = hashPasscode(passcode);
     const sessionToken = randomBytes(24).toString('hex');
     const displayName =
       String(body.name || '').trim() ||
-      gmail.split('@')[0] ||
-      'Athlete';
+      formatDisplayNameFromEmail(gmail);
 
     const newRec = {
       id: newId,

@@ -68,9 +68,9 @@ export default function ProfileManagerModal({
         <div className="p-5 space-y-4 overflow-y-auto">
           <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#ccff00]" />
-              <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
-                {mode === 'create' ? 'New Sub-Profile (This Gmail)' : 'Your Connected Gmail Profile'}
+              <ShieldCheck className="w-5 h-5 text-[#C8F135]" />
+              <h3 className="font-bold text-base text-white">
+                {mode === 'create' ? 'New profile' : 'Account & Profile'}
               </h3>
             </div>
             <button
@@ -85,13 +85,13 @@ export default function ProfileManagerModal({
           {mode === 'list' ? (
             <div className="space-y-3">
               {accountSession?.account?.gmail && (
-                <div className="p-3 rounded-2xl bg-[#12141c] border border-[#ccff00]/30 text-xs text-slate-300 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[#ccff00] font-mono text-[10px] uppercase font-bold">
+                <div className="p-3 rounded-2xl bg-[#1a1d24] border border-white/[0.07] text-xs text-slate-300 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[#C8F135] font-medium text-xs">
                     <Mail className="w-3.5 h-3.5" />
-                    <span>Signed In: {accountSession.account.gmail}</span>
+                    <span>{accountSession.account.gmail}</span>
                   </div>
                   <p className="text-[11px] text-slate-400">
-                    All edits stay strictly inside your connected Gmail vault and never affect other people&apos;s profiles.
+                    Your workouts and nutrition logs stay private to this email.
                   </p>
                 </div>
               )}

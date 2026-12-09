@@ -194,14 +194,11 @@ export default function GymTrackProfileView({
         )}
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-xl font-condensed font-black text-white uppercase tracking-wider">{userProfile?.name || 'Athlete'}</h2>
-            <span className="px-2 py-0.5 rounded-full bg-[#ccff00]/20 border border-[#ccff00]/40 text-[10px] font-black text-[#ccff00] uppercase tracking-wider">
-              PROFILE ONLY
-            </span>
+            <h2 className="text-xl font-bold text-white tracking-tight">{userProfile?.name || 'Athlete'}</h2>
           </div>
           {accountSession?.account?.gmail && (
-            <div className="text-[11px] font-mono text-[#ccff00] mt-0.5 truncate">
-              Connected Gmail: {accountSession.account.gmail}
+            <div className="text-xs text-slate-400 mt-0.5 truncate">
+              {accountSession.account.gmail}
             </div>
           )}
           <div className="flex items-center gap-2.5 mt-1.5 text-xs text-slate-400 font-semibold flex-wrap">
@@ -222,27 +219,27 @@ export default function GymTrackProfileView({
         </div>
       </FlutterCard>
 
-      {/* Profile Scope & Private Gmail Isolation */}
-      <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl space-y-3">
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1a1d26]">
+      {/* Account & Profiles */}
+      <FlutterCard interactive={false} className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#ccff00]" />
-            <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">
-              Isolated Gmail Profile
+            <ShieldCheck className="w-4 h-4 text-[#C8F135]" />
+            <h3 className="font-bold text-white text-base">
+              Account &amp; Profiles
             </h3>
           </div>
           {onOpenProfileModal && (
             <button
               type="button"
               onClick={() => onOpenProfileModal('list')}
-              className="px-3 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-[#ccff00] font-bold text-[11px] uppercase tracking-wider"
+              className="px-3 py-1.5 rounded-xl bg-[#1b1e25] hover:bg-[#222630] border border-white/[0.07] text-[#C8F135] font-semibold text-xs"
             >
-              Switch / Manage
+              Manage
             </button>
           )}
         </div>
         <p className="text-xs text-slate-400 leading-relaxed">
-          All changes you make below apply <strong className="text-white">strictly to your own profile</strong> ({accountSession?.account?.gmail || 'your Gmail'}) and are never shared with or reflected onto other users&apos; accounts.
+          Signed in as <strong className="text-white">{accountSession?.account?.gmail || 'your Gmail'}</strong>. Changes save only to your account.
         </p>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -276,26 +273,26 @@ export default function GymTrackProfileView({
             <button
               type="button"
               onClick={() => onOpenProfileModal('list')}
-              className="px-3 py-2 rounded-2xl bg-[#14161f] border border-[#232734] text-xs font-bold text-slate-400 hover:text-white shrink-0"
+              className="px-3 py-2 rounded-2xl bg-[#1b1e25] border border-white/[0.07] text-xs font-medium text-slate-300 hover:text-white shrink-0"
             >
               Manage All
             </button>
           )}
         </div>
-      </div>
+      </FlutterCard>
 
-      {/* Gmail / Mobile Login, Daily Auto-Save & Precise Report Delivery Card */}
+      {/* Daily Summary & Email Export Card */}
       {onOpenAccountModal && (
-        <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1a1d26]">
+        <FlutterCard interactive={false} className="p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#ccff00]" />
-              <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">
-                Gmail &amp; Mobile Daily Vault
+              <Mail className="w-4 h-4 text-[#C8F135]" />
+              <h3 className="font-bold text-white text-base">
+                Daily Reports &amp; Backup
               </h3>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[10px] font-mono font-bold">
-              {Object.keys(dailyArchives || {}).length || 1} Days Saved
+            <span className="px-2.5 py-0.5 rounded-full bg-[#C8F135]/12 text-[#C8F135] text-xs font-medium">
+              {Object.keys(dailyArchives || {}).length || 1} days saved
             </span>
           </div>
 
@@ -343,13 +340,13 @@ export default function GymTrackProfileView({
             <button
               type="button"
               onClick={() => onOpenAccountModal('vault')}
-              className="py-2.5 px-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1"
+              className="py-2.5 px-2 rounded-xl bg-[#1b1e25] hover:bg-[#222630] border border-white/[0.07] text-slate-200 font-semibold text-xs flex items-center justify-center gap-1"
             >
-              <Archive className="w-3.5 h-3.5 text-[#ccff00]" />
+              <Archive className="w-3.5 h-3.5 text-[#C8F135]" />
               <span>Saved Days</span>
             </button>
           </div>
-        </div>
+        </FlutterCard>
       )}
 
       {/* Persistence & Sync Status Card */}
