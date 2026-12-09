@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Check, Trash2, Users, Sparkles } from 'lucide-react';
+import { X, Plus, Check, Trash2, Users, Sparkles, Mail, ShieldCheck, LogOut, Edit3 } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 
 const AVATAR_COLORS = ['#ccff00', '#22d3ee', '#a855f7', '#fb923c', '#f43f5e', '#10b981'];
@@ -9,9 +9,13 @@ export default function ProfileManagerModal({
   onClose,
   profiles = [],
   activeProfileId,
+  accountSession = null,
   onSwitchProfile,
   onCreateProfile,
   onDeleteProfile,
+  onEditOwnProfile,
+  onSwitchGmailAccount,
+  onSignOut,
   initialMode = 'list' // 'list' | 'create'
 }) {
   const [mode, setMode] = useState(initialMode);
@@ -71,9 +75,9 @@ export default function ProfileManagerModal({
         >
           <div className="flex items-center justify-between pb-3 border-b border-[#1a1d26]">
             <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#ccff00]" />
+              <ShieldCheck className="w-5 h-5 text-[#ccff00]" />
               <h3 className="font-condensed font-black text-lg text-white uppercase tracking-wider">
-                {mode === 'create' ? 'Create Athlete Profile' : 'Switch or Add Profile'}
+                {mode === 'create' ? 'New Sub-Profile (This Gmail)' : 'Your Connected Gmail Profile'}
               </h3>
             </div>
             <button
@@ -87,7 +91,19 @@ export default function ProfileManagerModal({
 
           {mode === 'list' ? (
             <div className="space-y-3">
-              <div className="space-y-2 max-h-[48vh] overflow-y-auto pr-1">
+              {accountSession?.account?.gmail && (
+                <div className="p-3 rounded-2xl bg-[#12141c] border border-[#ccff00]/30 text-xs text-slate-300 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[#ccff00] font-mono text-[10px] uppercase font-bold">
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Signed In: {accountSession.account.gmail}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    All edits stay strictly inside your connected Gmail vault and never affect other people&apos;s profiles.
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
                 {profiles.map((prof) => {
                   const isActive = prof.id === activeProfileId;
                   const pMeta = prof.data?.userProfile || {};
@@ -153,14 +169,41 @@ export default function ProfileManagerModal({
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setMode('create')}
-                className="w-full py-3 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-[#ccff00]/20"
-              >
-                <Plus className="w-4 h-4 stroke-[3]" />
-                <span>Add New Athlete Profile</span>
-              </button>
+              <div className="grid grid-cols-1 gap-2">
+                {onEditOwnProfile && (
+                  <button
+                    type="button"
+                    onClick={() => onEditOwnProfile()}
+                    className="w-full py-3 rounded-2xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-[#ccff00]/20"
+                  >
+                    <Edit3 className="w-4 h-4 stroke-[2.5]" />
+                    <span>Edit My Profile Only</span>
+                  </button>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  {onSwitchGmailAccount && (
+                    <button
+                      type="button"
+                      onClick={() => onSwitchGmailAccount()}
+                      className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-[#ccff00]" />
+                      <span>Gmail Settings</span>
+                    </button>
+                  )}
+                  {onSignOut && (
+                    <button
+                      type="button"
+                      onClick={() => onSignOut()}
+                      className="py-2.5 px-3 rounded-xl bg-[#14161f] hover:bg-rose-500/20 border border-[#232734] text-slate-300 hover:text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Switch Account</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">

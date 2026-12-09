@@ -21,7 +21,8 @@ import {
   apiFetchAppleWatch,
   apiClearAppleWatch,
   apiSyncSteps,
-  getEffectiveBackendOrigin
+  getEffectiveBackendOrigin,
+  getStoredAccountSession
 } from '../utils/apiClient';
 
 function extractAttr(tag, name) {
@@ -565,8 +566,13 @@ export default function AppleWatchSyncCard({
   };
 
   const backendOrigin = getEffectiveBackendOrigin();
-  const webhookUrl = `${backendOrigin}/api/integrations/apple-watch`;
-  const shortcutQueryTemplate = `${webhookUrl}?sync=1&steps=8500&activeCalories=420&avgHeartRate=72&exerciseMinutes=35&sleepHours=7.5`;
+  const accSession = getStoredAccountSession();
+  const authQuery =
+    accSession?.account?.id && accSession?.token
+      ? `accountId=${encodeURIComponent(accSession.account.id)}&token=${encodeURIComponent(accSession.token)}`
+      : '';
+  const webhookUrl = `${backendOrigin}/api/integrations/apple-watch${authQuery ? `?${authQuery}` : ''}`;
+  const shortcutQueryTemplate = `${backendOrigin}/api/integrations/apple-watch?sync=1${authQuery ? `&${authQuery}` : ''}&steps=8500&activeCalories=420&avgHeartRate=72&exerciseMinutes=35&sleepHours=7.5`;
 
   return (
     <div className={`rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}>

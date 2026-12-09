@@ -183,13 +183,18 @@ export default function GymTrackProfileView({
         >
           {(userProfile?.name || 'A').charAt(0).toUpperCase()}
         </div>
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-xl font-condensed font-black text-white uppercase tracking-wider">{userProfile?.name || 'Athlete'}</h2>
             <span className="px-2 py-0.5 rounded-full bg-[#ccff00]/20 border border-[#ccff00]/40 text-[10px] font-black text-[#ccff00] uppercase tracking-wider">
-              TRIBE PRO
+              PROFILE ONLY
             </span>
           </div>
+          {accountSession?.account?.gmail && (
+            <div className="text-[11px] font-mono text-[#ccff00] mt-0.5 truncate">
+              Connected Gmail: {accountSession.account.gmail}
+            </div>
+          )}
           <div className="flex items-center gap-2.5 mt-1.5 text-xs text-slate-400 font-semibold flex-wrap">
             <span className="flex items-center gap-1 text-[#ccff00]">
               <Flame className="w-3.5 h-3.5 text-[#ccff00] fill-current" /> {userProfile?.streak || 1} Day Streak
@@ -208,26 +213,28 @@ export default function GymTrackProfileView({
         </div>
       </div>
 
-      {/* Multi-Profile Switcher & Manager */}
+      {/* Profile Scope & Private Gmail Isolation */}
       <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl space-y-3">
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1a1d26]">
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#ccff00]" />
+            <ShieldCheck className="w-4 h-4 text-[#ccff00]" />
             <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">
-              Athlete Profiles ({profiles.length || 1})
+              Isolated Gmail Profile
             </h3>
           </div>
           {onOpenProfileModal && (
             <button
               type="button"
-              onClick={() => onOpenProfileModal('create')}
-              className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-black text-[11px] uppercase tracking-wider flex items-center gap-1"
+              onClick={() => onOpenProfileModal('list')}
+              className="px-3 py-1.5 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-[#ccff00] font-bold text-[11px] uppercase tracking-wider"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[3]" />
-              <span>Add Profile</span>
+              Switch / Manage
             </button>
           )}
         </div>
+        <p className="text-xs text-slate-400 leading-relaxed">
+          All changes you make below apply <strong className="text-white">strictly to your own profile</strong> ({accountSession?.account?.gmail || 'your Gmail'}) and are never shared with or reflected onto other users&apos; accounts.
+        </p>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {profiles.map((prof) => {
