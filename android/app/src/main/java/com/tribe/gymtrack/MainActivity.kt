@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var stepBridge: PhoneStepBridge
+    private lateinit var spotifyBridge: SpotifyMediaBridge
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private val liveAppUrl = "https://tarang18.github.io/gymtrack/"
     private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
@@ -82,7 +83,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
 
         stepBridge = PhoneStepBridge(this, webView, lifecycleScope)
+        spotifyBridge = SpotifyMediaBridge(this, webView, lifecycleScope)
         webView.addJavascriptInterface(stepBridge, "TribeAndroidBridge")
+        webView.addJavascriptInterface(spotifyBridge, "TribeSpotifyBridge")
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -137,6 +140,8 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 stepBridge.refreshStepsAsync()
+                spotifyBridge.startSessionMonitorIfPermitted()
+                spotifyBridge.refreshPlaybackAsync()
             }
         }
 
@@ -201,11 +206,18 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         stepBridge.startHardwareSensorIfPermitted()
         stepBridge.refreshStepsAsync()
+        spotifyBridge.startSessionMonitorIfPermitted()
+        spotifyBridge.refreshPlaybackAsync()
         webView.evaluateJavascript("window.dispatchEvent(new Event('focus'));", null)
     }
 
     override fun onPause() {
         super.onPause()
         stepBridge.stopHardwareSensor()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        spotifyBridge.stopSessionMonitor()
     }
 }
