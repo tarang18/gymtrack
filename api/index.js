@@ -3,54 +3,74 @@ import { handleApiRoute } from '../server/apiRouter.js';
 import { DEFAULT_DATABASE } from '../src/data/defaultData.js';
 
 const BLOB_PATH = 'gymtrack-db.json';
-let memoryFallbackDb = null;
+const memoryFallbackByScope = new Map();
+
+function resolveBlobPath(scopeKey = 'default') {
+  if (!scopeKey || scopeKey === 'default') return BLOB_PATH;
+  if (scopeKey === 'accounts_index') return 'gymtrack-accounts-index.json';
+  const safe = String(scopeKey).replace(/[^a-zA-Z0-9_-]/g, '');
+  return `accounts/${safe}.json`;
+}
 
 function hasBlobStorage() {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL_OIDC_TOKEN);
 }
 
-async function loadCloudDb() {
+async function loadCloudScope(scopeKey = 'default') {
+  const blobPath = resolveBlobPath(scopeKey);
   if (hasBlobStorage()) {
     try {
-      const result = await get(BLOB_PATH, { access: 'private', useCache: false });
+      const result = await get(blobPath, { access: 'private', useCache: false });
       if (result?.statusCode === 200 && result.stream) {
         const raw = await new Response(result.stream).text();
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          memoryFallbackDb = parsed;
+          memoryFallbackByScope.set(scopeKey, parsed);
           return parsed;
         }
       }
     } catch (err) {
-      console.error('Blob read fallback to default database:', err?.message || err);
+      console.error(`Blob read fallback (${blobPath}):`, err?.message || err);
     }
   }
-
-  if (!memoryFallbackDb) {
-    memoryFallbackDb = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
-  }
-  return JSON.parse(JSON.stringify(memoryFallbackDb));
+  const cached = memoryFallbackByScope.get(scopeKey);
+  return cached ? JSON.parse(JSON.stringify(cached)) : null;
 }
 
-async function saveCloudDb(nextDb) {
-  memoryFallbackDb = JSON.parse(JSON.stringify(nextDb));
-  if (!hasBlobStorage()) return;
+async function loadCloudDb(scopeKey = 'default') {
+  const loaded = await loadCloudScope(scopeKey);
+  if (loaded) return loaded;
+  const seeded = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
+  memoryFallbackByScope.set(scopeKey, seeded);
+  return JSON.parse(JSON.stringify(seeded));
+}
+
+async function saveCloudScope(nextData, scopeKey = 'default') {
+  const blobPath = resolveBlobPath(scopeKey);
+  memoryFallbackByScope.set(scopeKey, JSON.parse(JSON.stringify(nextData)));
+  if (!hasBlobStorage()) return true;
 
   try {
-    await put(BLOB_PATH, JSON.stringify(nextDb, null, 2), {
+    await put(blobPath, JSON.stringify(nextData, null, 2), {
       access: 'private',
       allowOverwrite: true,
       contentType: 'application/json'
     });
+    return true;
   } catch (err) {
-    console.error('Blob write failed:', err?.message || err);
+    console.error(`Blob write failed (${blobPath}):`, err?.message || err);
+    return false;
   }
+}
+
+async function saveCloudDb(nextDb, scopeKey = 'default') {
+  return saveCloudScope(nextDb, scopeKey);
 }
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Tribe-Account, X-Tribe-Token'
 };
 
 async function handleRequest(request) {
@@ -61,11 +81,13 @@ async function handleRequest(request) {
   const url = new URL(request.url);
   const rewrittenPath = url.searchParams.get('path');
   const pathname = rewrittenPath ? `/api/${rewrittenPath.replace(/^\/+/, '')}` : url.pathname;
+  const headersObj = Object.fromEntries(request.headers.entries());
 
   try {
     const result = await handleApiRoute({
       pathname,
       method: request.method,
+      headers: headersObj,
       searchParams: url.searchParams,
       getBody: async () => {
         try {
@@ -76,7 +98,9 @@ async function handleRequest(request) {
         }
       },
       loadDb: loadCloudDb,
-      saveDb: saveCloudDb
+      saveDb: saveCloudDb,
+      loadScope: loadCloudScope,
+      saveScope: saveCloudScope
     });
 
     return Response.json(result.body, {

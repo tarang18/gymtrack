@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadDatabase, saveDatabase } from './database.js';
+import { loadDatabase, saveDatabase, loadScopedDatabase, saveScopedDatabase } from './database.js';
 import { handleApiRoute } from './apiRouter.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -52,7 +52,7 @@ function sendJSON(res, statusCode, data) {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Tribe-Account, X-Tribe-Token'
   });
   res.end(JSON.stringify(data));
 }
@@ -79,7 +79,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Tribe-Account, X-Tribe-Token'
     });
     return res.end();
   }
@@ -92,10 +92,13 @@ const server = http.createServer(async (req, res) => {
       const result = await handleApiRoute({
         pathname,
         method: req.method,
+        headers: req.headers,
         searchParams: url.searchParams,
         getBody: () => parseBody(req),
-        loadDb: () => loadDatabase(),
-        saveDb: (nextDb) => saveDatabase(nextDb)
+        loadDb: (scope = 'default') => loadDatabase(scope),
+        saveDb: (nextDb, scope = 'default') => saveDatabase(nextDb, scope),
+        loadScope: (scope = 'default') => loadScopedDatabase(scope),
+        saveScope: (nextData, scope = 'default') => saveScopedDatabase(nextData, scope)
       });
       return sendJSON(res, result.status, result.body);
     }

@@ -1,7 +1,34 @@
 // Frontend API Client for GymTrack Backend (supports local/Vercel /api + optional custom Cloud Backend URL)
 
 const BACKEND_URL_KEY = 'gymtrack_backend_url';
+const ACCOUNT_SESSION_KEY = 'gymtrack_account_session';
 export const DEFAULT_CLOUD_BACKEND_URL = 'https://gymtrack-tribe.vercel.app';
+
+export function getStoredAccountSession() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(ACCOUNT_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.account?.id && parsed?.token ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAccountSession(session) {
+  if (typeof window === 'undefined') return;
+  if (!session?.account?.id || !session?.token) {
+    localStorage.removeItem(ACCOUNT_SESSION_KEY);
+    return;
+  }
+  localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(session));
+}
+
+export function clearStoredAccountSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(ACCOUNT_SESSION_KEY);
+}
 
 export function getConfiguredBackendUrl() {
   if (typeof window === 'undefined') return '';
@@ -47,16 +74,45 @@ function getApiBase() {
   return '/api';
 }
 
-async function apiRequest(path, options = {}, { fallback = null, logError = false } = {}) {
-  if (isStaticOnlyHost()) return fallback;
+function buildAuthHeaders(extraHeaders = {}) {
+  const session = getStoredAccountSession();
+  const baseHeaders = { ...extraHeaders };
+  if (session?.account?.id && session?.token) {
+    baseHeaders['X-Tribe-Account'] = session.account.id;
+    baseHeaders['X-Tribe-Token'] = session.token;
+  }
+  return baseHeaders;
+}
+
+async function apiRequestDetailed(path, options = {}) {
+  if (isStaticOnlyHost()) return { ok: false, status: 0, error: 'Static host' };
   try {
-    const res = await fetch(`${getApiBase()}${path}`, options);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+    const res = await fetch(`${getApiBase()}${path}`, {
+      ...options,
+      headers: buildAuthHeaders(options.headers || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        data,
+        error: data?.error || `HTTP ${res.status}`
+      };
+    }
+    return { ok: true, status: res.status, data, error: '' };
   } catch (err) {
-    if (logError) console.warn(`API ${path} unavailable, using local storage`, err);
+    return { ok: false, status: 0, data: null, error: err?.message || 'Network unavailable' };
+  }
+}
+
+async function apiRequest(path, options = {}, { fallback = null, logError = false } = {}) {
+  const res = await apiRequestDetailed(path, options);
+  if (!res.ok) {
+    if (logError) console.warn(`API ${path} unavailable (${res.error}), using local storage`);
     return fallback;
   }
+  return res.data;
 }
 
 export function checkBackendHealth() {
@@ -174,4 +230,44 @@ export function apiFetchSpotifyOembed(trackUrl) {
 
 export function apiResetDatabase() {
   return apiRequest('/reset', { method: 'POST' });
+}
+
+export function apiAccountLogin(payload) {
+  return apiRequestDetailed('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export function apiGetAccountSession() {
+  return apiRequestDetailed(`/auth/session?_t=${Date.now()}`, { cache: 'no-store' });
+}
+
+export function apiUpdateAccountContact(payload) {
+  return apiRequestDetailed('/auth/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export function apiSaveDailyReport(payload) {
+  return apiRequestDetailed('/reports/daily-save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export function apiListDailyReports() {
+  return apiRequestDetailed(`/reports/daily-list?_t=${Date.now()}`, { cache: 'no-store' });
+}
+
+export function apiSendDailyReport(payload) {
+  return apiRequestDetailed('/reports/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
 }

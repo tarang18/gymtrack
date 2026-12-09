@@ -14,7 +14,11 @@ import {
   Sparkles,
   Activity,
   Users,
-  Plus
+  Plus,
+  Mail,
+  Phone,
+  Send,
+  Archive
 } from 'lucide-react';
 import {
   syncBackendData,
@@ -36,6 +40,9 @@ export default function GymTrackProfileView({
   onSwitchProfile,
   onDeleteProfile,
   onOpenProfileModal,
+  accountSession = null,
+  dailyArchives = {},
+  onOpenAccountModal,
   allState,
   onResetDatabase,
   onOpenActivityFeed,
@@ -260,6 +267,74 @@ export default function GymTrackProfileView({
           )}
         </div>
       </div>
+
+      {/* Gmail / Mobile Login, Daily Auto-Save & Precise Report Delivery Card */}
+      {onOpenAccountModal && (
+        <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1a1d26]">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#ccff00]" />
+              <h3 className="font-condensed font-black uppercase text-white tracking-wider text-base">
+                Gmail &amp; Mobile Daily Vault
+              </h3>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[10px] font-mono font-bold">
+              {Object.keys(dailyArchives || {}).length || 1} Days Saved
+            </span>
+          </div>
+
+          {accountSession?.account ? (
+            <div className="text-xs font-mono text-slate-300 space-y-1">
+              {accountSession.account.gmail && (
+                <div className="flex items-center gap-2 text-white">
+                  <Mail className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span className="truncate">{accountSession.account.gmail}</span>
+                </div>
+              )}
+              {accountSession.account.phone && (
+                <div className="flex items-center gap-2 text-white">
+                  <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>{accountSession.account.phone}</span>
+                </div>
+              )}
+              <p className="text-[11px] text-slate-400 pt-1">
+                Every day&apos;s calories, macros, workouts &amp; steps auto-archive to your account vault for anytime access.
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">
+              Sign in with your <strong className="text-white">Gmail</strong> or <strong className="text-white">Mobile Number</strong> to save your daily data in your private cloud vault and send structured daily reports anytime.
+            </p>
+          )}
+
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => onOpenAccountModal('account')}
+              className="py-2.5 px-2 rounded-xl bg-[#ccff00] hover:bg-[#bcf000] text-black font-condensed font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{accountSession?.account ? 'Account' : 'Login / Link'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAccountModal('send')}
+              className="py-2.5 px-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-white font-bold text-[11px] flex items-center justify-center gap-1"
+            >
+              <Send className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Send Daily</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAccountModal('vault')}
+              className="py-2.5 px-2 rounded-xl bg-[#14161f] hover:bg-[#1a1e2b] border border-[#232734] text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1"
+            >
+              <Archive className="w-3.5 h-3.5 text-[#ccff00]" />
+              <span>Saved Days</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Persistence & Sync Status Card */}
       <div className="p-5 rounded-3xl bg-[#0c0d12] border border-[#1a1d26] shadow-xl">
