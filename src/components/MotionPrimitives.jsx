@@ -1,28 +1,28 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flame, Dumbbell, Droplets, Sparkles } from 'lucide-react';
+import { Flame, Dumbbell, Droplets, TrendingUp } from 'lucide-react';
 
 export const FLUTTER_SPRING = {
   type: 'spring',
-  stiffness: 420,
-  damping: 34,
+  stiffness: 380,
+  damping: 32,
   mass: 0.85
 };
 
 export const FLUTTER_BOUNCE = {
   type: 'spring',
-  stiffness: 520,
-  damping: 22
+  stiffness: 460,
+  damping: 26
 };
 
 export function FlutterScreen({ children, className = '', screenKey }) {
   return (
     <motion.div
       key={screenKey}
-      initial={{ opacity: 0, y: 12, scale: 0.99 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.99 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
@@ -40,12 +40,12 @@ export function FlutterCard({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.22, delay, ease: [0.22, 1, 0.36, 1] }}
       whileTap={interactive ? { scale: 0.985 } : undefined}
       onClick={onClick}
-      className={`flutter-card relative overflow-hidden rounded-[26px] ${
+      className={`flutter-card relative overflow-hidden rounded-3xl ${
         onClick ? 'cursor-pointer' : ''
       } ${className}`}
       {...props}
@@ -58,7 +58,6 @@ export function FlutterCard({
 export function InteractiveIconButton({
   children,
   className = '',
-  active = false,
   onClick,
   title,
   type = 'button',
@@ -69,45 +68,31 @@ export function InteractiveIconButton({
       type={type}
       title={title}
       onClick={onClick}
-      whileHover={{ scale: 1.06 }}
-      whileTap={{ scale: 0.9 }}
+      whileHover={{ scale: 1.04 }}
+      whileTap={{ scale: 0.92 }}
       transition={FLUTTER_BOUNCE}
       className={`relative select-none touch-manipulation ${className}`}
       {...props}
     >
-      {active && (
-        <motion.span
-          layoutId="iconActiveGlow"
-          className="absolute inset-0 rounded-inherit bg-[#ccff00]/10 pointer-events-none"
-        />
-      )}
       {children}
     </motion.button>
   );
 }
 
 export function AnimatedTribeLogo({ size = 'md', onClick }) {
-  const iconDim = size === 'lg' ? 'w-7 h-7' : 'w-5 h-5';
-  const boxDim = size === 'lg' ? 'w-11 h-11 rounded-2xl' : 'w-8 h-8 rounded-xl';
+  const iconDim = size === 'lg' ? 'w-6 h-6' : 'w-4 h-4';
+  const boxDim = size === 'lg' ? 'w-10 h-10 rounded-2xl' : 'w-8 h-8 rounded-xl';
 
   return (
     <motion.div
       onClick={onClick}
-      whileHover={{ scale: 1.07, rotate: -3 }}
-      whileTap={{ scale: 0.92, rotate: 4 }}
+      whileTap={{ scale: 0.93 }}
       transition={FLUTTER_BOUNCE}
-      className={`relative flex items-center justify-center ${boxDim} bg-gradient-to-br from-[#ccff00]/25 via-[#ccff00]/10 to-cyan-500/15 border border-[#ccff00]/40 shadow-[0_0_18px_rgba(204,255,0,0.2)] cursor-pointer shrink-0 select-none`}
+      className={`flex items-center justify-center ${boxDim} bg-[#C8F135] text-black cursor-pointer shrink-0 select-none`}
     >
-      <motion.svg
-        className={`${iconDim} text-[#ccff00] drop-shadow-[0_0_8px_rgba(204,255,0,0.55)]`}
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        initial={{ pathLength: 0.8, opacity: 0.9 }}
-        animate={{ opacity: 1, scale: [1, 1.05, 1] }}
-        transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <path d="M4 4h16l-7 16h-4l5-12H4V4z" />
-      </motion.svg>
+      <svg className={iconDim} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M5 4h14l-6.2 16H8.8l4.4-12H5V4z" />
+      </svg>
     </motion.div>
   );
 }
@@ -139,7 +124,7 @@ export function AnimatedProgressRing({
   progress = 0,
   size = 64,
   strokeWidth = 5.5,
-  color = '#ccff00',
+  color = '#C8F135',
   trackColor = 'rgba(255,255,255,0.08)',
   children
 }) {
@@ -173,10 +158,7 @@ export function AnimatedProgressRing({
           strokeDasharray={circumference}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: targetOffset }}
-          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            filter: `drop-shadow(0 0 6px ${color}66)`
-          }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
@@ -190,12 +172,8 @@ export function AnimatedFlameIcon({ className = 'w-4 h-4', active = true }) {
   return (
     <motion.span
       className="inline-flex items-center justify-center"
-      animate={
-        active
-          ? { scale: [1, 1.14, 0.98, 1.08, 1], rotate: [0, -4, 3, 0] }
-          : { scale: 1 }
-      }
-      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+      animate={active ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+      transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
     >
       <Flame className={className} />
     </motion.span>
@@ -207,7 +185,7 @@ export function AnimatedDropletIcon({ className = 'w-4 h-4', triggerKey = 0 }) {
     <motion.span
       key={triggerKey}
       className="inline-flex items-center justify-center"
-      initial={triggerKey > 0 ? { scale: 1.35, y: -3 } : false}
+      initial={triggerKey > 0 ? { scale: 1.3, y: -2 } : false}
       animate={{ scale: 1, y: 0 }}
       transition={FLUTTER_BOUNCE}
     >
@@ -216,12 +194,12 @@ export function AnimatedDropletIcon({ className = 'w-4 h-4', triggerKey = 0 }) {
   );
 }
 
-export function AnimatedDumbbellIcon({ className = 'w-5 h-5', active = false }) {
+export function AnimatedDumbbellIcon({ className = 'w-4 h-4', active = false }) {
   return (
     <motion.span
       className="inline-flex items-center justify-center"
-      animate={active ? { rotate: [-8, 8, -5, 0], scale: [1, 1.1, 1] } : {}}
-      transition={active ? { duration: 1.8, repeat: Infinity, repeatDelay: 1.2 } : undefined}
+      animate={active ? { rotate: [-6, 6, 0] } : {}}
+      transition={active ? { duration: 1.6, repeat: Infinity, repeatDelay: 1.5 } : undefined}
     >
       <Dumbbell className={className} />
     </motion.span>
@@ -229,15 +207,7 @@ export function AnimatedDumbbellIcon({ className = 'w-5 h-5', active = false }) 
 }
 
 export function AnimatedSparkIcon({ className = 'w-4 h-4' }) {
-  return (
-    <motion.span
-      className="inline-flex items-center justify-center"
-      animate={{ rotate: [0, 10, -8, 0], scale: [1, 1.12, 1] }}
-      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-    >
-      <Sparkles className={className} />
-    </motion.span>
-  );
+  return <TrendingUp className={className} />;
 }
 
 export function SpringPillTabs({
@@ -249,7 +219,7 @@ export function SpringPillTabs({
 }) {
   return (
     <div
-      className={`relative flex items-center gap-1 p-1 rounded-2xl bg-[#11131b]/95 border border-white/[0.08] shadow-inner ${className}`}
+      className={`relative flex items-center gap-1 p-1 rounded-2xl bg-[#14161A] border border-white/[0.07] ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = activeId === tab.id;
@@ -258,7 +228,7 @@ export function SpringPillTabs({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`relative flex-1 py-2 px-3 rounded-xl text-xs font-condensed font-black uppercase tracking-wider transition-colors z-10 ${
+            className={`relative flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-colors z-10 ${
               isActive ? 'text-black' : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -266,7 +236,7 @@ export function SpringPillTabs({
               <motion.span
                 layoutId={layoutId}
                 transition={FLUTTER_SPRING}
-                className="absolute inset-0 rounded-xl bg-[#ccff00] shadow-[0_4px_16px_rgba(204,255,0,0.3)] -z-10"
+                className="absolute inset-0 rounded-xl bg-[#C8F135] -z-10"
               />
             )}
             <span className="relative z-10">{tab.label}</span>
@@ -285,21 +255,21 @@ export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.16 }}
           onClick={(e) => {
             if (e.target === e.currentTarget && onClose) onClose();
           }}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
         >
           <motion.div
-            initial={{ y: 48, opacity: 0, scale: 0.97 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0, scale: 0.97 }}
+            initial={{ y: 44, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 36, opacity: 0 }}
             transition={FLUTTER_SPRING}
-            className={`w-full ${maxWidth} bg-[#0d0f16] border border-white/[0.09] rounded-t-[30px] sm:rounded-[28px] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col`}
+            className={`w-full ${maxWidth} bg-[#14161A] border border-white/[0.08] rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col`}
           >
             <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
+              <div className="w-10 h-1 rounded-full bg-white/15" />
             </div>
             {children}
           </motion.div>
