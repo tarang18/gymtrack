@@ -23,7 +23,8 @@ import {
   Sliders,
   RotateCcw,
   Plus,
-  ChevronDown
+  ChevronDown,
+  ShieldCheck
 } from 'lucide-react';
 import ExerciseTutorialModal from './ExerciseTutorialModal';
 import StepTrackerCard from './StepTrackerCard';
@@ -46,6 +47,8 @@ export default function GymTrackHome({
   profiles = [],
   activeProfileId,
   onOpenProfileModal,
+  accountSession = null,
+  onOpenAccountModal,
   weeklySplit,
   setWeeklySplit,
   nutritionToday,
@@ -231,14 +234,14 @@ export default function GymTrackHome({
       {/* ========================================================================= */}
       {/* TOP HEADER: BRAND LOGO (77 TRIBE), PROFILE SWITCHER & CONTROLS */}
       {/* ========================================================================= */}
-      <div className="flex items-center justify-between pt-1 gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center justify-between pt-1 gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           {/* Stylized Neon Lime 77 / Chevron Glyph */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <svg className="w-6 h-6 text-[#ccff00]" viewBox="0 0 24 24" fill="currentColor">
+          <div className="flex items-center gap-1 shrink-0">
+            <svg className="w-5 h-5 text-[#ccff00]" viewBox="0 0 24 24" fill="currentColor">
               <path d="M4 4h16l-7 16h-4l5-12H4V4z" />
             </svg>
-            <span className="text-xl font-black tracking-widest text-white uppercase">
+            <span className="text-lg sm:text-xl font-black tracking-widest text-white uppercase">
               TRIBE
             </span>
           </div>
@@ -247,36 +250,48 @@ export default function GymTrackHome({
             <button
               type="button"
               onClick={() => onOpenProfileModal('list')}
-              className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/50 transition-all max-w-[125px]"
+              className="flex items-center gap-1 pl-1 pr-1.5 py-1 rounded-full bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/50 transition-all max-w-[92px] sm:max-w-[125px] min-w-0 shrink"
               title="Switch or add athlete profile"
             >
               <span
-                className="w-5 h-5 rounded-full flex items-center justify-center text-black text-[10px] font-black shrink-0"
+                className="w-4 h-4 rounded-full flex items-center justify-center text-black text-[9px] font-black shrink-0"
                 style={{ backgroundColor: activeProfileColor }}
               >
                 {activeProfileName.charAt(0).toUpperCase()}
               </span>
-              <span className="text-[11px] font-bold text-slate-200 truncate">{activeProfileName}</span>
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-200 truncate">{activeProfileName}</span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {onOpenAccountModal && (
+            <button
+              type="button"
+              onClick={() => onOpenAccountModal(accountSession?.account ? 'send' : 'account')}
+              className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/60 text-[10px] sm:text-[11px] font-condensed font-black uppercase tracking-wider transition-all"
+              title={accountSession?.account ? `Signed in: ${accountSession.account.gmail || accountSession.account.phone}` : 'Login with Gmail or Mobile & Daily Reports'}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#ccff00]" />
+              <span className="text-slate-100">{accountSession?.account ? 'Vault' : 'Login'}</span>
+            </button>
+          )}
+
           {onOpenMobileModal && (
             <button
               onClick={onOpenMobileModal}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/60 text-[#ccff00] text-[11px] font-condensed font-black uppercase tracking-wider transition-all"
+              className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#13161f] hover:bg-[#1a1e2b] border border-[#232733] hover:border-[#ccff00]/60 text-[#ccff00] text-[10px] sm:text-[11px] font-condensed font-black uppercase tracking-wider transition-all"
               title="Download Android APK or Open Mobile QR"
             >
-              <Smartphone className="w-4 h-4 text-[#ccff00]" />
-              <span>Get App</span>
+              <Smartphone className="w-3.5 h-3.5 text-[#ccff00]" />
+              <span>App</span>
             </button>
           )}
 
           <button 
             onClick={onOpenActivityFeed}
-            className="w-10 h-10 rounded-full bg-[#13161f] border border-[#232733] flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#13161f] border border-[#232733] flex items-center justify-center text-slate-300 hover:text-white transition-colors relative"
             title="Activity Log & Audit Trail"
           >
             <Bell className="w-4 h-4 text-slate-300" />
