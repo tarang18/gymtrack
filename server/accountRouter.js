@@ -1,5 +1,7 @@
-import { randomBytes, scryptSync, createHmac, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
+import { encryptSecretJson, signHmacState, verifyHmacState } from './cryptoVault.js';
+import { getSpotifyOAuthSettings } from './spotifyRouter.js';
 import {
   normalizeEmail,
   normalizePhone,
@@ -83,6 +85,7 @@ export function publicAccountView(rec) {
     phone: rec.phone || '',
     avatarUrl: rec.avatarUrl || '',
     authProvider: rec.authProvider || 'passcode',
+    googleProfile: rec.googleProfile || null,
     autoDailySave: rec.autoDailySave !== false,
     deliveryChannel: rec.deliveryChannel || (rec.gmail && rec.phone ? 'both' : rec.gmail ? 'gmail' : 'mobile'),
     customWebhookUrl: rec.customWebhookUrl || '',
@@ -242,38 +245,11 @@ function isAllowedReturnTarget(rawUrl) {
   }
 }
 
-function signOAuthState(payloadObj) {
-  const secret =
-    process.env.GOOGLE_CLIENT_SECRET ||
-    process.env.BLOB_READ_WRITE_TOKEN ||
-    'tribe-local-oauth-state-key';
-  const encoded = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
-  const sig = createHmac('sha256', secret).update(encoded).digest('base64url');
-  return `${encoded}.${sig}`;
-}
-
-function verifyOAuthState(stateStr) {
-  if (!stateStr || typeof stateStr !== 'string' || !stateStr.includes('.')) return null;
-  const [encoded, sig] = stateStr.split('.');
-  const secret =
-    process.env.GOOGLE_CLIENT_SECRET ||
-    process.env.BLOB_READ_WRITE_TOKEN ||
-    'tribe-local-oauth-state-key';
-  const expectedSig = createHmac('sha256', secret).update(encoded).digest('base64url');
-  if (!safeTokenMatch(sig, expectedSig)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-    if (!parsed?.exp || Date.now() > parsed.exp) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-async function verifyGoogleCredentialPayload({ credential, accessToken, googleClientId }) {
+async function verifyGoogleCredentialPayload({ credential, accessToken, googleClientId, fetchFn = fetch }) {
+  let idProfile = null;
   if (credential) {
     const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`;
-    const res = await fetch(url);
+    const res = await fetchFn(url);
     const info = await res.json().catch(() => ({}));
     if (!res.ok || !info?.email) {
       return { error: info?.error_description || 'Invalid Google sign-in token.' };
@@ -285,24 +261,29 @@ async function verifyGoogleCredentialPayload({ credential, accessToken, googleCl
     if (googleClientId && info.aud !== googleClientId) {
       return { error: 'Google token audience mismatch for this app.' };
     }
-    return {
+    idProfile = {
       gmail: normalizeEmail(info.email),
       name: String(info.name || info.given_name || '').trim(),
+      givenName: String(info.given_name || '').trim(),
+      familyName: String(info.family_name || '').trim(),
       picture: String(info.picture || '').trim(),
+      locale: String(info.locale || '').trim(),
+      emailVerified: true,
       sub: String(info.sub || '').trim()
     };
   }
 
   if (accessToken) {
     const [tokenRes, userRes] = await Promise.all([
-      fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`),
-      fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      fetchFn(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`),
+      fetchFn('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${accessToken}` }
       })
     ]);
     const tokenInfo = await tokenRes.json().catch(() => ({}));
     const userInfo = await userRes.json().catch(() => ({}));
     if (!tokenRes.ok || !userRes.ok || !userInfo?.email) {
+      if (idProfile) return idProfile;
       return { error: 'Google access token could not be verified.' };
     }
     if (googleClientId && tokenInfo.aud && tokenInfo.aud !== googleClientId) {
@@ -312,21 +293,31 @@ async function verifyGoogleCredentialPayload({ credential, accessToken, googleCl
       return { error: 'Google account email must be verified.' };
     }
     return {
-      gmail: normalizeEmail(userInfo.email),
-      name: String(userInfo.name || userInfo.given_name || '').trim(),
-      picture: String(userInfo.picture || '').trim(),
-      sub: String(userInfo.sub || '').trim()
+      gmail: idProfile?.gmail || normalizeEmail(userInfo.email),
+      name: String(userInfo.name || idProfile?.name || userInfo.given_name || '').trim(),
+      givenName: String(userInfo.given_name || idProfile?.givenName || '').trim(),
+      familyName: String(userInfo.family_name || idProfile?.familyName || '').trim(),
+      picture: String(userInfo.picture || idProfile?.picture || '').trim(),
+      locale: String(userInfo.locale || idProfile?.locale || '').trim(),
+      emailVerified: true,
+      sub: String(userInfo.sub || idProfile?.sub || '').trim()
     };
   }
 
+  if (idProfile) return idProfile;
   return { error: 'Missing Google sign-in credential.' };
 }
 
 export async function findOrCreateGoogleAccount({
   gmail,
   name = '',
+  givenName = '',
+  familyName = '',
   picture = '',
+  locale = '',
+  emailVerified = true,
   sub = '',
+  googleTokens = null,
   goal = 'maintain',
   avatarColor = '#ccff00',
   loadScope,
@@ -336,6 +327,15 @@ export async function findOrCreateGoogleAccount({
   if (!cleanGmail) {
     return { status: 400, body: { error: 'Google did not provide a valid Gmail address.' } };
   }
+
+  const nextGoogleProfile = {
+    sub: String(sub || '').trim(),
+    emailVerified: Boolean(emailVerified),
+    givenName: String(givenName || '').trim(),
+    familyName: String(familyName || '').trim(),
+    locale: String(locale || '').trim(),
+    picture: String(picture || '').trim()
+  };
 
   const idx = await loadAccountsIndex(loadScope);
   const existingId = idx.emailToId[cleanGmail];
@@ -364,9 +364,26 @@ export async function findOrCreateGoogleAccount({
       rec.authProvider = 'google';
       dirty = true;
     }
+    if (JSON.stringify(rec.googleProfile || {}) !== JSON.stringify(nextGoogleProfile)) {
+      rec.googleProfile = nextGoogleProfile;
+      dirty = true;
+    }
     if (dirty) {
       rec.updatedAt = new Date().toISOString();
       await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
+    }
+
+    if (googleTokens?.access_token) {
+      await saveScope(
+        encryptSecretJson({
+          accessToken: googleTokens.access_token,
+          refreshToken: googleTokens.refresh_token || '',
+          expiresAt: Date.now() + Number(googleTokens.expires_in || 3600) * 1000,
+          scope: googleTokens.scope || 'openid email profile',
+          updatedAt: new Date().toISOString()
+        }),
+        `google_secret_${rec.id}`
+      );
     }
 
     const scopeKey = `acct_${rec.id}`;
@@ -394,6 +411,21 @@ export async function findOrCreateGoogleAccount({
         dailyArchives: {}
       };
     }
+
+    vaultDb.userProfile = {
+      ...(vaultDb.userProfile || {}),
+      name: vaultDb.userProfile?.name || rec.name || name || 'Athlete',
+      givenName: givenName || vaultDb.userProfile?.givenName || '',
+      familyName: familyName || vaultDb.userProfile?.familyName || '',
+      avatarUrl: picture || vaultDb.userProfile?.avatarUrl || rec.avatarUrl || '',
+      locale: locale || vaultDb.userProfile?.locale || ''
+    };
+    if (Array.isArray(vaultDb.profiles) && vaultDb.profiles.length > 0 && picture) {
+      vaultDb.profiles = vaultDb.profiles.map((p, i) =>
+        i === 0 ? { ...p, avatarUrl: p.avatarUrl || picture } : p
+      );
+    }
+
     upsertDailyArchiveOnDb(vaultDb, today, rec);
     await saveScope(vaultDb, scopeKey);
 
@@ -425,6 +457,7 @@ export async function findOrCreateGoogleAccount({
     avatarUrl: picture || '',
     authProvider: 'google',
     googleSub: sub || '',
+    googleProfile: nextGoogleProfile,
     autoDailySave: true,
     deliveryChannel: 'gmail',
     customWebhookUrl: '',
@@ -439,6 +472,19 @@ export async function findOrCreateGoogleAccount({
   idx.emailToId[cleanGmail] = newId;
   await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
 
+  if (googleTokens?.access_token) {
+    await saveScope(
+      encryptSecretJson({
+        accessToken: googleTokens.access_token,
+        refreshToken: googleTokens.refresh_token || '',
+        expiresAt: Date.now() + Number(googleTokens.expires_in || 3600) * 1000,
+        scope: googleTokens.scope || 'openid email profile',
+        updatedAt: new Date().toISOString()
+      }),
+      `google_secret_${newId}`
+    );
+  }
+
   const freshSnap = createFreshProfileSnapshot({
     name: displayName,
     goal,
@@ -449,6 +495,13 @@ export async function findOrCreateGoogleAccount({
     unitSystem: 'metric',
     dailyStepGoal: 10000
   });
+  freshSnap.userProfile = {
+    ...freshSnap.userProfile,
+    givenName: nextGoogleProfile.givenName,
+    familyName: nextGoogleProfile.familyName,
+    avatarUrl: picture || '',
+    locale: nextGoogleProfile.locale
+  };
   const profileId = `profile_${newId}`;
   const seedVault = {
     ...freshSnap,
@@ -495,18 +548,23 @@ export async function handleAccountAndReportRoutes({
   loadScope,
   saveScope,
   appendActivity,
-  verifyGoogleCredential = verifyGoogleCredentialPayload
+  verifyGoogleCredential = verifyGoogleCredentialPayload,
+  fetchFn = fetch
 }) {
-  // 0. Public Auth Config (lets Web & APK discover Google OAuth readiness without rebuild)
+  // 0. Public Auth Config (lets Web & APK discover Google + Spotify 1-Tap readiness without rebuild)
   if (pathname === '/api/auth/config' && method === 'GET') {
     const cfg = getGoogleOAuthSettings(headers);
+    const spCfg = getSpotifyOAuthSettings(headers);
     return {
       status: 200,
       body: {
         googleEnabled: cfg.googleEnabled,
         googleClientId: cfg.googleClientId,
         googleOAuthRedirectReady: cfg.googleOAuthRedirectReady,
+        googleRedirectUri: cfg.redirectUri,
         redirectUri: cfg.redirectUri,
+        spotifyEnabled: spCfg.spotifyEnabled,
+        spotifyRedirectUri: spCfg.spotifyRedirectUri,
         jsOrigin: 'https://tarang18.github.io',
         capabilities: getServerCapabilities()
       }
@@ -530,7 +588,8 @@ export async function handleAccountAndReportRoutes({
     const verified = await verifyGoogleCredential({
       credential: body.credential || body.idToken || '',
       accessToken: body.accessToken || '',
-      googleClientId: cfg.googleClientId
+      googleClientId: cfg.googleClientId,
+      fetchFn
     });
     if (verified.error) {
       return { status: 401, body: { error: verified.error } };
@@ -539,7 +598,11 @@ export async function handleAccountAndReportRoutes({
     return findOrCreateGoogleAccount({
       gmail: verified.gmail,
       name: verified.name,
+      givenName: verified.givenName || '',
+      familyName: verified.familyName || '',
       picture: verified.picture,
+      locale: verified.locale || '',
+      emailVerified: verified.emailVerified !== false,
       sub: verified.sub,
       goal: body.goal || 'maintain',
       avatarColor: body.avatarColor || '#ccff00',
@@ -567,7 +630,7 @@ export async function handleAccountAndReportRoutes({
       ? rawReturnTo
       : 'https://tarang18.github.io/gymtrack/';
 
-    const state = signOAuthState({
+    const state = signHmacState({
       returnTo,
       platform,
       exp: Date.now() + 10 * 60 * 1000
@@ -593,7 +656,7 @@ export async function handleAccountAndReportRoutes({
     const code = searchParams?.get('code') || '';
     const state = searchParams?.get('state') || '';
     const oauthErr = searchParams?.get('error') || '';
-    const parsedState = verifyOAuthState(state);
+    const parsedState = verifyHmacState(state);
     const returnTo =
       parsedState?.returnTo && isAllowedReturnTarget(parsedState.returnTo)
         ? parsedState.returnTo
@@ -620,7 +683,7 @@ export async function handleAccountAndReportRoutes({
     }
 
     try {
-      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      const tokenRes = await fetchFn('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -642,7 +705,9 @@ export async function handleAccountAndReportRoutes({
 
       const verified = await verifyGoogleCredential({
         credential: tokens.id_token,
-        googleClientId: cfg.googleClientId
+        accessToken: tokens.access_token || '',
+        googleClientId: cfg.googleClientId,
+        fetchFn
       });
       if (verified.error) {
         return {
@@ -655,8 +720,13 @@ export async function handleAccountAndReportRoutes({
       const loginResult = await findOrCreateGoogleAccount({
         gmail: verified.gmail,
         name: verified.name,
+        givenName: verified.givenName || '',
+        familyName: verified.familyName || '',
         picture: verified.picture,
+        locale: verified.locale || '',
+        emailVerified: verified.emailVerified !== false,
         sub: verified.sub,
+        googleTokens: tokens,
         loadScope,
         saveScope
       });

@@ -7,6 +7,7 @@ import {
   upsertDailyArchiveOnDb,
   handleAccountAndReportRoutes
 } from './accountRouter.js';
+import { handleSpotifyOAuthRoutes } from './spotifyRouter.js';
 
 function appendActivity(db, event) {
   if (!Array.isArray(db.activityLogs)) {
@@ -73,7 +74,8 @@ export async function handleApiRoute({
   saveDb: rawSaveDb,
   loadScope,
   saveScope,
-  verifyGoogleCredential
+  verifyGoogleCredential,
+  fetchFn = fetch
 }) {
   const effectiveLoadScope = loadScope || (async (scope = 'default') => (scope === 'default' ? rawLoadDb() : null));
   const effectiveSaveScope = saveScope || (async (data, scope = 'default') => rawSaveDb(data, scope));
@@ -88,9 +90,26 @@ export async function handleApiRoute({
       loadScope: effectiveLoadScope,
       saveScope: effectiveSaveScope,
       appendActivity,
-      verifyGoogleCredential
+      verifyGoogleCredential,
+      fetchFn
     });
     if (accountResult) return accountResult;
+  }
+
+  if (pathname.startsWith('/api/integrations/spotify/')) {
+    const spotifyOAuthResult = await handleSpotifyOAuthRoutes({
+      pathname,
+      method,
+      headers,
+      searchParams,
+      getBody,
+      loadScope: effectiveLoadScope,
+      saveScope: effectiveSaveScope,
+      resolveAccountSession,
+      appendActivity,
+      fetchFn
+    });
+    if (spotifyOAuthResult) return spotifyOAuthResult;
   }
 
   const resolvedSession = await resolveAccountSession({
@@ -634,9 +653,10 @@ export async function handleApiRoute({
     }
     if (method === 'POST') {
       const body = await getBody();
+      const { accessToken: _a, refreshToken: _r, ...safeBody } = body || {};
       const nextSpotify = {
         ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
-        ...body,
+        ...safeBody,
         lastSyncedAt: new Date().toISOString()
       };
       db.spotifyState = nextSpotify;
