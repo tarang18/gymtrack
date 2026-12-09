@@ -15,9 +15,17 @@ import AnalyticsView from './components/AnalyticsView';
 import FloatingRestTimer from './components/FloatingRestTimer';
 import ConfirmDialog from './components/ConfirmDialog';
 import ProfileManagerModal from './components/ProfileManagerModal';
+import AccountSyncModal from './components/AccountSyncModal';
 
-import { fetchBackendData, syncBackendData, logActivityToBackend, apiResetDatabase } from './utils/apiClient';
+import {
+  fetchBackendData,
+  syncBackendData,
+  logActivityToBackend,
+  apiResetDatabase,
+  getStoredAccountSession
+} from './utils/apiClient';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from './data/defaultData';
+import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
 
 export default function App() {
   // Master State loaded from backend or local fallback
@@ -110,6 +118,16 @@ export default function App() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
   const [profileModalState, setProfileModalState] = useState({ isOpen: false, mode: 'list' });
+  const [accountModalState, setAccountModalState] = useState({ isOpen: false, tab: 'account' });
+  const [accountSession, setAccountSession] = useState(() => getStoredAccountSession());
+  const [dailyArchives, setDailyArchives] = useState(() => {
+    try {
+      const saved = localStorage.getItem('gymtrack_daily_archives');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
   const [activeProfileId, setActiveProfileId] = useState(() => localStorage.getItem('gymtrack_active_profile_id') || 'profile_1');
   const [profiles, setProfiles] = useState(() => {
     try {
@@ -173,6 +191,8 @@ export default function App() {
   activeProfileIdRef.current = activeProfileId;
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
+  const dailyArchivesRef = useRef(dailyArchives);
+  dailyArchivesRef.current = dailyArchives;
 
   const computeSyncFingerprint = useCallback((obj) => {
     try {
@@ -407,6 +427,12 @@ export default function App() {
         setProfiles(data.profiles);
         localStorage.setItem('gymtrack_profiles', JSON.stringify(data.profiles));
       }
+      if (data.dailyArchives && typeof data.dailyArchives === 'object') {
+        const merged = { ...(dailyArchivesRef.current || {}), ...data.dailyArchives };
+        dailyArchivesRef.current = merged;
+        setDailyArchives(merged);
+        localStorage.setItem('gymtrack_daily_archives', JSON.stringify(merged));
+      }
       if (data.activeProfileId) {
         activeProfileIdRef.current = data.activeProfileId;
         setActiveProfileId(data.activeProfileId);
@@ -418,6 +444,40 @@ export default function App() {
       hasHydratedRef.current = true;
     }
   }, [applySnapshotToState, computeSyncFingerprint]);
+
+  const handleHydrateDatabaseFromAccount = useCallback(
+    (accountDb) => {
+      if (!accountDb || typeof accountDb !== 'object') return;
+      suppressNextUploadRef.current = true;
+      lastSyncedFingerprintRef.current = computeSyncFingerprint(accountDb);
+
+      if (Array.isArray(accountDb.profiles) && accountDb.profiles.length > 0) {
+        profilesRef.current = accountDb.profiles;
+        setProfiles(accountDb.profiles);
+        localStorage.setItem('gymtrack_profiles', JSON.stringify(accountDb.profiles));
+      }
+      if (accountDb.activeProfileId) {
+        activeProfileIdRef.current = accountDb.activeProfileId;
+        setActiveProfileId(accountDb.activeProfileId);
+        localStorage.setItem('gymtrack_active_profile_id', accountDb.activeProfileId);
+      }
+      if (accountDb.dailyArchives && typeof accountDb.dailyArchives === 'object') {
+        dailyArchivesRef.current = accountDb.dailyArchives;
+        setDailyArchives(accountDb.dailyArchives);
+        localStorage.setItem('gymtrack_daily_archives', JSON.stringify(accountDb.dailyArchives));
+      }
+      applySnapshotToState(accountDb);
+    },
+    [applySnapshotToState, computeSyncFingerprint]
+  );
+
+  const handleUpsertDailyArchive = useCallback((dateKey, reportObj) => {
+    if (!dateKey || !reportObj) return;
+    const next = { ...(dailyArchivesRef.current || {}), [dateKey]: reportObj };
+    dailyArchivesRef.current = next;
+    setDailyArchives(next);
+    localStorage.setItem('gymtrack_daily_archives', JSON.stringify(next));
+  }, []);
 
   useEffect(() => {
     pullFromBackend();
@@ -534,12 +594,29 @@ export default function App() {
     localStorage.setItem('gymtrack_profiles', JSON.stringify(syncedProfiles));
     localStorage.setItem('gymtrack_active_profile_id', activeProfileIdRef.current);
 
+    // Maintain daily saved ledger snapshot for today without feedback loops
+    const todayKey = getTodayIsoDate();
+    const todayBuilt = buildDailyReport(snapshot, todayKey, accountSession?.account || {});
+    const prevToday = dailyArchivesRef.current?.[todayKey];
+    const nextArchives = { ...(dailyArchivesRef.current || {}), [todayKey]: todayBuilt };
+    const stripSavedAt = (obj) => {
+      if (!obj?.structured) return '';
+      const { savedAt: _ignored, ...rest } = obj.structured;
+      return JSON.stringify(rest);
+    };
+    if (stripSavedAt(prevToday) !== stripSavedAt(todayBuilt)) {
+      dailyArchivesRef.current = nextArchives;
+      setDailyArchives(nextArchives);
+      localStorage.setItem('gymtrack_daily_archives', JSON.stringify(nextArchives));
+    }
+
     if (!hasHydratedRef.current) return;
 
     const fullSnapshot = {
       ...snapshot,
       activeProfileId: activeProfileIdRef.current,
-      profiles: syncedProfiles
+      profiles: syncedProfiles,
+      dailyArchives: dailyArchivesRef.current
     };
     const localFingerprint = computeSyncFingerprint(fullSnapshot);
     if (suppressNextUploadRef.current) {
@@ -806,6 +883,8 @@ export default function App() {
             profiles={profiles}
             activeProfileId={activeProfileId}
             onOpenProfileModal={(mode = 'list') => setProfileModalState({ isOpen: true, mode })}
+            accountSession={accountSession}
+            onOpenAccountModal={(tab = 'account') => setAccountModalState({ isOpen: true, tab })}
             weeklySplit={weeklySplit}
             setWeeklySplit={setWeeklySplit}
             nutritionToday={nutritionToday}
@@ -995,6 +1074,9 @@ export default function App() {
               onSwitchProfile={handleSwitchProfile}
               onDeleteProfile={handleDeleteProfile}
               onOpenProfileModal={(mode = 'list') => setProfileModalState({ isOpen: true, mode })}
+              accountSession={accountSession}
+              dailyArchives={dailyArchives}
+              onOpenAccountModal={(tab = 'account') => setAccountModalState({ isOpen: true, tab })}
               allState={{
                 userProfile,
                 weeklySplit,
@@ -1103,6 +1185,27 @@ export default function App() {
         onSwitchProfile={handleSwitchProfile}
         onCreateProfile={handleCreateProfile}
         onDeleteProfile={handleDeleteProfile}
+      />
+
+      {/* Gmail & Mobile Number Login, Daily Vault & Report Delivery Modal */}
+      <AccountSyncModal
+        isOpen={accountModalState.isOpen}
+        initialTab={accountModalState.tab}
+        onClose={() => setAccountModalState({ isOpen: false, tab: 'account' })}
+        accountSession={accountSession}
+        onAccountSessionChange={(sess) => {
+          setAccountSession(sess);
+          if (!sess) pullFromBackend();
+        }}
+        onHydrateDatabaseFromAccount={handleHydrateDatabaseFromAccount}
+        currentSnapshot={{
+          ...buildCurrentSnapshot(),
+          activeProfileId,
+          profiles,
+          dailyArchives
+        }}
+        dailyArchives={dailyArchives}
+        onUpsertDailyArchive={handleUpsertDailyArchive}
       />
 
     </div>
