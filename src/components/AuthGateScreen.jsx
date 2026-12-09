@@ -52,6 +52,7 @@ export default function AuthGateScreen({
     googleOAuthRedirectReady: false
   });
   const googleTokenClientRef = useRef(null);
+  const gmailInputRef = useRef(null);
 
   const completeSessionLogin = (data) => {
     clearAllUserDataStorage({ clearSession: false });
@@ -198,7 +199,8 @@ export default function AuthGateScreen({
   const handleGoogleContinue = () => {
     setErrorMsg('');
     if (!authConfig.googleEnabled) {
-      setErrorMsg('Google 1-tap sign-in requires GOOGLE_CLIENT_ID on the server. Enter your Gmail & passcode below to continue now.');
+      setErrorMsg('Google popup sign-in isn’t activated on the server yet. Enter your Gmail address and any 4+ character passcode right below to sign in or create your profile in 1 step.');
+      gmailInputRef.current?.focus();
       return;
     }
     const isAndroidApp = Boolean(
@@ -335,6 +337,7 @@ export default function AuthGateScreen({
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  ref={gmailInputRef}
                   type="email"
                   autoComplete="email"
                   value={gmail}
