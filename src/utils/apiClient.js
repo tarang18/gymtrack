@@ -30,6 +30,37 @@ export function clearStoredAccountSession() {
   localStorage.removeItem(ACCOUNT_SESSION_KEY);
 }
 
+const USER_DATA_STORAGE_KEYS = [
+  'gymtrack_profile',
+  'gymtrack_weekly_split',
+  'gymtrack_nutrition',
+  'gymtrack_nutrition_logs',
+  'gymtrack_ai_suggestion',
+  'gymtrack_weight_logs',
+  'gymtrack_workout_logs',
+  'gymtrack_prs',
+  'gymtrack_activity_logs',
+  'gymtrack_measurements',
+  'gymtrack_photos',
+  'gymtrack_today_steps',
+  'gymtrack_step_logs',
+  'gymtrack_custom_routines',
+  'gymtrack_spotify_state',
+  'gymtrack_apple_watch',
+  'gymtrack_profiles',
+  'gymtrack_active_profile_id',
+  'gymtrack_daily_archives',
+  'gymtrack_active_workout'
+];
+
+export function clearAllUserDataStorage({ clearSession = true } = {}) {
+  if (typeof window === 'undefined') return;
+  if (clearSession) localStorage.removeItem(ACCOUNT_SESSION_KEY);
+  for (const key of USER_DATA_STORAGE_KEYS) {
+    localStorage.removeItem(key);
+  }
+}
+
 export function getConfiguredBackendUrl() {
   if (typeof window === 'undefined') return '';
   return (localStorage.getItem(BACKEND_URL_KEY) || '').trim().replace(/\/+$/, '');
@@ -119,12 +150,18 @@ export function checkBackendHealth() {
   return apiRequest('/health');
 }
 
-export function fetchBackendData({ cacheBust = true } = {}) {
+export async function fetchBackendData({ cacheBust = true } = {}) {
+  if (!getStoredAccountSession()) return null;
   const path = cacheBust ? `/data?_t=${Date.now()}` : '/data';
-  return apiRequest(path, { cache: 'no-store' }, { logError: true });
+  const res = await apiRequestDetailed(path, { cache: 'no-store' });
+  if (res.status === 401) {
+    return { __unauthorized: true };
+  }
+  return res.ok ? res.data : null;
 }
 
 export function syncBackendData(payload) {
+  if (!getStoredAccountSession()) return Promise.resolve(null);
   return apiRequest('/sync', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
