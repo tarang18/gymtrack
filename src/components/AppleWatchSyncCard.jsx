@@ -624,28 +624,28 @@ export default function AppleWatchSyncCard({
 
       {/* Vitals Grid — shows real fetched data or '--' when unconnected */}
       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
+        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
           <HeartPulse className="w-3.5 h-3.5 text-rose-400 mx-auto mb-1" />
           <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.avgHeartRate !== null ? w.avgHeartRate : '--'}
           </div>
           <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Avg BPM</div>
         </div>
-        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
+        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
           <Flame className="w-3.5 h-3.5 text-orange-400 mx-auto mb-1" />
           <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.activeCalories !== null ? w.activeCalories : '--'}
           </div>
           <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Active Cal</div>
         </div>
-        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
+        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
           <Clock className="w-3.5 h-3.5 text-[#ff5a1f] mx-auto mb-1" />
           <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.exerciseMinutes !== null ? `${w.exerciseMinutes}m` : '--'}
           </div>
           <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Exercise</div>
         </div>
-        <div className="p-2 rounded-xl bg-white border border-[#1e222f]">
+        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
           <Moon className="w-3.5 h-3.5 text-indigo-400 mx-auto mb-1" />
           <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
             {isRealSynced && w.sleepHours !== null ? `${w.sleepHours}h` : '--'}
@@ -658,7 +658,7 @@ export default function AppleWatchSyncCard({
       {showExtractModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowExtractModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -675,13 +675,13 @@ export default function AppleWatchSyncCard({
                 type="button"
                 aria-label="Close Apple Watch setup"
                 onClick={() => setShowExtractModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-[#efe8dc]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
               {[
                 { id: 'wifi', label: 'Wi-Fi Webhook' },
                 { id: 'import', label: 'Import File' },
@@ -692,7 +692,7 @@ export default function AppleWatchSyncCard({
                   type="button"
                   onClick={() => setModalTab(t.id)}
                   className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
-                    modalTab === t.id ? 'bg-cyan-500 text-black' : 'text-[#8a8578] hover:text-white'
+                    modalTab === t.id ? 'bg-[#0e9f8f] text-white shadow-sm' : 'text-[#8a8578] hover:text-[#16151a]'
                   }`}
                 >
                   {t.label}
@@ -740,7 +740,7 @@ export default function AppleWatchSyncCard({
                     </button>
                   </div>
 
-                  <div className="pt-1 border-t border-[#1e222f] space-y-1.5">
+                  <div className="pt-1 border-t border-[#efe8dc] space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-mono text-[#8a8578]">2. Easy 1-Action Apple Shortcut GET URL:</span>
                       <button
@@ -766,7 +766,7 @@ export default function AppleWatchSyncCard({
                   type="button"
                   onClick={handleCheckCloudWebhook}
                   disabled={checkingWebhook}
-                  className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl bg-[#0e9f8f] hover:bg-[#0c897b] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${checkingWebhook ? 'animate-spin' : ''}`} />
                   <span>{checkingWebhook ? 'Checking Cloud...' : 'Check Cloud for Real Watch Push'}</span>
@@ -782,7 +782,7 @@ export default function AppleWatchSyncCard({
                 <p className="text-[11px] text-[#8a8578] leading-relaxed">
                   Reads genuine Apple Health `<code className="text-[#0e9f8f]">&lt;Record&gt;</code>` metrics directly from <code className="text-[#0e9f8f]">export.zip</code> or <code className="text-[#0e9f8f]">export.xml</code>, <strong>Health Auto Export</strong> <code className="text-[#0e9f8f]">.json</code>, or <code className="text-[#0e9f8f]">.csv</code>.
                 </p>
-                <label className="w-full py-3 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                <label className="w-full py-3 px-3 rounded-xl bg-[#0e9f8f] hover:bg-[#0c897b] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-sm">
                   <Upload className="w-4 h-4" />
                   <span>{extracting ? 'Extracting Health Records...' : 'Select export.zip / .xml / .json / .csv'}</span>
                   <input type="file" accept=".zip,.xml,.json,.csv" onChange={handleFileUpload} className="hidden" />

@@ -577,7 +577,7 @@ export default function WeightTrackerView({
 
       {/* Log Weigh-In Modal */}
       {showLogModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative">
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
               <Scale className="w-5 h-5 text-[#ff5a1f]" /> Log Daily Weigh-In
@@ -682,7 +682,7 @@ export default function WeightTrackerView({
 
       {/* Modal: Edit Athlete Height */}
       {showHeightModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white border border-[#efe8dc] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative">
             <button
               onClick={() => setShowHeightModal(false)}

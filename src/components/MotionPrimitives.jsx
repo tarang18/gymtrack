@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Dumbbell, Droplets, TrendingUp } from 'lucide-react';
@@ -16,20 +16,25 @@ export const FLUTTER_BOUNCE = {
   damping: 22
 };
 
-export function AnimatedCounter({ value = 0, duration = 950, suffix = '', decimals = 0, className = '' }) {
+export function AnimatedCounter({ value = 0, duration = 650, suffix = '', decimals = 0, className = '' }) {
   const numericTarget = Number(value) || 0;
   const [displayVal, setDisplayVal] = useState(numericTarget);
+  const fromRef = useRef(0);
 
   useEffect(() => {
+    const startVal = fromRef.current;
     let rafId = 0;
     const start = performance.now();
     const step = (now) => {
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 4);
-      const current = numericTarget * eased;
+      const current = startVal + (numericTarget - startVal) * eased;
+      fromRef.current = current;
       setDisplayVal(decimals > 0 ? Number(current.toFixed(decimals)) : Math.round(current));
       if (progress < 1) {
         rafId = requestAnimationFrame(step);
+      } else {
+        fromRef.current = numericTarget;
       }
     };
     rafId = requestAnimationFrame(step);
@@ -76,7 +81,8 @@ export function FlutterCard({
       initial={{ opacity: 0, y: 14, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.32, delay, ease: [0.3, 1.4, 0.5, 1] }}
-      whileTap={interactive ? { scale: 0.982 } : undefined}
+      whileHover={interactive ? { y: -2, transition: FLUTTER_SPRING } : undefined}
+      whileTap={interactive ? { scale: 0.98 } : undefined}
       onClick={onClick}
       className={`flutter-card relative overflow-hidden ${
         onClick ? 'cursor-pointer' : ''
@@ -101,8 +107,8 @@ export function InteractiveIconButton({
       type={type}
       title={title}
       onClick={onClick}
-      whileHover={{ scale: 1.04 }}
-      whileTap={{ scale: 0.92 }}
+      whileHover={{ scale: 1.06, rotate: -1.5 }}
+      whileTap={{ scale: 0.91 }}
       transition={FLUTTER_BOUNCE}
       className={`relative select-none touch-manipulation ${className}`}
       {...props}

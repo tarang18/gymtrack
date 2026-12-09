@@ -18,7 +18,7 @@ export default function ConfirmDialog({
   return (
     <div
       onClick={onCancel}
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}

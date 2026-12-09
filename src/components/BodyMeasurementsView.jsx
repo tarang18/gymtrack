@@ -336,7 +336,7 @@ export default function BodyMeasurementsView({
 
       {/* Log Measurement Modal */}
       {showLogModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
               <Ruler className="w-5 h-5 text-[#ff5a1f] font-bold" /> Log Body Circumference ({unitLabel})

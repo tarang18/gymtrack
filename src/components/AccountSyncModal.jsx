@@ -343,7 +343,7 @@ export default function AccountSyncModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -521,7 +521,7 @@ export default function AccountSyncModal({
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="px-3 py-2 rounded-xl bg-[#faf5ee] hover:bg-rose-500/20 text-[#4a463d] hover:text-rose-600 border border-[#2a2f40] text-xs font-bold flex items-center gap-1 shrink-0"
+                className="px-3 py-2 rounded-xl bg-[#faf5ee] hover:bg-rose-500/20 text-[#4a463d] hover:text-rose-600 border border-[#efe8dc] text-xs font-bold flex items-center gap-1 shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>

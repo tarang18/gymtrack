@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { 
   Dumbbell, 
@@ -712,7 +713,7 @@ export default function GymTrackHome({
               onClick={() => onStartWorkout(activeDaySplit)}
               className="px-3.5 py-1.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs flex items-center gap-1"
             >
-              <Play className="w-3 h-3 fill-black" />
+              <Play className="w-3 h-3 fill-white" />
               <span>{aiSuggestion.actionText || 'Start'}</span>
             </motion.button>
           </div>
@@ -745,7 +746,7 @@ export default function GymTrackHome({
                 key={meal.id}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => onNavigateTab('nutrition')}
-                className="p-3.5 rounded-2xl flutter-card hover:border-white/[0.14] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                className="p-3.5 rounded-2xl flutter-card hover:border-[#ff5a1f]/40 flex items-center justify-between gap-3 cursor-pointer transition-colors"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#faf5ee] shrink-0 flex items-center justify-center text-[#ff5a1f]">
@@ -775,27 +776,29 @@ export default function GymTrackHome({
       {/* ========================================================================= */}
       {/* EXERCISES & VIDEO PREVIEW MODAL */}
       {/* ========================================================================= */}
-      {showRoutinePreview && (
-        <div 
+      {showRoutinePreview && (typeof document !== 'undefined' ? createPortal(
+        <div
           onClick={() => setShowRoutinePreview(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[#faf5ee] border border-[#232733] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+            className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
           >
-            <div className="p-4 bg-white border-b border-[#232733] flex items-center justify-between">
+            <div className="p-4 bg-white border-b border-[#efe8dc] flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-black uppercase text-[#ff5a1f] tracking-wider">
-                  Workout Tutorials & Biomechanics
+                  Workout Tutorials &amp; Biomechanics
                 </span>
                 <h3 className="text-lg font-black text-[#16151a] uppercase tracking-tight">
                   {activeDaySplit.focus} Day Routine
                 </h3>
               </div>
-              <button 
+              <button
+                type="button"
+                aria-label="Close workout preview"
                 onClick={() => setShowRoutinePreview(false)}
-                className="w-8 h-8 rounded-full bg-[#faf5ee] hover:bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a] flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#4a463d] hover:text-[#16151a] flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -813,7 +816,7 @@ export default function GymTrackHome({
                   <div 
                     key={exId}
                     onClick={() => setSelectedTutorial(ex)}
-                    className="p-3 rounded-2xl bg-white border border-[#232733] hover:border-[#ff5a1f]/40 flex items-center justify-between gap-3 cursor-pointer group transition-all"
+                    className="p-3 rounded-2xl bg-[#faf5ee]/60 border border-[#efe8dc] hover:border-[#ff5a1f]/40 flex items-center justify-between gap-3 cursor-pointer group transition-all"
                   >
                     <div className="flex items-center gap-3">
                       <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#faf5ee] shrink-0">
@@ -841,7 +844,7 @@ export default function GymTrackHome({
               })}
             </div>
 
-            <div className="p-4 bg-white border-t border-[#232733] flex items-center justify-between">
+            <div className="p-4 bg-white border-t border-[#efe8dc] flex items-center justify-between">
               <button
                 onClick={() => setShowRoutinePreview(false)}
                 className="px-4 py-2 rounded-xl bg-[#faf5ee] text-[#4a463d] font-bold text-xs"
@@ -859,8 +862,9 @@ export default function GymTrackHome({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Tutorial Video Modal */}
       {selectedTutorial && (
@@ -871,20 +875,22 @@ export default function GymTrackHome({
       )}
 
       {/* Split Editor Modal */}
-      {showSplitEditor && (
-        <div 
+      {showSplitEditor && (typeof document !== 'undefined' ? createPortal(
+        <div
           onClick={() => setShowSplitEditor(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[#faf5ee] border border-[#232733] rounded-3xl p-5 shadow-2xl animate-scale-up space-y-4"
+            className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-5 shadow-2xl animate-scale-up space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#232733]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <h3 className="font-black text-[#16151a] text-base uppercase">Customize Weekly Training Split</h3>
-              <button 
+              <button
+                type="button"
+                aria-label="Close weekly split editor"
                 onClick={() => setShowSplitEditor(false)}
-                className="w-8 h-8 rounded-full bg-[#faf5ee] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -892,7 +898,7 @@ export default function GymTrackHome({
 
             <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
               {tempSplit.map((item, idx) => (
-                <div key={idx} className="p-3 rounded-2xl bg-white border border-[#232733] flex items-center justify-between gap-3">
+                <div key={idx} className="p-3 rounded-2xl bg-[#faf5ee]/60 border border-[#efe8dc] flex items-center justify-between gap-3">
                   <span className="font-black text-sm text-[#16151a] font-mono w-12">{item.day}</span>
                   <input
                     type="text"
@@ -930,6 +936,7 @@ export default function GymTrackHome({
               <button
                 onClick={() => {
                   setWeeklySplit(tempSplit);
+                  showSunriseToast('Weekly split updated!');
                   setShowSplitEditor(false);
                 }}
                 className="px-5 py-2 rounded-xl bg-[#ff5a1f] text-white font-black text-xs uppercase"
@@ -938,20 +945,29 @@ export default function GymTrackHome({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* ========================================================================= */}
       {/* QUICK MODAL: UPDATE HEIGHT, WEIGHT & RECALCULATE BMI */}
       {/* ========================================================================= */}
-      {showHeightWeightModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in">
-          <div className="bg-white border border-[#efe8dc] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative">
+      {showHeightWeightModal && (typeof document !== 'undefined' ? createPortal(
+        <div
+          onClick={() => setShowHeightWeightModal(false)}
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-[#efe8dc] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative"
+          >
             <button
+              type="button"
+              aria-label="Close body metrics modal"
               onClick={() => setShowHeightWeightModal(false)}
-              className="absolute top-4 right-4 text-[#8a8578] hover:text-[#16151a]"
+              className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] absolute top-4 right-4 text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
             
             <div className="flex items-center gap-2 mb-1">
@@ -1044,6 +1060,7 @@ export default function GymTrackHome({
                         badgeColor: 'lime'
                       });
                     }
+                    showSunriseToast('Body metrics updated!');
                     setShowHeightWeightModal(false);
                   }
                 }}
@@ -1053,14 +1070,15 @@ export default function GymTrackHome({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Quick Edit Macros & Nutrition Targets Modal */}
-      {showMacroModal && (
+      {showMacroModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowMacroModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#faf5ee] backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1072,8 +1090,9 @@ export default function GymTrackHome({
               </h3>
               <button
                 type="button"
+                aria-label="Close nutrition targets modal"
                 onClick={() => setShowMacroModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1144,6 +1163,7 @@ export default function GymTrackHome({
                     badgeColor: 'lime'
                   });
                 }
+                showSunriseToast('Daily macro targets updated!');
                 setShowMacroModal(false);
               }}
               className="w-full py-3 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-sm uppercase tracking-wider"
@@ -1151,8 +1171,9 @@ export default function GymTrackHome({
               Save Nutrition Targets
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
     </div>
   );
