@@ -4,15 +4,21 @@
 
 @layer base {
   :root {
-    --color-bg: #0b0c0e;
-    --color-card: #14161a;
-    --color-accent: #c8f135;
+    --bg: #faf5ee;
+    --ink: #16151a;
+    --or: #ff5a1f;
+    --te: #0e9f8f;
+    --ye: #ffd23f;
+    --mut: #8a8578;
+    --card: #ffffff;
   }
 
   html,
   body {
-    background-color: #0b0c0e;
-    color: #f3f4f6;
+    background-color: #faf5ee;
+    color: #16151a;
+    font-family: 'Archivo', sans-serif;
+    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: contain;
     scroll-behavior: smooth;
@@ -24,58 +30,222 @@
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0c0e;
+  background: #faf5ee;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(22, 21, 26, 0.16);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 90, 31, 0.45);
 }
 
-/* Native matte mobile surfaces */
+/* TRIBE // SUNRISE ENERGY tactile card surfaces */
 .flutter-card {
-  background-color: #14161a;
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+  background-color: #ffffff;
+  border: 1px solid #efe8dc;
+  border-radius: 22px;
+  box-shadow: 0 6px 24px rgba(22, 21, 26, 0.07);
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.2s ease;
+}
+
+.flutter-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(22, 21, 26, 0.1);
 }
 
 .flutter-dock {
-  background: rgba(18, 20, 24, 0.92);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.8);
+  background: #ffffff;
+  border: 1px solid #efe8dc;
+  border-radius: 99px;
+  box-shadow: 0 10px 32px rgba(22, 21, 26, 0.18);
 }
 
 .glass-panel {
-  background: rgba(20, 22, 26, 0.88);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid #efe8dc;
+  box-shadow: 0 6px 24px rgba(22, 21, 26, 0.07);
 }
 
 .glass-panel-accent {
-  background: #171b14;
-  border: 1px solid rgba(200, 241, 53, 0.25);
+  background: linear-gradient(135deg, #fffaf2 0%, #fff2df 100%);
+  border: 1.5px solid rgba(255, 90, 31, 0.28);
+  box-shadow: 0 8px 26px rgba(255, 90, 31, 0.1);
 }
 
 .mono-number {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Space Mono', monospace;
 }
 
-@keyframes fadeSlideUp {
+.sunrise-btn {
+  font-weight: 800;
+  border-radius: 99px;
+  background: #ff5a1f;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #c73f0e;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease;
+}
+.sunrise-btn:hover {
+  transform: translateY(-2px) scale(1.015);
+}
+.sunrise-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #c73f0e;
+}
+
+.sunrise-btn-te {
+  font-weight: 800;
+  border-radius: 99px;
+  background: #0e9f8f;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #0a7a6d;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease;
+}
+.sunrise-btn-te:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #0a7a6d;
+}
+
+.sunrise-btn-ink {
+  font-weight: 800;
+  border-radius: 99px;
+  background: #16151a;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #000000;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease;
+}
+.sunrise-btn-ink:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #000000;
+}
+
+.sunrise-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffd23f;
+  color: #16151a;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  transform: rotate(-2deg);
+}
+
+.sunrise-setrow {
+  border-bottom: 2px dashed #efe8dc;
+}
+
+.sunrise-pbar {
+  height: 10px;
+  border-radius: 99px;
+  background: #f0e9dd;
+  overflow: hidden;
+}
+
+.sunrise-pbar > div,
+.sunrise-pbar > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff5a1f, #ffd23f);
+  transition: width 0.9s cubic-bezier(0.3, 1.4, 0.4, 1);
+}
+
+.sunrise-cup {
+  width: 34px;
+  height: 44px;
+  border: 2.5px solid #e8e0d2;
+  border-radius: 4px 4px 12px 12px;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  background: #ffffff;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), border-color 0.2s ease;
+}
+.sunrise-cup:hover {
+  transform: translateY(-3px) rotate(-3deg);
+}
+.sunrise-cup .fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: linear-gradient(180deg, #8fd8ff, #3aa7ff);
+  transition: height 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.sunrise-cup.full {
+  border-color: #3aa7ff;
+}
+.sunrise-cup.full .fill {
+  height: 100%;
+}
+
+.streak-flame {
+  display: inline-block;
+  animation: flameFlicker 1.6s ease-in-out infinite;
+}
+
+@keyframes flameFlicker {
+  0%, 100% {
+    transform: scale(1) rotate(-3deg);
+  }
+  50% {
+    transform: scale(1.15) rotate(4deg);
+  }
+}
+
+@keyframes sunriseBounce {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(20px) scale(0.97);
+  }
+  60% {
+    transform: translateY(-3px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .animate-fade-in {
-  animation: fadeSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sunriseBounce 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.sunrise-conf {
+  position: fixed;
+  z-index: 120;
+  width: 10px;
+  height: 14px;
+  pointer-events: none;
+  animation: sunriseConfettiFall var(--t) cubic-bezier(0.25, 0.6, 0.45, 1) both;
+}
+
+@keyframes sunriseConfettiFall {
+  to {
+    transform: translateY(105vh) rotate(var(--r));
+  }
+}
+
+.sunrise-toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  background: #16151a;
+  color: #ffffff;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 10px 18px;
+  border-radius: 99px;
+  box-shadow: 0 10px 24px rgba(22, 21, 26, 0.25);
+  animation: sunriseBounce 0.35s both;
+  white-space: nowrap;
 }
