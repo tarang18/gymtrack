@@ -37,6 +37,8 @@ class MainActivity : AppCompatActivity() {
     private var loadedFallback = false
     private var pendingGoogleTicket: String? = null
     private var pendingGoogleError: String? = null
+    private var pendingSpotifyStatus: String? = null
+    private var pendingSpotifyError: String? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.GetMultipleContents()
@@ -113,10 +115,9 @@ class MainActivity : AppCompatActivity() {
                 val host = uri.host ?: ""
                 val inAppHosts = setOf(
                     "tarang18.github.io",
-                    "appassets.androidplatform.net",
-                    "accounts.spotify.com"
+                    "appassets.androidplatform.net"
                 )
-                if (inAppHosts.contains(host) || host.endsWith(".spotify.com")) {
+                if (inAppHosts.contains(host)) {
                     return false
                 }
                 return try {
@@ -190,24 +191,42 @@ class MainActivity : AppCompatActivity() {
     private fun handleOAuthIntent(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme == "tribe" && data.host == "auth") {
-            pendingGoogleTicket = data.getQueryParameter("googleTicket")
-            pendingGoogleError = data.getQueryParameter("googleError")
+            data.getQueryParameter("googleTicket")?.let { pendingGoogleTicket = it }
+            data.getQueryParameter("googleError")?.let { pendingGoogleError = it }
+            data.getQueryParameter("spotify")?.let { pendingSpotifyStatus = it }
+            data.getQueryParameter("spotifyError")?.let { pendingSpotifyError = it }
         }
     }
 
     private fun dispatchPendingOAuthToWebView() {
         val ticket = pendingGoogleTicket
         val err = pendingGoogleError
-        if (ticket == null && err == null) return
-        pendingGoogleTicket = null
-        pendingGoogleError = null
-        val jsonDetail = org.json.JSONObject().apply {
-            if (ticket != null) put("ticket", ticket)
-            if (err != null) put("error", err)
-        }.toString()
-        val js = "window.dispatchEvent(new CustomEvent('tribe-oauth-ticket', { detail: $jsonDetail }));"
-        webView.post {
-            webView.evaluateJavascript(js, null)
+        if (ticket != null || err != null) {
+            pendingGoogleTicket = null
+            pendingGoogleError = null
+            val jsonDetail = org.json.JSONObject().apply {
+                if (ticket != null) put("ticket", ticket)
+                if (err != null) put("error", err)
+            }.toString()
+            val js = "window.dispatchEvent(new CustomEvent('tribe-oauth-ticket', { detail: $jsonDetail }));"
+            webView.post {
+                webView.evaluateJavascript(js, null)
+            }
+        }
+
+        val spStatus = pendingSpotifyStatus
+        val spErr = pendingSpotifyError
+        if (spStatus != null || spErr != null) {
+            pendingSpotifyStatus = null
+            pendingSpotifyError = null
+            val spDetail = org.json.JSONObject().apply {
+                if (spStatus != null) put("status", spStatus)
+                if (spErr != null) put("error", spErr)
+            }.toString()
+            val js = "window.dispatchEvent(new CustomEvent('tribe-spotify-callback', { detail: $spDetail }));"
+            webView.post {
+                webView.evaluateJavascript(js, null)
+            }
         }
     }
 
