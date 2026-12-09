@@ -140,6 +140,10 @@ export default function AccountSyncModal({
       return;
     }
 
+    if (!normalizeEmail(gmailInput)) {
+      setErrorMsg('A valid Gmail address is required on every profile.');
+      return;
+    }
     setIsBusy(true);
     try {
       const res = await apiAccountLogin({
@@ -179,6 +183,10 @@ export default function AccountSyncModal({
     e.preventDefault();
     setErrorMsg('');
     setStatusMsg('');
+    if (!normalizeEmail(gmailInput)) {
+      setErrorMsg('A valid Gmail address is required on every profile.');
+      return;
+    }
     setIsBusy(true);
     try {
       const res = await apiUpdateAccountContact({
@@ -207,12 +215,16 @@ export default function AccountSyncModal({
     onAccountSessionChange?.(null);
     setPasscodeInput('');
     setLastDelivery(null);
-    setStatusMsg('Signed out cleanly. You are back in shared/local mode.');
+    setStatusMsg('Signed out cleanly. Sign in with Gmail to access your profile.');
   };
 
   const handleSaveTodaySnapshot = async (dateToSave = selectedDate) => {
     setErrorMsg('');
     setStatusMsg('');
+    if (!normalizeEmail(gmailInput)) {
+      setErrorMsg('A valid Gmail address is required on every profile.');
+      return;
+    }
     setIsBusy(true);
     try {
       const built = buildDailyReport(currentSnapshot, dateToSave, activeAccount || {});
@@ -233,6 +245,10 @@ export default function AccountSyncModal({
   const handleDispatchAndSave = async (channel, openLinkAfter) => {
     setErrorMsg('');
     setStatusMsg('');
+    if (!normalizeEmail(gmailInput)) {
+      setErrorMsg('A valid Gmail address is required on every profile.');
+      return;
+    }
     setIsBusy(true);
     try {
       const built = buildDailyReport(currentSnapshot, selectedDate, activeAccount || {

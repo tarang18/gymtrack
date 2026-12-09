@@ -16,104 +16,71 @@ import FloatingRestTimer from './components/FloatingRestTimer';
 import ConfirmDialog from './components/ConfirmDialog';
 import ProfileManagerModal from './components/ProfileManagerModal';
 import AccountSyncModal from './components/AccountSyncModal';
+import AuthGateScreen from './components/AuthGateScreen';
 
 import {
   fetchBackendData,
   syncBackendData,
   logActivityToBackend,
   apiResetDatabase,
-  getStoredAccountSession
+  getStoredAccountSession,
+  clearAllUserDataStorage
 } from './utils/apiClient';
-import { DEFAULT_DATABASE, createFreshProfileSnapshot } from './data/defaultData';
+import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
 
+const CLEAN_BASELINE = createFreshProfileSnapshot({ name: 'Athlete' });
+
+function readUserKey(key, fallback) {
+  if (typeof window === 'undefined') return fallback;
+  if (!getStoredAccountSession()) return fallback;
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export default function App() {
-  // Master State loaded from backend or local fallback
-  const [userProfile, setUserProfile] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_profile');
-    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.userProfile;
-  });
+  // Master State loaded strictly from signed-in user's account vault or clean baseline
+  const [userProfile, setUserProfile] = useState(() => readUserKey('gymtrack_profile', CLEAN_BASELINE.userProfile));
 
-  const [weeklySplit, setWeeklySplit] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_weekly_split');
-    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.weeklySplit;
-  });
+  const [weeklySplit, setWeeklySplit] = useState(() => readUserKey('gymtrack_weekly_split', CLEAN_BASELINE.weeklySplit));
 
-  const [aiSuggestion, setAiSuggestion] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_ai_suggestion');
-    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.aiSuggestion;
-  });
+  const [aiSuggestion, setAiSuggestion] = useState(() => readUserKey('gymtrack_ai_suggestion', CLEAN_BASELINE.aiSuggestion));
 
   const [nutritionToday, setNutritionToday] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_nutrition');
     const today = new Date().toISOString().split('T')[0];
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed.date === today) return parsed;
-    }
-    return DEFAULT_DATABASE.nutritionToday;
+    const parsed = readUserKey('gymtrack_nutrition', null);
+    if (parsed && parsed.date === today) return parsed;
+    return { date: today, waterGlasses: 0, meals: [] };
   });
 
-  const [nutritionLogs, setNutritionLogs] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_nutrition_logs');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.nutritionLogs || []);
-  });
+  const [nutritionLogs, setNutritionLogs] = useState(() => readUserKey('gymtrack_nutrition_logs', CLEAN_BASELINE.nutritionLogs || []));
 
-  const [weightLogs, setWeightLogs] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_weight_logs');
-    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.weightLogs;
-  });
+  const [weightLogs, setWeightLogs] = useState(() => readUserKey('gymtrack_weight_logs', CLEAN_BASELINE.weightLogs || []));
 
-  const [workoutLogs, setWorkoutLogs] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_workout_logs');
-    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.workoutLogs;
-  });
+  const [workoutLogs, setWorkoutLogs] = useState(() => readUserKey('gymtrack_workout_logs', CLEAN_BASELINE.workoutLogs || []));
 
-  const [personalRecords, setPersonalRecords] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_prs');
-    return saved ? JSON.parse(saved) : DEFAULT_DATABASE.personalRecords;
-  });
+  const [personalRecords, setPersonalRecords] = useState(() => readUserKey('gymtrack_prs', CLEAN_BASELINE.personalRecords || {}));
 
-  const [activityLogs, setActivityLogs] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_activity_logs');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.activityLogs || []);
-  });
+  const [activityLogs, setActivityLogs] = useState(() => readUserKey('gymtrack_activity_logs', CLEAN_BASELINE.activityLogs || []));
 
-  const [measurements, setMeasurements] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_measurements');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [measurements, setMeasurements] = useState(() => readUserKey('gymtrack_measurements', []));
 
-  const [photos, setPhotos] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_photos');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.photos || []);
-  });
+  const [photos, setPhotos] = useState(() => readUserKey('gymtrack_photos', CLEAN_BASELINE.photos || []));
 
   // Real-time Steps Counter state
-  const [todaySteps, setTodaySteps] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_today_steps');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.todaySteps || { steps: 8420, goal: 10000, distanceKm: 6.3, caloriesBurned: 337, activeMinutes: 74 });
-  });
+  const [todaySteps, setTodaySteps] = useState(() => readUserKey('gymtrack_today_steps', CLEAN_BASELINE.todaySteps));
 
-  const [stepLogs, setStepLogs] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_step_logs');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.stepLogs || []);
-  });
+  const [stepLogs, setStepLogs] = useState(() => readUserKey('gymtrack_step_logs', CLEAN_BASELINE.stepLogs || []));
 
-  const [customRoutines, setCustomRoutines] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_custom_routines');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.customRoutines || []);
-  });
+  const [customRoutines, setCustomRoutines] = useState(() => readUserKey('gymtrack_custom_routines', []));
 
-  const [spotifyState, setSpotifyState] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_spotify_state');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.spotifyState || {});
-  });
+  const [spotifyState, setSpotifyState] = useState(() => readUserKey('gymtrack_spotify_state', CLEAN_BASELINE.spotifyState));
 
-  const [appleWatchData, setAppleWatchData] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_apple_watch');
-    return saved ? JSON.parse(saved) : (DEFAULT_DATABASE.appleWatchData || {});
-  });
+  const [appleWatchData, setAppleWatchData] = useState(() => readUserKey('gymtrack_apple_watch', CLEAN_BASELINE.appleWatchData));
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
@@ -312,8 +279,9 @@ export default function App() {
     );
   }, []);
 
-  // Ensure initial profile list wraps existing data seamlessly on first run
+  // Ensure initial profile list wraps active Gmail user's data once authenticated
   useEffect(() => {
+    if (!accountSession?.token) return;
     if (profiles.length === 0) {
       const initialList = mergeActiveIntoProfiles([], activeProfileId, userProfile, buildCurrentSnapshot());
       profilesRef.current = initialList;
@@ -321,7 +289,7 @@ export default function App() {
       localStorage.setItem('gymtrack_profiles', JSON.stringify(initialList));
       localStorage.setItem('gymtrack_active_profile_id', activeProfileId);
     }
-  }, [profiles.length, activeProfileId, userProfile, buildCurrentSnapshot, mergeActiveIntoProfiles]);
+  }, [accountSession?.token, profiles.length, activeProfileId, userProfile, buildCurrentSnapshot, mergeActiveIntoProfiles]);
 
   const handleSwitchProfile = useCallback(
     (targetId) => {
@@ -405,7 +373,35 @@ export default function App() {
     [applySnapshotToState]
   );
 
+  const accountSessionRef = useRef(accountSession);
+  accountSessionRef.current = accountSession;
+
+  const handleSignOut = useCallback(() => {
+    if (syncTimerRef.current) {
+      clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    hasHydratedRef.current = false;
+    suppressNextUploadRef.current = false;
+    lastSyncedFingerprintRef.current = '';
+    clearAllUserDataStorage({ clearSession: true });
+
+    const blank = createFreshProfileSnapshot({ name: 'Athlete' });
+    profilesRef.current = [];
+    dailyArchivesRef.current = {};
+    setProfiles([]);
+    setDailyArchives({});
+    setActiveWorkout(null);
+    setAccountSession(null);
+    setProfileModalState({ isOpen: false, mode: 'list' });
+    setAccountModalState({ isOpen: false, tab: 'account' });
+    setCurrentTab('home');
+    applySnapshotToState(blank);
+  }, [applySnapshotToState]);
+
   const pullFromBackend = useCallback(async () => {
+    // Only authenticated Gmail accounts may read/sync cloud vaults
+    if (!accountSessionRef.current?.token) return;
     // Wait until any pending local debounced edit finishes pushing
     if (syncTimerRef.current) return;
     const hasUrlStepsOverride =
@@ -413,6 +409,10 @@ export default function App() {
     try {
       const data = await fetchBackendData({ cacheBust: true });
       if (!data) return;
+      if (data.__unauthorized) {
+        handleSignOut();
+        return;
+      }
 
       const remoteFingerprint = computeSyncFingerprint(data);
       if (hasHydratedRef.current && remoteFingerprint === lastSyncedFingerprintRef.current) {
@@ -443,11 +443,12 @@ export default function App() {
     } finally {
       hasHydratedRef.current = true;
     }
-  }, [applySnapshotToState, computeSyncFingerprint]);
+  }, [applySnapshotToState, computeSyncFingerprint, handleSignOut]);
 
   const handleHydrateDatabaseFromAccount = useCallback(
     (accountDb) => {
       if (!accountDb || typeof accountDb !== 'object') return;
+      hasHydratedRef.current = true;
       suppressNextUploadRef.current = true;
       lastSyncedFingerprintRef.current = computeSyncFingerprint(accountDb);
 
@@ -465,6 +466,9 @@ export default function App() {
         dailyArchivesRef.current = accountDb.dailyArchives;
         setDailyArchives(accountDb.dailyArchives);
         localStorage.setItem('gymtrack_daily_archives', JSON.stringify(accountDb.dailyArchives));
+      } else {
+        dailyArchivesRef.current = {};
+        setDailyArchives({});
       }
       applySnapshotToState(accountDb);
     },
@@ -505,7 +509,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       clearInterval(pollInterval);
     };
-  }, [pullFromBackend]);
+  }, [pullFromBackend, accountSession?.token]);
 
   // 1B. Live OTA UI Auto-Updater (detects newly deployed builds & switches offline fallback back online)
   const activeWorkoutRef = useRef(activeWorkout);
@@ -566,6 +570,7 @@ export default function App() {
 
   // 2. Persistent synchronization to localStorage & debounced backend sync
   useEffect(() => {
+    if (!accountSession?.token) return;
     const snapshot = buildCurrentSnapshot();
     localStorage.setItem('gymtrack_profile', JSON.stringify(userProfile));
     localStorage.setItem('gymtrack_weekly_split', JSON.stringify(weeklySplit));
@@ -864,6 +869,31 @@ export default function App() {
     });
   };
 
+  // Strict Authentication Gate: Require connected Gmail session before showing any profile dashboard
+  if (!accountSession?.token || !accountSession?.account?.id) {
+    return (
+      <>
+        {isApplyingUpdate && (
+          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#ccff00] text-black font-condensed font-black text-xs uppercase tracking-wider shadow-xl">
+            New TRIBE update found — updating automatically...
+          </div>
+        )}
+        <AuthGateScreen
+          onAuthenticated={(sess, accountDb) => {
+            setAccountSession(sess);
+            if (accountDb) handleHydrateDatabaseFromAccount(accountDb);
+          }}
+          onOpenMobileModal={() => setShowMobileConnectModal(true)}
+        />
+        <MobilePhoneConnectModal
+          isOpen={showMobileConnectModal}
+          onClose={() => setShowMobileConnectModal(false)}
+          tunnelUrl="https://tarang18.github.io/gymtrack/"
+        />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#090a0d] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
       {isApplyingUpdate && (
@@ -1158,13 +1188,19 @@ export default function App() {
         confirmText="Reset Database"
         onCancel={() => setShowResetConfirm(false)}
         onConfirm={async () => {
-          localStorage.clear();
           try {
             await apiResetDatabase();
           } catch {
-            // Reset cleanly via localStorage when offline
+            // Reset offline fallback cleanly
           }
-          window.location.reload();
+          clearAllUserDataStorage({ clearSession: false });
+          const res = await fetchBackendData({ cacheBust: true });
+          if (res && !res.__unauthorized) {
+            handleHydrateDatabaseFromAccount(res);
+          } else {
+            window.location.reload();
+          }
+          setShowResetConfirm(false);
         }}
       />
 
@@ -1175,16 +1211,26 @@ export default function App() {
         tunnelUrl="https://tarang18.github.io/gymtrack/"
       />
 
-      {/* Multi-Profile Switcher & Creator Modal */}
+      {/* Gmail Profile Scope Modal */}
       <ProfileManagerModal
         isOpen={profileModalState.isOpen}
         initialMode={profileModalState.mode}
         onClose={() => setProfileModalState({ isOpen: false, mode: 'list' })}
         profiles={profiles}
         activeProfileId={activeProfileId}
+        accountSession={accountSession}
         onSwitchProfile={handleSwitchProfile}
         onCreateProfile={handleCreateProfile}
         onDeleteProfile={handleDeleteProfile}
+        onSwitchGmailAccount={() => {
+          setProfileModalState({ isOpen: false, mode: 'list' });
+          setAccountModalState({ isOpen: true, tab: 'account' });
+        }}
+        onEditOwnProfile={() => {
+          setProfileModalState({ isOpen: false, mode: 'list' });
+          setCurrentTab('profile');
+        }}
+        onSignOut={handleSignOut}
       />
 
       {/* Gmail & Mobile Number Login, Daily Vault & Report Delivery Modal */}
@@ -1194,8 +1240,11 @@ export default function App() {
         onClose={() => setAccountModalState({ isOpen: false, tab: 'account' })}
         accountSession={accountSession}
         onAccountSessionChange={(sess) => {
+          if (!sess) {
+            handleSignOut();
+            return;
+          }
           setAccountSession(sess);
-          if (!sess) pullFromBackend();
         }}
         onHydrateDatabaseFromAccount={handleHydrateDatabaseFromAccount}
         currentSnapshot={{
