@@ -61,7 +61,7 @@ function LiveHeaderClock() {
   }, []);
 
   return (
-    <span className="bg-[#16151a] text-white rounded-full px-3 py-1.5 font-mono text-[11px] font-bold">
+    <span className="bg-[#16151a] text-white rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[10.5px] sm:text-[11px] font-bold shrink-0">
       {timeStr}
     </span>
   );
@@ -289,13 +289,13 @@ export default function GymTrackHome({
       
       {/* TOP HEADER: TRIBE.ENERGY + CLOCK PILL + PROFILE */}
       <header className="flex items-center justify-between pt-2 pb-1 gap-1.5">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           <div
             onClick={() => onNavigateTab?.('home')}
             className="flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <AnimatedTribeLogo size="md" />
-            <span className="font-black text-[15px] sm:text-[18px] tracking-[-0.03em] text-[#16151a] whitespace-nowrap">
+            <span className="font-black text-[14px] sm:text-[18px] tracking-[-0.03em] text-[#16151a] whitespace-nowrap">
               TRIBE<b className="text-[#ff5a1f]">.</b>ENERGY
             </span>
           </div>
@@ -303,7 +303,7 @@ export default function GymTrackHome({
           {onOpenProfileModal && (
             <InteractiveIconButton
               onClick={() => onOpenProfileModal('list')}
-              className="flex items-center gap-1 pl-1 pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[92px] sm:max-w-[125px] min-w-0 shrink-0"
+              className="flex items-center gap-1 pl-1 pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[82px] sm:max-w-[125px] min-w-0 shrink overflow-hidden"
               title="Account & profiles"
             >
               {accountSession?.account?.avatarUrl ? (
@@ -328,24 +328,24 @@ export default function GymTrackHome({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <LiveHeaderClock />
           {onOpenAccountModal && (
             <InteractiveIconButton
               onClick={() => onOpenAccountModal(accountSession?.account ? 'send' : 'account')}
-              className="w-9 h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
               title={accountSession?.account ? `Signed in: ${accountSession.account.gmail || accountSession.account.phone}` : 'Account & Daily Reports'}
             >
-              <Mail className="w-4 h-4" />
+              <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </InteractiveIconButton>
           )}
 
           <InteractiveIconButton
             onClick={onOpenActivityFeed}
-            className="w-9 h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors relative"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors relative"
             title="Recent activity"
           >
-            <Bell className="w-4 h-4" />
+            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </InteractiveIconButton>
         </div>
       </header>
