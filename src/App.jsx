@@ -913,10 +913,60 @@ export default function App() {
     });
   };
 
+  // Android hardware / gesture Back handler (closes open modal first, then returns to Home before exiting app)
+  const backStateRef = useRef({});
+  backStateRef.current = {
+    showQuickActionModal,
+    showActivityFeed,
+    showMobileConnectModal,
+    showResetConfirm,
+    profileOpen: profileModalState.isOpen,
+    accountOpen: accountModalState.isOpen,
+    currentTab
+  };
+
+  useEffect(() => {
+    window.__tribeHandleAndroidBack = () => {
+      const s = backStateRef.current;
+      if (s.accountOpen) {
+        setAccountModalState({ isOpen: false, tab: 'account' });
+        return true;
+      }
+      if (s.profileOpen) {
+        setProfileModalState({ isOpen: false, mode: 'list' });
+        return true;
+      }
+      if (s.showResetConfirm) {
+        setShowResetConfirm(false);
+        return true;
+      }
+      if (s.showMobileConnectModal) {
+        setShowMobileConnectModal(false);
+        return true;
+      }
+      if (s.showActivityFeed) {
+        setShowActivityFeed(false);
+        return true;
+      }
+      if (s.showQuickActionModal) {
+        setShowQuickActionModal(false);
+        return true;
+      }
+      if (s.currentTab && s.currentTab !== 'home') {
+        setCurrentTab('home');
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.__tribeHandleAndroidBack;
+    };
+  }, []);
+
   // Strict Authentication Gate: Require connected Gmail session before showing any profile dashboard
   if (!accountSession?.token || !accountSession?.account?.id) {
     return (
-      <div className="min-h-screen bg-[#faf5ee] text-[#16151a] relative overflow-x-hidden">
+      <div className="min-h-screen min-h-[100dvh] bg-[#faf5ee] text-[#16151a] relative overflow-x-hidden">
         <LiveWaveBackground />
         {isApplyingUpdate && (
           <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
@@ -946,7 +996,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-hidden">
+    <div className="min-h-screen min-h-[100dvh] bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-hidden">
       <LiveWaveBackground />
       {isApplyingUpdate && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
@@ -954,8 +1004,8 @@ export default function App() {
         </div>
       )}
       
-      {/* Mobile-First Centered Container */}
-      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] mx-auto px-4 pt-2 pb-24">
+      {/* Adaptive Android/Tablet/Desktop Centered Container */}
+      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(8px,env(safe-area-inset-top))] pb-[calc(92px+env(safe-area-inset-bottom,0px))]">
         <AnimatePresence mode="wait">
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (

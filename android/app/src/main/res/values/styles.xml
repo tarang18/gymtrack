@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.TribeGymTrack" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">#090a0d</item>
-        <item name="android:statusBarColor">#090a0d</item>
-        <item name="android:navigationBarColor">#090a0d</item>
+    <style name="Theme.TribeGymTrack" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">#faf5ee</item>
+        <item name="android:statusBarColor">#faf5ee</item>
+        <item name="android:navigationBarColor">#faf5ee</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

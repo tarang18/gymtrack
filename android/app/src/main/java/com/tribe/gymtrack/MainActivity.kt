@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -68,19 +69,27 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        window.statusBarColor = Color.parseColor("#090a0d")
-        window.navigationBarColor = Color.parseColor("#090a0d")
+        val sunriseCream = Color.parseColor("#faf5ee")
+        window.statusBarColor = sunriseCream
+        window.navigationBarColor = sunriseCream
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
         }
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#090a0d"))
+            setBackgroundColor(sunriseCream)
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
-            settings.cacheMode = WebSettings.LOAD_NO_CACHE
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.textZoom = 100
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
         }
@@ -166,16 +175,20 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                webView.evaluateJavascript(
+                    "(function(){try{return !!(window.__tribeHandleAndroidBack && window.__tribeHandleAndroidBack());}catch(e){return false;}})()"
+                ) { handled ->
+                    if (handled == "true") return@evaluateJavascript
+                    if (webView.canGoBack()) {
+                        webView.goBack()
+                    } else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
             }
         })
 
-        webView.clearCache(true)
         handleOAuthIntent(intent)
         webView.loadUrl(liveAppUrl)
         requestAllStepPermissions()
@@ -258,6 +271,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        webView.onResume()
         stepBridge.startHardwareSensorIfPermitted()
         stepBridge.refreshStepsAsync()
         spotifyBridge.startSessionMonitorIfPermitted()
@@ -267,6 +281,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        webView.onPause()
         stepBridge.stopHardwareSensor()
     }
 

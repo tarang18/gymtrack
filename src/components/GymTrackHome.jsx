@@ -350,7 +350,7 @@ export default function GymTrackHome({
 
       {/* DISPLAY HERO GREETING + DATE / WEIGHT SUBTITLE */}
       <div className="pt-1">
-        <h1 className="font-black text-[38px] sm:text-[46px] leading-[0.98] tracking-[-0.03em] uppercase text-[#16151a]">
+        <h1 className="font-black text-[clamp(1.95rem,9vw,2.85rem)] leading-[0.98] tracking-[-0.03em] uppercase text-[#16151a] break-words">
           {greetingLine}<br />
           <span className="text-[#ff5a1f]">{activeProfileName.split(' ')[0]}.</span>
         </h1>
@@ -388,31 +388,31 @@ export default function GymTrackHome({
       </FlutterCard>
 
       {/* 3-UP LIVE STAT COUNTERS */}
-      <div className="grid grid-cols-3 gap-2.5">
-        <FlutterCard delay={0.05} onClick={() => onNavigateTab?.('workouts')} className="p-3.5">
-          <div className="font-mono text-[9.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold">Sessions</div>
-          <div className="font-black text-2xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
+      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+        <FlutterCard delay={0.05} onClick={() => onNavigateTab?.('workouts')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Sessions</div>
+          <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={workoutLogs.length} />
           </div>
-          <div className="font-mono text-[9px] text-[#0e9f8f] font-bold uppercase mt-0.5">{displayFocus} Day</div>
+          <div className="font-mono text-[8.5px] sm:text-[9px] text-[#0e9f8f] font-bold uppercase mt-0.5 truncate">{displayFocus} Day</div>
         </FlutterCard>
 
-        <FlutterCard delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-3.5">
-          <div className="font-mono text-[9.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold">Steps</div>
-          <div className="font-black text-2xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
+        <FlutterCard delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Steps</div>
+          <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={currentStepsNum} />
           </div>
-          <div className="font-mono text-[9px] text-[#8a8578] font-bold uppercase mt-0.5">
+          <div className="font-mono text-[8.5px] sm:text-[9px] text-[#8a8578] font-bold uppercase mt-0.5 truncate">
             Goal {(stepGoalNum / 1000).toFixed(0)}k
           </div>
         </FlutterCard>
 
-        <FlutterCard delay={0.15} onClick={() => onNavigateTab?.('nutrition')} className="p-3.5">
-          <div className="font-mono text-[9.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold">Kcal</div>
-          <div className="font-black text-2xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
+        <FlutterCard delay={0.15} onClick={() => onNavigateTab?.('nutrition')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Kcal</div>
+          <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={totalCals} />
           </div>
-          <div className="font-mono text-[9px] text-[#ff5a1f] font-bold uppercase mt-0.5">
+          <div className="font-mono text-[8.5px] sm:text-[9px] text-[#ff5a1f] font-bold uppercase mt-0.5 truncate">
             Of {calGoal.toLocaleString()}
           </div>
         </FlutterCard>
@@ -930,10 +930,13 @@ export default function GymTrackHome({
               </button>
             </div>
 
-            <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[60vh] overflow-y-auto overflow-x-hidden pr-1">
               {tempSplit.map((item, idx) => (
-                <div key={idx} className="p-3 rounded-2xl bg-[#faf5ee]/60 border border-[#efe8dc] flex items-center justify-between gap-3">
-                  <span className="font-black text-sm text-[#16151a] font-mono w-12">{item.day}</span>
+                <div
+                  key={idx}
+                  className="p-2.5 sm:p-3 rounded-2xl bg-[#faf5ee]/60 border border-[#efe8dc] grid grid-cols-[40px_minmax(0,1fr)] sm:grid-cols-[44px_minmax(0,0.8fr)_minmax(0,1.4fr)] items-center gap-2"
+                >
+                  <span className="font-black text-xs sm:text-sm text-[#16151a] font-mono">{item.day}</span>
                   <input
                     type="text"
                     value={item.focus}
@@ -942,7 +945,7 @@ export default function GymTrackHome({
                       updated[idx].focus = e.target.value;
                       setTempSplit(updated);
                     }}
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] text-xs font-bold focus:border-[#ff5a1f] focus:outline-none"
+                    className="min-w-0 w-full px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-[#e8e0d2] text-[#16151a] text-xs font-bold focus:border-[#ff5a1f] focus:outline-none"
                     placeholder="Focus (e.g. Push, Pull, Legs)"
                   />
                   <input
@@ -953,7 +956,7 @@ export default function GymTrackHome({
                       updated[idx].muscleGroup = e.target.value;
                       setTempSplit(updated);
                     }}
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] text-xs focus:border-[#ff5a1f] focus:outline-none"
+                    className="col-start-2 sm:col-start-auto min-w-0 w-full px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-[#e8e0d2] text-[#16151a] text-xs focus:border-[#ff5a1f] focus:outline-none"
                     placeholder="Muscle groups"
                   />
                 </div>

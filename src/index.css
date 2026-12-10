@@ -18,8 +18,12 @@
     background-color: #faf5ee;
     color: #16151a;
     font-family: 'Archivo', sans-serif;
+    min-height: 100%;
+    min-height: 100dvh;
     overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
     overscroll-behavior-y: contain;
     scroll-behavior: smooth;
   }
