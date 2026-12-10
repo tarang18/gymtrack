@@ -132,10 +132,15 @@ export default function App() {
   const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
+    if (typeof window === 'undefined') return undefined;
+    const resetScroll = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetScroll();
+    const raf = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(raf);
   }, [currentTab, progressSubTab]);
 
   // Modals
@@ -330,6 +335,7 @@ export default function App() {
       const targetProf = updatedList.find((p) => p.id === targetId);
       if (!targetProf?.data) return;
 
+      localMutationEpochRef.current += 1;
       profilesRef.current = updatedList;
       activeProfileIdRef.current = targetId;
       setProfiles(updatedList);
@@ -364,6 +370,7 @@ export default function App() {
         data: freshSnap
       };
       const updatedList = [...syncedList, newEntry];
+      localMutationEpochRef.current += 1;
       profilesRef.current = updatedList;
       activeProfileIdRef.current = newId;
       setProfiles(updatedList);
@@ -383,6 +390,7 @@ export default function App() {
       const list = profilesRef.current || [];
       if (list.length <= 1) return;
       const remaining = list.filter((p) => p.id !== targetId);
+      localMutationEpochRef.current += 1;
       profilesRef.current = remaining;
       setProfiles(remaining);
       localStorage.setItem('gymtrack_profiles', JSON.stringify(remaining));
@@ -401,6 +409,7 @@ export default function App() {
 
   const accountSessionRef = useRef(accountSession);
   accountSessionRef.current = accountSession;
+  const localMutationEpochRef = useRef(0);
 
   const handleSignOut = useCallback(() => {
     if (syncTimerRef.current) {
@@ -432,11 +441,15 @@ export default function App() {
     if (syncTimerRef.current) return;
     const hasUrlStepsOverride =
       typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('steps');
+    const epochAtStart = localMutationEpochRef.current;
     try {
       const data = await fetchBackendData({ cacheBust: true });
       if (!data) return;
       if (data.__unauthorized) {
         handleSignOut();
+        return;
+      }
+      if (syncTimerRef.current || localMutationEpochRef.current !== epochAtStart) {
         return;
       }
 
@@ -683,6 +696,7 @@ export default function App() {
     }
 
     lastSyncedFingerprintRef.current = localFingerprint;
+    localMutationEpochRef.current += 1;
 
     // Debounced sync to backend / Vercel Blob / disk
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
@@ -1342,6 +1356,8 @@ export default function App() {
             onClose={() => setProfileModalState({ isOpen: false, mode: 'list' })}
             profiles={profiles}
             activeProfileId={activeProfileId}
+            liveActiveProfile={userProfile}
+            liveActiveWorkoutCount={workoutLogs?.length || 0}
             accountSession={accountSession}
             onSwitchProfile={handleSwitchProfile}
             onCreateProfile={handleCreateProfile}

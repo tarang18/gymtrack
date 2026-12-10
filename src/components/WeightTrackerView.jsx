@@ -120,7 +120,7 @@ export default function WeightTrackerView({
     setWeightLogs(updated);
 
     // Sync userProfile current weight & body fat if this is the latest entry
-    const latestEntry = [...updated].sort((a, b) => b.date.localeCompare(a.date))[0];
+    const latestEntry = [...updated].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')))[0];
     if (setUserProfile && latestEntry && latestEntry.date === newEntry.date) {
       setUserProfile(prev => ({
         ...prev,

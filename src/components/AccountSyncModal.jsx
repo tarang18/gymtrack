@@ -97,7 +97,7 @@ export default function AccountSyncModal({
     const keys = Object.keys(dailyArchives || {});
     const today = getTodayIsoDate();
     if (!keys.includes(today)) keys.push(today);
-    return keys.sort((a, b) => b.localeCompare(a));
+    return keys.sort((a, b) => String(b || '').localeCompare(String(a || '')));
   }, [dailyArchives]);
 
   const previewReport = useMemo(() => {

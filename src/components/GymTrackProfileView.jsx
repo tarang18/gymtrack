@@ -163,7 +163,7 @@ export default function GymTrackProfileView({
   const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
   const configuredUrl = getConfiguredBackendUrl();
   const effectiveCloudUrl = configuredUrl || ((host.endsWith('github.io') || isAndroidNative) ? DEFAULT_CLOUD_BACKEND_URL : '');
-  const isStaticCloud = host.endsWith('github.io') && !backendLive;
+  const isStaticCloud = host.endsWith('github.io') && backendLive === false;
 
   return (
     <div className="space-y-5 pb-24 animate-fade-in select-none">
@@ -411,7 +411,15 @@ export default function GymTrackProfileView({
           </div>
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 text-[#ff5a1f] text-[11px] font-bold">
             <span className={`w-2 h-2 rounded-full ${backendLive === false && !isAndroidNative && !isStaticCloud ? 'bg-amber-400' : 'bg-[#ff5a1f] animate-pulse'}`}></span>
-            {backendLive ? (effectiveCloudUrl ? 'Cloud API Synced' : 'Backend Connected') : isAndroidNative ? 'OnePlus Native Active' : isStaticCloud ? 'Cloud PWA Active' : 'Local Mode'}
+            {backendLive === null
+              ? 'Checking Sync...'
+              : backendLive
+              ? (effectiveCloudUrl ? 'Cloud API Synced' : 'Backend Connected')
+              : isAndroidNative
+              ? 'OnePlus Native Active'
+              : isStaticCloud
+              ? 'Offline Cloud Cache'
+              : 'Local Mode'}
           </span>
         </div>
 
@@ -419,7 +427,15 @@ export default function GymTrackProfileView({
           <div className="flex justify-between gap-2">
             <span className="text-[#8a8578]">Storage Engine:</span>
             <span className="text-[#16151a] font-bold text-right">
-              {backendLive ? (effectiveCloudUrl ? 'Vercel Cloud Blob DB' : 'Node / Vercel Cloud DB') : isAndroidNative ? 'On-Device + Health Connect' : isStaticCloud ? 'Browser LocalStorage (Offline)' : 'LocalStorage Fallback'}
+              {backendLive === null
+                ? 'Connecting to Cloud Vault...'
+                : backendLive
+                ? (effectiveCloudUrl ? 'Vercel Cloud Blob DB' : 'Node / Vercel Cloud DB')
+                : isAndroidNative
+                ? 'On-Device + Health Connect'
+                : isStaticCloud
+                ? 'Browser LocalStorage (Offline)'
+                : 'LocalStorage Fallback'}
             </span>
           </div>
           <div className="flex justify-between gap-2">

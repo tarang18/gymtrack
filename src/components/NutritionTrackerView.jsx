@@ -54,7 +54,7 @@ export default function NutritionTrackerView({
   // Active day log resolution (lookup from nutritionLogs or fallback to nutritionToday/empty)
   const activeDayLog = (nutritionLogs && nutritionLogs.find(l => l.date === selectedDate)) || 
     (selectedDate === todayDateStr 
-      ? (nutritionToday || { date: todayDateStr, waterGlasses: 8, meals: [] }) 
+      ? (nutritionToday || { date: todayDateStr, waterGlasses: 0, meals: [] }) 
       : { date: selectedDate, waterGlasses: 0, meals: [] });
 
   // AI Input state
@@ -139,12 +139,12 @@ export default function NutritionTrackerView({
       meals: newMeals
     };
 
-    const currentLogs = nutritionLogs || [];
+    const currentLogs = (nutritionLogs || []).filter(Boolean);
     const exists = currentLogs.some(l => l.date === selectedDate);
     const updatedLogs = exists
       ? currentLogs.map(l => l.date === selectedDate ? updatedDay : l)
       : [...currentLogs, updatedDay];
-    updatedLogs.sort((a, b) => b.date.localeCompare(a.date));
+    updatedLogs.sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
 
     if (setNutritionLogs) setNutritionLogs(updatedLogs);
     if (selectedDate === todayDateStr && setNutritionToday) {
@@ -301,7 +301,7 @@ export default function NutritionTrackerView({
   const handleAddWater = (delta = 1) => {
     const nextWater = Math.max(0, waterGlasses + delta);
     updateNutritionState(mealsList, nextWater);
-    apiUpdateWater(delta).catch(() => {});
+    apiUpdateWater(delta, selectedDate, nextWater).catch(() => {});
     if (onRecordActivity) {
       onRecordActivity({
         type: 'water',
@@ -585,6 +585,8 @@ export default function NutritionTrackerView({
           </div>
 
           <button
+            type="button"
+            aria-label="Calculate calories from food description"
             onClick={() => handleAnalyzeSentence()}
             className="px-5 py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all flex items-center gap-2 hover:scale-[1.02] shrink-0"
           >
@@ -844,7 +846,7 @@ export default function NutritionTrackerView({
                 onClick={() => handleAddWater(1)}
                 className="px-3.5 py-1.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black uppercase tracking-wider text-xs shadow-md shadow-[#ff5a1f]/20 flex items-center gap-1 transition-all"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[3]" /> +250ml
+                <Plus className="w-3.5 h-3.5 stroke-[3]" /> 250 ml
               </button>
             </div>
           </div>
@@ -888,7 +890,9 @@ export default function NutritionTrackerView({
               </span>
             )}
           </div>
-          <span className="text-xs text-[#8a8578] font-mono font-bold">{mealsList.length} Items Logged</span>
+          <span className="text-xs text-[#8a8578] font-mono font-bold">
+            {mealsList.length === 1 ? '1 Item Logged' : `${mealsList.length} Items Logged`}
+          </span>
         </div>
 
         {mealsList.length === 0 ? (
@@ -902,13 +906,13 @@ export default function NutritionTrackerView({
             {mealsList.map((meal) => (
               <div key={meal.id} className="p-4 flex items-center justify-between hover:bg-[#faf5ee] transition-colors">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-lg bg-white border border-[#efe8dc] text-[10px] font-mono font-bold text-[#4a463d] uppercase">
+                  <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
+                    <span className="px-2 py-0.5 rounded-lg bg-white border border-[#efe8dc] text-[10px] font-mono font-bold text-[#4a463d] uppercase shrink-0">
                       {meal.category}
                     </span>
                     <h4 className="font-bold text-[#16151a] text-sm">{meal.name}</h4>
                     {meal.time && (
-                      <span className="text-[10px] font-mono text-[#ff5a1f] bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 px-1.5 py-0.5 rounded-md">
+                      <span className="text-[10px] font-mono text-[#ff5a1f] bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
                         {meal.time}
                       </span>
                     )}

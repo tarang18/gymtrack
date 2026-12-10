@@ -193,11 +193,15 @@ export function apiDeleteMeal(mealId, date) {
   });
 }
 
-export function apiUpdateWater(delta = 1) {
+export function apiUpdateWater(delta = 1, date = null, waterGlasses = null) {
   return apiRequest('/nutrition/water', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ delta })
+    body: JSON.stringify({
+      delta,
+      ...(date ? { date } : {}),
+      ...(typeof waterGlasses === 'number' ? { waterGlasses } : {})
+    })
   });
 }
 
@@ -277,8 +281,30 @@ export function apiAccountLogin(payload) {
   });
 }
 
-export function apiGetAuthConfig() {
-  return apiRequestDetailed(`/auth/config?_t=${Date.now()}`, { cache: 'no-store' });
+let authConfigCache = null;
+let authConfigCacheTs = 0;
+let authConfigInFlight = null;
+
+export function apiGetAuthConfig({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && authConfigCache && now - authConfigCacheTs < 60000) {
+    return Promise.resolve(authConfigCache);
+  }
+  if (!force && authConfigInFlight) {
+    return authConfigInFlight;
+  }
+  authConfigInFlight = apiRequestDetailed(`/auth/config?_t=${now}`, { cache: 'no-store' })
+    .then((res) => {
+      if (res?.ok && res.data) {
+        authConfigCache = res;
+        authConfigCacheTs = Date.now();
+      }
+      return res;
+    })
+    .finally(() => {
+      authConfigInFlight = null;
+    });
+  return authConfigInFlight;
 }
 
 export function apiGoogleLogin(payload) {

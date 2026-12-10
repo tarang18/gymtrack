@@ -213,7 +213,7 @@ export default function GymTrackHome({
         : [updatedDay, ...currentLogs];
       setNutritionLogs(nextLogs);
     }
-    apiUpdateWater(nextWater, realTodayStr).catch(() => {});
+    apiUpdateWater(delta, realTodayStr, nextWater).catch(() => {});
     if (onRecordActivity) {
       onRecordActivity({
         type: 'nutrition',
@@ -307,7 +307,7 @@ export default function GymTrackHome({
           {onOpenProfileModal && (
             <InteractiveIconButton
               onClick={() => onOpenProfileModal('list')}
-              className="flex items-center gap-1 pl-1 pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[82px] sm:max-w-[125px] min-w-0 shrink overflow-hidden"
+              className="flex items-center gap-1 pl-1 pr-2 sm:pr-2.5 py-0.5 sm:py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[116px] sm:max-w-[140px] min-w-0 shrink overflow-hidden"
               title="Account & profiles"
             >
               {accountSession?.account?.avatarUrl ? (
@@ -786,7 +786,25 @@ export default function GymTrackHome({
         </div>
 
         <div className="space-y-2">
-          {nutritionToday?.meals?.slice(0, 2).map((meal) => {
+          {(!nutritionToday?.meals || nutritionToday.meals.length === 0) ? (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={() => onNavigateTab('nutrition')}
+              className="w-full p-3.5 rounded-2xl flutter-card hover:border-[#ff5a1f]/40 flex items-center justify-between gap-3 text-left transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#faf5ee] shrink-0 flex items-center justify-center text-[#ff5a1f]">
+                  <Utensils className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-[#16151a]">No meals logged yet today</h4>
+                  <p className="text-xs text-[#8a8578] mt-0.5 truncate">Tap to type or log your first meal with AI</p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[#ff5a1f] shrink-0" />
+            </motion.button>
+          ) : nutritionToday.meals.slice(0, 2).map((meal) => {
             const subtitle = meal.subtitle || `${meal.protein || 0}g P · ${meal.carbs || 0}g C · ${meal.fat || 0}g F`;
 
             return (

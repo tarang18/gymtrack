@@ -251,7 +251,7 @@ export function buildDailyReport(snapshot = {}, dateKey = getTodayIsoDate(), acc
 }
 
 export function buildDailyArchivesCsv(dailyArchives = {}) {
-  const dates = Object.keys(dailyArchives || {}).sort((a, b) => b.localeCompare(a));
+  const dates = Object.keys(dailyArchives || {}).sort((a, b) => String(b || '').localeCompare(String(a || '')));
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const headers = [
     'Date',
