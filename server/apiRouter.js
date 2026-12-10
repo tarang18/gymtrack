@@ -232,6 +232,20 @@ export async function handleApiRoute({
     const safePayload = { ...payload };
     delete safePayload.ownerAccountId;
     delete safePayload.ownerGmail;
+    // Never let an older client snapshot wipe an active server-oauth Spotify connection
+    if (
+      currentDb?.spotifyState?.mode === 'server-oauth' &&
+      currentDb?.spotifyState?.connected &&
+      safePayload.spotifyState?.mode !== 'server-oauth'
+    ) {
+      const preservedTrack = currentDb.spotifyState.currentTrack;
+      safePayload.spotifyState = {
+        ...currentDb.spotifyState,
+        ...(safePayload.spotifyState?.currentTrack && !preservedTrack?.isPlaying
+          ? { currentTrack: safePayload.spotifyState.currentTrack }
+          : {})
+      };
+    }
 
     const db = {
       ...currentDb,

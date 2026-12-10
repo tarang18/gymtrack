@@ -117,9 +117,13 @@ function buildAuthHeaders(extraHeaders = {}) {
 
 async function apiRequestDetailed(path, options = {}) {
   if (isStaticOnlyHost()) return { ok: false, status: 0, error: 'Static host' };
+  const timeoutMs = Number(options.timeoutMs || 12000);
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller && !options.signal ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const res = await fetch(`${getApiBase()}${path}`, {
       ...options,
+      signal: options.signal || controller?.signal,
       headers: buildAuthHeaders(options.headers || {})
     });
     const data = await res.json().catch(() => ({}));
@@ -133,7 +137,10 @@ async function apiRequestDetailed(path, options = {}) {
     }
     return { ok: true, status: res.status, data, error: '' };
   } catch (err) {
-    return { ok: false, status: 0, data: null, error: err?.message || 'Network unavailable' };
+    const msg = err?.name === 'AbortError' ? 'Request timed out. Please try again.' : (err?.message || 'Network unavailable');
+    return { ok: false, status: 0, data: null, error: msg };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
