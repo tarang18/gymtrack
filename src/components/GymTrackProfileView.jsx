@@ -18,8 +18,12 @@ import {
   Mail,
   Phone,
   Send,
-  Archive
+  Archive,
+  Sun,
+  Moon,
+  Laptop
 } from 'lucide-react';
+import { useAppTheme } from '../utils/theme';
 import {
   syncBackendData,
   getConfiguredBackendUrl,
@@ -75,6 +79,7 @@ export default function GymTrackProfileView({
 
   const isImperialProfile = (userProfile?.unitSystem || 'metric') === 'imperial';
   const isImperialForm = (profileForm?.unitSystem || 'metric') === 'imperial';
+  const { themeMode, setThemeMode } = useAppTheme();
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -223,6 +228,47 @@ export default function GymTrackProfileView({
             <span>•</span>
             <span className="text-[#8a8578] font-mono">{userProfile?.bodyFatPercent || 15}% BF</span>
           </div>
+        </div>
+      </FlutterCard>
+
+      {/* Appearance & Theme Switcher */}
+      <FlutterCard interactive={false} className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#efe8dc]">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#ff5a1f]" />
+            <h3 className="font-bold text-[#16151a] text-base">
+              Appearance &amp; Theme
+            </h3>
+          </div>
+          <span className="font-mono text-[10px] font-bold uppercase text-[#ff5a1f]">
+            {themeMode === 'dark' ? 'Night Ember' : themeMode === 'system' ? 'Auto System' : 'Sunrise Light'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { id: 'light', label: 'Light', icon: Sun },
+            { id: 'dark', label: 'Dark', icon: Moon },
+            { id: 'system', label: 'Auto', icon: Laptop }
+          ].map((opt) => {
+            const Icon = opt.icon;
+            const active = themeMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setThemeMode(opt.id)}
+                className={`py-2.5 px-3 rounded-2xl border font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
+                  active
+                    ? 'bg-[#ff5a1f] border-[#ff5a1f] text-white shadow-md shadow-[#ff5a1f]/20'
+                    : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:text-[#16151a]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
       </FlutterCard>
 

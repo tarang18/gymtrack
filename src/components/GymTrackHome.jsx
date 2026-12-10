@@ -27,8 +27,11 @@ import {
   Plus,
   ChevronDown,
   ShieldCheck,
-  Mail
+  Mail,
+  Sun,
+  Moon
 } from 'lucide-react';
+import { useAppTheme } from '../utils/theme';
 import {
   FlutterCard,
   InteractiveIconButton,
@@ -283,6 +286,7 @@ export default function GymTrackHome({
   const stepGoalNum = todaySteps?.goal || userProfile?.dailyStepGoal || 10000;
   const streakNum = Number(userProfile?.streak || 1);
   const glassTargetCount = Math.min(10, Math.max(6, Math.round((waterGoalMl || 3000) / 350)));
+  const { isDark, toggleTheme } = useAppTheme();
 
   return (
     <div className="space-y-3.5 pb-24 animate-fade-in select-none text-[#16151a] font-['Archivo',sans-serif]">
@@ -295,8 +299,8 @@ export default function GymTrackHome({
             className="flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <AnimatedTribeLogo size="md" />
-            <span className="font-black text-[14px] sm:text-[18px] tracking-[-0.03em] text-[#16151a] whitespace-nowrap">
-              TRIBE<b className="text-[#ff5a1f]">.</b>ENERGY
+            <span className="font-black text-[15px] sm:text-[18px] tracking-[-0.03em] text-[#16151a] whitespace-nowrap">
+              TRIBE<b className="text-[#ff5a1f]">.</b><span className="hidden sm:inline">ENERGY</span>
             </span>
           </div>
 
@@ -330,6 +334,18 @@ export default function GymTrackHome({
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <LiveHeaderClock />
+          <InteractiveIconButton
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => {
+              const nextIsDark = !isDark;
+              toggleTheme();
+              showSunriseToast(nextIsDark ? 'Night Ember Dark Mode' : 'Sunrise Light Mode');
+            }}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#ffd23f]" /> : <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#16151a]" />}
+          </InteractiveIconButton>
           {onOpenAccountModal && (
             <InteractiveIconButton
               onClick={() => onOpenAccountModal(accountSession?.account ? 'send' : 'account')}

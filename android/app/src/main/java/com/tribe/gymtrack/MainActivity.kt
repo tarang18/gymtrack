@@ -69,16 +69,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        val sunriseCream = Color.parseColor("#faf5ee")
-        window.statusBarColor = sunriseCream
-        window.navigationBarColor = sunriseCream
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
-        }
 
         webView = WebView(this).apply {
-            setBackgroundColor(sunriseCream)
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
@@ -93,6 +85,7 @@ class MainActivity : AppCompatActivity() {
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
         }
+        applyThemeBars(false)
         setContentView(webView)
 
         stepBridge = PhoneStepBridge(this, webView, lifecycleScope)
@@ -240,6 +233,19 @@ class MainActivity : AppCompatActivity() {
             webView.post {
                 webView.evaluateJavascript(js, null)
             }
+        }
+    }
+
+    fun applyThemeBars(isDark: Boolean) {
+        val bg = Color.parseColor(if (isDark) "#0e1015" else "#faf5ee")
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
+        if (::webView.isInitialized) {
+            webView.setBackgroundColor(bg)
         }
     }
 

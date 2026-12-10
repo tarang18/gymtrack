@@ -10,8 +10,11 @@ import {
   AlertCircle,
   User,
   ChevronDown,
-  Smartphone
+  Smartphone,
+  Sun,
+  Moon
 } from 'lucide-react';
+import { useAppTheme } from '../utils/theme';
 import {
   apiAccountLogin,
   apiGetAuthConfig,
@@ -54,6 +57,7 @@ export default function AuthGateScreen({
   });
   const googleTokenClientRef = useRef(null);
   const gmailInputRef = useRef(null);
+  const { isDark, toggleTheme } = useAppTheme();
 
   const completeSessionLogin = (data) => {
     clearAllUserDataStorage({ clearSession: false });
@@ -273,15 +277,26 @@ export default function AuthGateScreen({
         transition={FLUTTER_SPRING}
         className="w-full max-w-sm space-y-5"
       >
-        {/* Sunrise Header */}
-        <div className="flex items-center justify-between">
+        {/* Sunrise / Night Ember Header */}
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <AnimatedTribeLogo size="md" />
             <span className="font-black text-xl tracking-[-0.03em] text-[#16151a]">
               TRIBE<b className="text-[#ff5a1f]">.</b>ENERGY
             </span>
           </div>
-          <span className="sunrise-badge">SUNRISE EDITION</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+              className="w-8 h-8 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#ffd23f]" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <span className="sunrise-badge">{isDark ? 'NIGHT EMBER' : 'SUNRISE EDITION'}</span>
+          </div>
         </div>
 
         <div className="pt-1">

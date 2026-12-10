@@ -1,4 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="128" fill="#090a0d"/>
-  <path d="M120 120h272l-119 272h-68l85-204H120V120z" fill="#ccff00"/>
+  <defs>
+    <linearGradient id="tribeSunriseBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff7438" />
+      <stop offset="55%" stop-color="#ff5a1f" />
+      <stop offset="100%" stop-color="#d4430f" />
+    </linearGradient>
+    <linearGradient id="tribeSolarArc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe46b" />
+      <stop offset="100%" stop-color="#ffd23f" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="124" fill="url(#tribeSunriseBg)" />
+  <circle cx="256" cy="396" r="144" fill="url(#tribeSolarArc)" opacity="0.94" />
+  <path d="M138 142 H374 L350 202 H276 L224 374 H158 L212 202 H138 Z" fill="#ffffff" />
 </svg>

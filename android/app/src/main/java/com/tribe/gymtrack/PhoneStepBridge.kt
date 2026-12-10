@@ -226,4 +226,12 @@ class PhoneStepBridge(
     fun refreshStepsNow() {
         refreshStepsAsync()
     }
+
+    @JavascriptInterface
+    fun setThemeMode(mode: String?) {
+        val isDark = mode == "dark"
+        activity.runOnUiThread {
+            activity.applyThemeBars(isDark)
+        }
+    }
 }

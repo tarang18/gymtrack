@@ -4,7 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Rising Sunrise Solar Arc inside adaptive icon safe zone -->
     <path
-        android:fillColor="#ccff00"
-        android:pathData="M28,28 H80 L55,80 H41 L57,46 H28 Z" />
+        android:fillColor="#ffd23f"
+        android:fillAlpha="0.95"
+        android:pathData="M24,78 A30,30 0 0,1 84,78 Z" />
+    <!-- Crisp Geometric TRIBE Bolt-T Emblem -->
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M29,30 H79 L74,42.5 H58.5 L47.5,79 H33.5 L44.5,42.5 H29 Z" />
 </vector>

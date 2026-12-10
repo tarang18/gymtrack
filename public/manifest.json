@@ -1,11 +1,11 @@
 {
-  "name": "TRIBE - Elite Gym Workout & AI Nutrition",
+  "name": "TRIBE - Sunrise Energy Fitness",
   "short_name": "TRIBE",
   "description": "Elite gym workout logging, USDA macro nutrition engine, step pedometer & body composition tracking",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#090a0d",
-  "theme_color": "#090a0d",
+  "background_color": "#faf5ee",
+  "theme_color": "#ff5a1f",
   "orientation": "portrait-primary",
   "icons": [
     {

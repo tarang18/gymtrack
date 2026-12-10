@@ -43,6 +43,8 @@ export default function LiveWaveBackground({ heightRatio = 0.44 }) {
         rafId = 0;
         return;
       }
+      const isDark = document.documentElement.classList.contains('dark');
+      const alphaScale = isDark ? [0.15, 0.1, 0.12] : [0.11, 0.14, 0.09];
       ctx.clearRect(0, 0, width, height);
       layers.forEach((L, li) => {
         ctx.beginPath();
@@ -53,7 +55,7 @@ export default function LiveWaveBackground({ heightRatio = 0.44 }) {
         ctx.lineTo(width, height);
         ctx.closePath();
         ctx.fillStyle = L[1];
-        ctx.globalAlpha = L[2];
+        ctx.globalAlpha = alphaScale[li] ?? L[2];
         ctx.fill();
         ctx.globalAlpha = 1;
       });

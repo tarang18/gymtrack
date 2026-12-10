@@ -45,6 +45,7 @@ import {
 } from './utils/apiClient';
 import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
+import { useAppTheme } from './utils/theme';
 
 const CLEAN_BASELINE = createFreshProfileSnapshot({ name: 'Athlete' });
 
@@ -60,6 +61,7 @@ function readUserKey(key, fallback) {
 }
 
 export default function App() {
+  useAppTheme();
   // Master State loaded strictly from signed-in user's account vault or clean baseline
   const [userProfile, setUserProfile] = useState(() => readUserKey('gymtrack_profile', CLEAN_BASELINE.userProfile));
 

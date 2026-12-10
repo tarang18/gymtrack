@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Dumbbell, Droplets, TrendingUp } from 'lucide-react';
+import { useAppTheme } from '../utils/theme';
 
 export const FLUTTER_SPRING = {
   type: 'spring',
@@ -119,7 +120,8 @@ export function InteractiveIconButton({
 }
 
 export function AnimatedTribeLogo({ size = 'md', onClick }) {
-  const iconDim = size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
+  const { isDark } = useAppTheme();
+  const iconDim = size === 'lg' ? 'w-7 h-7' : 'w-6 h-6';
   const boxDim = size === 'lg' ? 'w-10 h-10 rounded-2xl' : 'w-8 h-8 rounded-xl';
 
   return (
@@ -127,10 +129,24 @@ export function AnimatedTribeLogo({ size = 'md', onClick }) {
       onClick={onClick}
       whileTap={{ scale: 0.93 }}
       transition={FLUTTER_BOUNCE}
-      className={`flex items-center justify-center ${boxDim} bg-[#ff5a1f] text-white shadow-[0_3px_0_#c73f0e] cursor-pointer shrink-0 select-none`}
+      className={`flex items-center justify-center ${boxDim} cursor-pointer shrink-0 select-none overflow-hidden transition-colors ${
+        isDark
+          ? 'bg-gradient-to-br from-[#1d2230] to-[#12151e] border border-[#ff5a1f]/45 shadow-[0_3px_0_#07080b,0_0_14px_rgba(255,90,31,0.22)]'
+          : 'bg-gradient-to-br from-[#ff7438] via-[#ff5a1f] to-[#d4430f] shadow-[0_3px_0_#c73f0e]'
+      }`}
     >
-      <svg className={iconDim} viewBox="0 0 24 24" fill="currentColor">
-        <path d="M5 4h14l-6.2 16H8.8l4.4-12H5V4z" />
+      <svg className={iconDim} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        {/* Rising Solar Horizon Arc */}
+        <path
+          d="M14 48 A18 18 0 0 1 50 48 Z"
+          fill={isDark ? '#ff5a1f' : '#ffd23f'}
+          fillOpacity={isDark ? '0.92' : '0.95'}
+        />
+        {/* Crisp Geometric TRIBE Bolt-T Crest */}
+        <path
+          d="M17 17 H47 L43.5 25 H34 L27.5 47 H19 L25.5 25 H17 Z"
+          fill={isDark ? '#ffd23f' : '#ffffff'}
+        />
       </svg>
     </motion.div>
   );
