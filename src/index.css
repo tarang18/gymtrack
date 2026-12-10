@@ -446,3 +446,8 @@ html.dark input::placeholder,
 html.dark textarea::placeholder {
   color: #7c776b;
 }
+
+html.dark circle[stroke="#efe8dc"],
+html.dark circle[stroke="#e8e0d2"] {
+  stroke: #282d3b !important;
+}
