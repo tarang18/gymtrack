@@ -28,7 +28,7 @@ import {
   isStaticOnlyHost,
   DEFAULT_CLOUD_BACKEND_URL
 } from '../utils/apiClient';
-import { calculateBMI } from '../utils/helpers';
+import { calculateBMI, kgToLbs, lbsToKg } from '../utils/helpers';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
 import { FlutterCard, AnimatedFlameIcon } from './MotionPrimitives';
@@ -72,6 +72,9 @@ export default function GymTrackProfileView({
     });
     return () => { active = false; };
   }, []);
+
+  const isImperialProfile = (userProfile?.unitSystem || 'metric') === 'imperial';
+  const isImperialForm = (profileForm?.unitSystem || 'metric') === 'imperial';
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -206,9 +209,13 @@ export default function GymTrackProfileView({
               <AnimatedFlameIcon className="w-3.5 h-3.5 text-[#ff5a1f] fill-current" /> {userProfile?.streak || 1} Day Streak
             </span>
             <span>•</span>
-            <span className="font-mono text-[#16151a] font-bold">{userProfile?.currentWeightKg || 70} kg</span>
+            <span className="font-mono text-[#16151a] font-bold">
+              {isImperialProfile ? `${kgToLbs(userProfile?.currentWeightKg || 70)} lbs` : `${userProfile?.currentWeightKg || 70} kg`}
+            </span>
             <span>•</span>
-            <span className="font-mono text-[#4a463d] font-bold">{userProfile?.heightCm || 175} cm</span>
+            <span className="font-mono text-[#4a463d] font-bold">
+              {isImperialProfile ? `${((userProfile?.heightCm || 175) / 2.54).toFixed(1)} in` : `${userProfile?.heightCm || 175} cm`}
+            </span>
             <span>•</span>
             <span className="text-[#ff5a1f] font-mono font-bold">
               BMI {calculateBMI(userProfile?.currentWeightKg || 70, userProfile?.heightCm || 175).bmi}
@@ -477,32 +484,68 @@ export default function GymTrackProfileView({
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">Weight (kg)</label>
+              <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">
+                Weight ({isImperialForm ? 'lbs' : 'kg'})
+              </label>
               <input
                 type="number"
                 step="0.1"
-                value={profileForm.currentWeightKg || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, currentWeightKg: parseFloat(e.target.value) || 0 })}
+                value={
+                  isImperialForm
+                    ? Number(kgToLbs(profileForm.currentWeightKg || 70)).toFixed(1)
+                    : (profileForm.currentWeightKg || '')
+                }
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value) || 0;
+                  setProfileForm({
+                    ...profileForm,
+                    currentWeightKg: isImperialForm ? Number(lbsToKg(val).toFixed(2)) : val
+                  });
+                }}
                 className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-xs font-bold focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-mono font-bold uppercase text-[#ff5a1f] mb-1">Height (cm)</label>
+              <label className="block text-[10px] font-mono font-bold uppercase text-[#ff5a1f] mb-1">
+                Height ({isImperialForm ? 'in' : 'cm'})
+              </label>
               <input
                 type="number"
                 step="0.5"
-                value={profileForm.heightCm || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, heightCm: parseFloat(e.target.value) || 0 })}
+                value={
+                  isImperialForm
+                    ? Number(((profileForm.heightCm || 175) / 2.54).toFixed(1))
+                    : (profileForm.heightCm || '')
+                }
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value) || 0;
+                  setProfileForm({
+                    ...profileForm,
+                    heightCm: isImperialForm ? Number((val * 2.54).toFixed(1)) : val
+                  });
+                }}
                 className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#ff5a1f]/50 text-[#16151a] font-mono text-xs font-bold focus:border-[#ff5a1f] focus:outline-none shadow-sm shadow-[#ff5a1f]/10"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">Goal (kg)</label>
+              <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">
+                Goal ({isImperialForm ? 'lbs' : 'kg'})
+              </label>
               <input
                 type="number"
                 step="0.1"
-                value={profileForm.targetWeightKg || ''}
-                onChange={(e) => setProfileForm({ ...profileForm, targetWeightKg: parseFloat(e.target.value) || 0 })}
+                value={
+                  isImperialForm
+                    ? Number(kgToLbs(profileForm.targetWeightKg || 70)).toFixed(1)
+                    : (profileForm.targetWeightKg || '')
+                }
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value) || 0;
+                  setProfileForm({
+                    ...profileForm,
+                    targetWeightKg: isImperialForm ? Number(lbsToKg(val).toFixed(2)) : val
+                  });
+                }}
                 className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-[#16151a] font-mono text-xs font-bold focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>

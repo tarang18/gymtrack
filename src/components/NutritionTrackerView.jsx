@@ -420,10 +420,11 @@ export default function NutritionTrackerView({
   };
 
   // Totals for the AI preview
-  const previewTotalCals = parsedPreviewItems?.reduce((s, i) => s + i.calories, 0) || 0;
-  const previewTotalProtein = parsedPreviewItems?.reduce((s, i) => s + i.protein, 0) || 0;
-  const previewTotalCarbs = parsedPreviewItems?.reduce((s, i) => s + i.carbs, 0) || 0;
-  const previewTotalFat = parsedPreviewItems?.reduce((s, i) => s + i.fat, 0) || 0;
+  const round1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
+  const previewTotalCals = Math.round(parsedPreviewItems?.reduce((s, i) => s + (i.calories || 0), 0) || 0);
+  const previewTotalProtein = round1(parsedPreviewItems?.reduce((s, i) => s + (i.protein || 0), 0) || 0);
+  const previewTotalCarbs = round1(parsedPreviewItems?.reduce((s, i) => s + (i.carbs || 0), 0) || 0);
+  const previewTotalFat = round1(parsedPreviewItems?.reduce((s, i) => s + (i.fat || 0), 0) || 0);
 
   return (
     <div className="space-y-6 pb-12 select-none">
@@ -587,7 +588,7 @@ export default function NutritionTrackerView({
             onClick={() => handleAnalyzeSentence()}
             className="px-5 py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all flex items-center gap-2 hover:scale-[1.02] shrink-0"
           >
-            <Sparkles className="w-4 h-4 text-[#ff5a1f]" />
+            <Sparkles className="w-4 h-4 text-white" />
             <span className="hidden sm:inline">Calculate Calories</span>
           </button>
         </div>

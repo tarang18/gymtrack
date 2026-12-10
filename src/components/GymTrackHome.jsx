@@ -280,7 +280,7 @@ export default function GymTrackHome({
     typeof todaySteps === 'number'
       ? todaySteps
       : (todaySteps?.steps ?? todaySteps?.count ?? appleWatchData?.steps ?? 0);
-  const stepGoalNum = userProfile?.dailyStepGoal || todaySteps?.goal || 10000;
+  const stepGoalNum = todaySteps?.goal || userProfile?.dailyStepGoal || 10000;
   const streakNum = Number(userProfile?.streak || 1);
   const glassTargetCount = Math.min(10, Math.max(6, Math.round((waterGoalMl || 3000) / 350)));
 
@@ -288,14 +288,14 @@ export default function GymTrackHome({
     <div className="space-y-3.5 pb-24 animate-fade-in select-none text-[#16151a] font-['Archivo',sans-serif]">
       
       {/* TOP HEADER: TRIBE.ENERGY + CLOCK PILL + PROFILE */}
-      <header className="flex items-center justify-between pt-2 pb-1 gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+      <header className="flex items-center justify-between pt-2 pb-1 gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <div
             onClick={() => onNavigateTab?.('home')}
-            className="flex items-center gap-2 cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <AnimatedTribeLogo size="md" />
-            <span className="font-black text-[19px] tracking-[-0.03em] text-[#16151a]">
+            <span className="font-black text-[15px] sm:text-[18px] tracking-[-0.03em] text-[#16151a] whitespace-nowrap">
               TRIBE<b className="text-[#ff5a1f]">.</b>ENERGY
             </span>
           </div>
@@ -303,7 +303,7 @@ export default function GymTrackHome({
           {onOpenProfileModal && (
             <InteractiveIconButton
               onClick={() => onOpenProfileModal('list')}
-              className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[125px] min-w-0 shrink"
+              className="flex items-center gap-1 pl-1 pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[92px] sm:max-w-[125px] min-w-0 shrink-0"
               title="Account & profiles"
             >
               {accountSession?.account?.avatarUrl ? (
@@ -314,14 +314,16 @@ export default function GymTrackHome({
                 />
               ) : (
                 <span
-                  className="w-5 h-5 rounded-full flex items-center justify-center text-[#16151a] text-[10px] font-black shrink-0"
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-black shrink-0"
                   style={{ backgroundColor: activeProfileColor }}
                 >
                   {activeProfileName.charAt(0).toUpperCase()}
                 </span>
               )}
-              <span className="text-xs font-bold text-[#16151a] truncate">{activeProfileName}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#8a8578] shrink-0" />
+              <span className="hidden min-[360px]:inline text-[11px] sm:text-xs font-bold text-[#16151a] truncate">
+                {activeProfileName.split(' ')[0]}
+              </span>
+              <ChevronDown className="w-3 h-3 text-[#8a8578] shrink-0" />
             </InteractiveIconButton>
           )}
         </div>
@@ -403,7 +405,7 @@ export default function GymTrackHome({
             <AnimatedCounter value={currentStepsNum} />
           </div>
           <div className="font-mono text-[8.5px] sm:text-[9px] text-[#8a8578] font-bold uppercase mt-0.5 truncate">
-            Goal {(stepGoalNum / 1000).toFixed(0)}k
+            Goal {(stepGoalNum / 1000).toFixed(stepGoalNum % 1000 === 0 ? 0 : 1)}k
           </div>
         </FlutterCard>
 
@@ -1007,10 +1009,10 @@ export default function GymTrackHome({
               <X className="w-4 h-4" />
             </button>
             
-            <div className="flex items-center gap-2 mb-1">
-              <Scale className="w-5 h-5 text-[#ff5a1f]" />
+            <div className="flex items-center gap-2 mb-1 pr-10">
+              <Scale className="w-5 h-5 text-[#ff5a1f] shrink-0" />
               <h3 className="text-xl font-condensed font-black text-[#16151a] uppercase tracking-wider">
-                Height, Weight & BMI
+                Height, Weight &amp; BMI
               </h3>
             </div>
             <p className="text-xs text-[#8a8578] mb-4">
@@ -1189,6 +1191,16 @@ export default function GymTrackHome({
               onClick={() => {
                 if (setUserProfile) {
                   setUserProfile(prev => ({ ...prev, ...tempMacros }));
+                }
+                if (setAiSuggestion) {
+                  setAiSuggestion((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          reason: `Targeting ${tempMacros.dailyCalorieGoal.toLocaleString()} kcal & ${tempMacros.dailyProteinGoal}g protein/day — fuel consistently around today's ${displayFocus} session.`
+                        }
+                      : prev
+                  );
                 }
                 if (onRecordActivity) {
                   onRecordActivity({

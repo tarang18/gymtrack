@@ -1,4 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Dumbbell, 
   Play, 
@@ -86,6 +87,25 @@ export default function WorkoutTrackerView({
   const [newRoutineCategory, setNewRoutineCategory] = useState('Custom Split');
   const [newRoutineExIds, setNewRoutineExIds] = useState(['bench_press', 'incline_db_press']);
   const [showPRModal, setShowPRModal] = useState(false);
+
+  // Close open workout modals on Escape key
+  useEffect(() => {
+    if (!showPlateModal && !showCreateRoutineModal && !showPRModal && !showExerciseDrawer && !showAddExerciseModal) {
+      return undefined;
+    }
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (showPlateModal) setShowPlateModal(false);
+      else if (showCreateRoutineModal) {
+        setEditingRoutineId(null);
+        setShowCreateRoutineModal(false);
+      } else if (showPRModal) setShowPRModal(false);
+      else if (showExerciseDrawer) setShowExerciseDrawer(false);
+      else if (showAddExerciseModal) setShowAddExerciseModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showPlateModal, showCreateRoutineModal, showPRModal, showExerciseDrawer, showAddExerciseModal]);
   const [prExId, setPrExId] = useState('bench_press');
   const [prWeightInput, setPrWeightInput] = useState('');
   const [prRepsInput, setPrRepsInput] = useState('1');
@@ -1563,7 +1583,7 @@ export default function WorkoutTrackerView({
       )}
 
       {/* Barbell Plate Loader Calculator Modal */}
-      {showPlateModal && (
+      {showPlateModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowPlateModal(false)}
           className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
@@ -1581,8 +1601,9 @@ export default function WorkoutTrackerView({
               </div>
               <button
                 type="button"
+                aria-label="Close plate calculator"
                 onClick={() => setShowPlateModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1642,11 +1663,12 @@ export default function WorkoutTrackerView({
               );
             })()}
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Create Custom Routine Modal */}
-      {showCreateRoutineModal && (
+      {showCreateRoutineModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowCreateRoutineModal(false)}
           className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
@@ -1661,11 +1683,12 @@ export default function WorkoutTrackerView({
               </h3>
               <button
                 type="button"
+                aria-label="Close routine creator"
                 onClick={() => {
                   setEditingRoutineId(null);
                   setShowCreateRoutineModal(false);
                 }}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1707,8 +1730,8 @@ export default function WorkoutTrackerView({
                       }
                       className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between text-xs transition-all ${
                         selected
-                          ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/50 text-white'
-                          : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a]'
+                          ? 'bg-[#fff3ec] border-[#ff5a1f] text-[#16151a] font-bold shadow-sm'
+                          : 'bg-white border-[#efe8dc] text-[#4a463d] hover:text-[#16151a]'
                       }`}
                     >
                       <span>{ex.name} <span className="text-[10px] text-[#8a8578]">({ex.muscle})</span></span>
@@ -1727,11 +1750,12 @@ export default function WorkoutTrackerView({
               </button>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Personal Record Editor Modal */}
-      {showPRModal && (
+      {showPRModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowPRModal(false)}
           className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
@@ -1749,8 +1773,9 @@ export default function WorkoutTrackerView({
               </div>
               <button
                 type="button"
+                aria-label="Close PR editor"
                 onClick={() => setShowPRModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1807,8 +1832,9 @@ export default function WorkoutTrackerView({
               </button>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       <ConfirmDialog
         isOpen={Boolean(confirmState)}
