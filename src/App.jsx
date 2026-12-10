@@ -1,25 +1,38 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { FlutterScreen, SpringPillTabs } from './components/MotionPrimitives';
 import GymTrackHome from './components/GymTrackHome';
 import GymTrackBottomNav from './components/GymTrackBottomNav';
-import QuickActionModal from './components/QuickActionModal';
-import GymTrackProfileView from './components/GymTrackProfileView';
-import ActivityFeedModal from './components/ActivityFeedModal';
-import MobilePhoneConnectModal from './components/MobilePhoneConnectModal';
-
-import NutritionTrackerView from './components/NutritionTrackerView';
-import WorkoutTrackerView from './components/WorkoutTrackerView';
-import WeightTrackerView from './components/WeightTrackerView';
-import BodyImageView from './components/BodyImageView';
-import BodyMeasurementsView from './components/BodyMeasurementsView';
-import AnalyticsView from './components/AnalyticsView';
 import FloatingRestTimer from './components/FloatingRestTimer';
 import ConfirmDialog from './components/ConfirmDialog';
-import ProfileManagerModal from './components/ProfileManagerModal';
-import AccountSyncModal from './components/AccountSyncModal';
 import AuthGateScreen from './components/AuthGateScreen';
 import LiveWaveBackground from './components/LiveWaveBackground';
+
+const QuickActionModal = lazy(() => import('./components/QuickActionModal'));
+const GymTrackProfileView = lazy(() => import('./components/GymTrackProfileView'));
+const ActivityFeedModal = lazy(() => import('./components/ActivityFeedModal'));
+const MobilePhoneConnectModal = lazy(() => import('./components/MobilePhoneConnectModal'));
+const NutritionTrackerView = lazy(() => import('./components/NutritionTrackerView'));
+const WorkoutTrackerView = lazy(() => import('./components/WorkoutTrackerView'));
+const WeightTrackerView = lazy(() => import('./components/WeightTrackerView'));
+const BodyImageView = lazy(() => import('./components/BodyImageView'));
+const BodyMeasurementsView = lazy(() => import('./components/BodyMeasurementsView'));
+const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
+const ProfileManagerModal = lazy(() => import('./components/ProfileManagerModal'));
+const AccountSyncModal = lazy(() => import('./components/AccountSyncModal'));
+
+function TabLoadingSkeleton() {
+  return (
+    <div className="flutter-card p-6 space-y-3 animate-pulse">
+      <div className="h-3 w-24 rounded-full bg-[#efe8dc]" />
+      <div className="h-6 w-48 rounded-xl bg-[#f4eee4]" />
+      <div className="grid grid-cols-3 gap-2 pt-2">
+        <div className="h-16 rounded-2xl bg-[#faf5ee]" />
+        <div className="h-16 rounded-2xl bg-[#faf5ee]" />
+        <div className="h-16 rounded-2xl bg-[#faf5ee]" />
+      </div>
+    </div>
+  );
+}
 
 import {
   fetchBackendData,
@@ -31,6 +44,7 @@ import {
 } from './utils/apiClient';
 import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
+import { useAppTheme } from './utils/theme';
 
 const CLEAN_BASELINE = createFreshProfileSnapshot({ name: 'Athlete' });
 
@@ -46,6 +60,7 @@ function readUserKey(key, fallback) {
 }
 
 export default function App() {
+  useAppTheme();
   // Master State loaded strictly from signed-in user's account vault or clean baseline
   const [userProfile, setUserProfile] = useState(() => readUserKey('gymtrack_profile', CLEAN_BASELINE.userProfile));
 
@@ -116,6 +131,13 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState('home');
   const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [currentTab, progressSubTab]);
+
   // Modals
   const [showQuickActionModal, setShowQuickActionModal] = useState(false);
   const [showActivityFeed, setShowActivityFeed] = useState(false);
@@ -156,6 +178,7 @@ export default function App() {
   const suppressNextUploadRef = useRef(false);
   const lastSyncedFingerprintRef = useRef('');
   const syncTimerRef = useRef(null);
+  const persistedSliceRefs = useRef({});
 
   const activeProfileIdRef = useRef(activeProfileId);
   activeProfileIdRef.current = activeProfileId;
@@ -571,26 +594,52 @@ export default function App() {
     };
   }, []);
 
-  // 2. Persistent synchronization to localStorage & debounced backend sync
+  // 1C. Idle chunk warmup after authenticated boot so secondary tabs open instantaneously
+  useEffect(() => {
+    if (!accountSession?.token || typeof window === 'undefined') return undefined;
+    if (navigator.connection?.saveData) return undefined;
+    const warm = () => {
+      import('./components/WorkoutTrackerView').catch(() => {});
+      import('./components/NutritionTrackerView').catch(() => {});
+    };
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(warm, { timeout: 2500 });
+      } else {
+        warm();
+      }
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [accountSession?.token]);
+
+  // 2. Differential localStorage persistence (skips unchanged slices like base64 photos) & debounced backend sync
   useEffect(() => {
     if (!accountSession?.token) return;
     const snapshot = buildCurrentSnapshot();
-    localStorage.setItem('gymtrack_profile', JSON.stringify(userProfile));
-    localStorage.setItem('gymtrack_weekly_split', JSON.stringify(weeklySplit));
-    localStorage.setItem('gymtrack_nutrition', JSON.stringify(nutritionToday));
-    localStorage.setItem('gymtrack_nutrition_logs', JSON.stringify(nutritionLogs));
-    localStorage.setItem('gymtrack_ai_suggestion', JSON.stringify(aiSuggestion));
-    localStorage.setItem('gymtrack_weight_logs', JSON.stringify(weightLogs));
-    localStorage.setItem('gymtrack_workout_logs', JSON.stringify(workoutLogs));
-    localStorage.setItem('gymtrack_prs', JSON.stringify(personalRecords));
-    localStorage.setItem('gymtrack_activity_logs', JSON.stringify(activityLogs));
-    localStorage.setItem('gymtrack_measurements', JSON.stringify(measurements));
-    localStorage.setItem('gymtrack_photos', JSON.stringify(photos));
-    localStorage.setItem('gymtrack_today_steps', JSON.stringify(todaySteps));
-    localStorage.setItem('gymtrack_step_logs', JSON.stringify(stepLogs));
-    localStorage.setItem('gymtrack_custom_routines', JSON.stringify(customRoutines));
-    localStorage.setItem('gymtrack_spotify_state', JSON.stringify(spotifyState));
-    localStorage.setItem('gymtrack_apple_watch', JSON.stringify(appleWatchData));
+    const slicePairs = [
+      ['gymtrack_profile', userProfile],
+      ['gymtrack_weekly_split', weeklySplit],
+      ['gymtrack_nutrition', nutritionToday],
+      ['gymtrack_nutrition_logs', nutritionLogs],
+      ['gymtrack_ai_suggestion', aiSuggestion],
+      ['gymtrack_weight_logs', weightLogs],
+      ['gymtrack_workout_logs', workoutLogs],
+      ['gymtrack_prs', personalRecords],
+      ['gymtrack_activity_logs', activityLogs],
+      ['gymtrack_measurements', measurements],
+      ['gymtrack_photos', photos],
+      ['gymtrack_today_steps', todaySteps],
+      ['gymtrack_step_logs', stepLogs],
+      ['gymtrack_custom_routines', customRoutines],
+      ['gymtrack_spotify_state', spotifyState],
+      ['gymtrack_apple_watch', appleWatchData]
+    ];
+    for (const [storageKey, sliceVal] of slicePairs) {
+      if (!Object.is(persistedSliceRefs.current[storageKey], sliceVal)) {
+        persistedSliceRefs.current[storageKey] = sliceVal;
+        localStorage.setItem(storageKey, JSON.stringify(sliceVal));
+      }
+    }
 
     const syncedProfiles = mergeActiveIntoProfiles(
       profilesRef.current,
@@ -872,13 +921,63 @@ export default function App() {
     });
   };
 
+  // Android hardware / gesture Back handler (closes open modal first, then returns to Home before exiting app)
+  const backStateRef = useRef({});
+  backStateRef.current = {
+    showQuickActionModal,
+    showActivityFeed,
+    showMobileConnectModal,
+    showResetConfirm,
+    profileOpen: profileModalState.isOpen,
+    accountOpen: accountModalState.isOpen,
+    currentTab
+  };
+
+  useEffect(() => {
+    window.__tribeHandleAndroidBack = () => {
+      const s = backStateRef.current;
+      if (s.accountOpen) {
+        setAccountModalState({ isOpen: false, tab: 'account' });
+        return true;
+      }
+      if (s.profileOpen) {
+        setProfileModalState({ isOpen: false, mode: 'list' });
+        return true;
+      }
+      if (s.showResetConfirm) {
+        setShowResetConfirm(false);
+        return true;
+      }
+      if (s.showMobileConnectModal) {
+        setShowMobileConnectModal(false);
+        return true;
+      }
+      if (s.showActivityFeed) {
+        setShowActivityFeed(false);
+        return true;
+      }
+      if (s.showQuickActionModal) {
+        setShowQuickActionModal(false);
+        return true;
+      }
+      if (s.currentTab && s.currentTab !== 'home') {
+        setCurrentTab('home');
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.__tribeHandleAndroidBack;
+    };
+  }, []);
+
   // Strict Authentication Gate: Require connected Gmail session before showing any profile dashboard
   if (!accountSession?.token || !accountSession?.account?.id) {
     return (
-      <div className="min-h-screen bg-[#faf5ee] text-[#16151a] relative overflow-x-hidden">
+      <div className="min-h-[100dvh] bg-[#faf5ee] text-[#16151a] relative overflow-x-clip">
         <LiveWaveBackground />
         {isApplyingUpdate && (
-          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
+          <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
             New TRIBE update found — updating automatically...
           </div>
         )}
@@ -891,27 +990,30 @@ export default function App() {
             onOpenMobileModal={() => setShowMobileConnectModal(true)}
           />
         </div>
-        <MobilePhoneConnectModal
-          isOpen={showMobileConnectModal}
-          onClose={() => setShowMobileConnectModal(false)}
-          tunnelUrl="https://tarang18.github.io/gymtrack/"
-        />
+        {showMobileConnectModal && (
+          <Suspense fallback={null}>
+            <MobilePhoneConnectModal
+              isOpen={showMobileConnectModal}
+              onClose={() => setShowMobileConnectModal(false)}
+              tunnelUrl="https://tarang18.github.io/gymtrack/"
+            />
+          </Suspense>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-clip">
       <LiveWaveBackground />
       {isApplyingUpdate && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
+        <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
           New TRIBE update found — updating automatically...
         </div>
       )}
       
-      {/* Mobile-First Centered Container */}
-      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] mx-auto px-4 pt-2 pb-24">
-        <AnimatePresence mode="wait">
+      {/* Adaptive Android/Tablet/Desktop Centered Container */}
+      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (
           <FlutterScreen key="tab-home" screenKey="tab-home">
@@ -968,25 +1070,27 @@ export default function App() {
               </div>
             )}
 
-            <WorkoutTrackerView
-              activeWorkout={activeWorkout}
-              setActiveWorkout={setActiveWorkout}
-              workoutLogs={workoutLogs}
-              setWorkoutLogs={setWorkoutLogs}
-              personalRecords={personalRecords}
-              setPersonalRecords={setPersonalRecords}
-              unitSystem={userProfile.unitSystem || 'metric'}
-              onStartRestTimer={handleStartRestTimer}
-              onNavigateTab={(tab) => setCurrentTab(tab)}
-              setUserProfile={setUserProfile}
-              weeklySplit={weeklySplit}
-              setWeeklySplit={setWeeklySplit}
-              onRecordActivity={recordActivity}
-              customRoutines={customRoutines}
-              setCustomRoutines={setCustomRoutines}
-              spotifyState={spotifyState}
-              setSpotifyState={setSpotifyState}
-            />
+            <Suspense fallback={<TabLoadingSkeleton />}>
+              <WorkoutTrackerView
+                activeWorkout={activeWorkout}
+                setActiveWorkout={setActiveWorkout}
+                workoutLogs={workoutLogs}
+                setWorkoutLogs={setWorkoutLogs}
+                personalRecords={personalRecords}
+                setPersonalRecords={setPersonalRecords}
+                unitSystem={userProfile.unitSystem || 'metric'}
+                onStartRestTimer={handleStartRestTimer}
+                onNavigateTab={(tab) => setCurrentTab(tab)}
+                setUserProfile={setUserProfile}
+                weeklySplit={weeklySplit}
+                setWeeklySplit={setWeeklySplit}
+                onRecordActivity={recordActivity}
+                customRoutines={customRoutines}
+                setCustomRoutines={setCustomRoutines}
+                spotifyState={spotifyState}
+                setSpotifyState={setSpotifyState}
+              />
+            </Suspense>
           </FlutterScreen>
         )}
 
@@ -1003,15 +1107,17 @@ export default function App() {
               <span className="text-xs font-mono font-bold text-[#8a8578]">AI Nutrition Hub</span>
             </div>
 
-            <NutritionTrackerView
-              nutritionToday={nutritionToday}
-              setNutritionToday={setNutritionToday}
-              nutritionLogs={nutritionLogs}
-              setNutritionLogs={setNutritionLogs}
-              userProfile={userProfile}
-              setUserProfile={setUserProfile}
-              onRecordActivity={recordActivity}
-            />
+            <Suspense fallback={<TabLoadingSkeleton />}>
+              <NutritionTrackerView
+                nutritionToday={nutritionToday}
+                setNutritionToday={setNutritionToday}
+                nutritionLogs={nutritionLogs}
+                setNutritionLogs={setNutritionLogs}
+                userProfile={userProfile}
+                setUserProfile={setUserProfile}
+                onRecordActivity={recordActivity}
+              />
+            </Suspense>
           </FlutterScreen>
         )}
 
@@ -1041,43 +1147,45 @@ export default function App() {
               ]}
             />
 
-            {progressSubTab === 'weight' && (
-              <WeightTrackerView
-                weightLogs={weightLogs}
-                setWeightLogs={setWeightLogs}
-                userProfile={userProfile}
-                setUserProfile={setUserProfile}
-                unitSystem={userProfile.unitSystem || 'metric'}
-                onRecordActivity={recordActivity}
-              />
-            )}
+            <Suspense fallback={<TabLoadingSkeleton />}>
+              {progressSubTab === 'weight' && (
+                <WeightTrackerView
+                  weightLogs={weightLogs}
+                  setWeightLogs={setWeightLogs}
+                  userProfile={userProfile}
+                  setUserProfile={setUserProfile}
+                  unitSystem={userProfile.unitSystem || 'metric'}
+                  onRecordActivity={recordActivity}
+                />
+              )}
 
-            {progressSubTab === 'photos' && (
-              <BodyImageView
-                photos={photos}
-                setPhotos={setPhotos}
-                weightLogs={weightLogs}
-                unitSystem={userProfile.unitSystem || 'metric'}
-                onRecordActivity={recordActivity}
-              />
-            )}
+              {progressSubTab === 'photos' && (
+                <BodyImageView
+                  photos={photos}
+                  setPhotos={setPhotos}
+                  weightLogs={weightLogs}
+                  unitSystem={userProfile.unitSystem || 'metric'}
+                  onRecordActivity={recordActivity}
+                />
+              )}
 
-            {progressSubTab === 'measurements' && (
-              <BodyMeasurementsView
-                measurements={measurements}
-                setMeasurements={setMeasurements}
-                unitSystem={userProfile.unitSystem || 'metric'}
-                onRecordActivity={recordActivity}
-              />
-            )}
+              {progressSubTab === 'measurements' && (
+                <BodyMeasurementsView
+                  measurements={measurements}
+                  setMeasurements={setMeasurements}
+                  unitSystem={userProfile.unitSystem || 'metric'}
+                  onRecordActivity={recordActivity}
+                />
+              )}
 
-            {progressSubTab === 'analytics' && (
-              <AnalyticsView
-                workoutLogs={workoutLogs}
-                weightLogs={weightLogs}
-                unitSystem={userProfile.unitSystem || 'metric'}
-              />
-            )}
+              {progressSubTab === 'analytics' && (
+                <AnalyticsView
+                  workoutLogs={workoutLogs}
+                  weightLogs={weightLogs}
+                  unitSystem={userProfile.unitSystem || 'metric'}
+                />
+              )}
+            </Suspense>
           </FlutterScreen>
         )}
 
@@ -1096,58 +1204,59 @@ export default function App() {
               </span>
             </div>
 
-            <GymTrackProfileView
-              userProfile={userProfile}
-              setUserProfile={setUserProfile}
-              profiles={profiles}
-              activeProfileId={activeProfileId}
-              onSwitchProfile={handleSwitchProfile}
-              onDeleteProfile={handleDeleteProfile}
-              onOpenProfileModal={(mode = 'list') => setProfileModalState({ isOpen: true, mode })}
-              accountSession={accountSession}
-              dailyArchives={dailyArchives}
-              onOpenAccountModal={(tab = 'account') => setAccountModalState({ isOpen: true, tab })}
-              allState={{
-                userProfile,
-                weeklySplit,
-                nutritionToday,
-                nutritionLogs,
-                aiSuggestion,
-                weightLogs,
-                workoutLogs,
-                personalRecords,
-                activityLogs,
-                measurements,
-                photos,
-                todaySteps,
-                stepLogs,
-                customRoutines,
-                spotifyState,
-                appleWatchData
-              }}
-              onOpenActivityFeed={() => setShowActivityFeed(true)}
-              onResetDatabase={() => setShowResetConfirm(true)}
-              spotifyProps={{
-                spotifyState,
-                setSpotifyState,
-                onRecordActivity: recordActivity
-              }}
-              appleWatchProps={{
-                appleWatchData,
-                setAppleWatchData,
-                todaySteps,
-                setTodaySteps,
-                stepLogs,
-                setStepLogs,
-                userProfile,
-                setWeightLogs,
-                setUserProfile,
-                onRecordActivity: recordActivity
-              }}
-            />
+            <Suspense fallback={<TabLoadingSkeleton />}>
+              <GymTrackProfileView
+                userProfile={userProfile}
+                setUserProfile={setUserProfile}
+                profiles={profiles}
+                activeProfileId={activeProfileId}
+                onSwitchProfile={handleSwitchProfile}
+                onDeleteProfile={handleDeleteProfile}
+                onOpenProfileModal={(mode = 'list') => setProfileModalState({ isOpen: true, mode })}
+                accountSession={accountSession}
+                dailyArchives={dailyArchives}
+                onOpenAccountModal={(tab = 'account') => setAccountModalState({ isOpen: true, tab })}
+                allState={{
+                  userProfile,
+                  weeklySplit,
+                  nutritionToday,
+                  nutritionLogs,
+                  aiSuggestion,
+                  weightLogs,
+                  workoutLogs,
+                  personalRecords,
+                  activityLogs,
+                  measurements,
+                  photos,
+                  todaySteps,
+                  stepLogs,
+                  customRoutines,
+                  spotifyState,
+                  appleWatchData
+                }}
+                onOpenActivityFeed={() => setShowActivityFeed(true)}
+                onResetDatabase={() => setShowResetConfirm(true)}
+                spotifyProps={{
+                  spotifyState,
+                  setSpotifyState,
+                  onRecordActivity: recordActivity
+                }}
+                appleWatchProps={{
+                  appleWatchData,
+                  setAppleWatchData,
+                  todaySteps,
+                  setTodaySteps,
+                  stepLogs,
+                  setStepLogs,
+                  userProfile,
+                  setWeightLogs,
+                  setUserProfile,
+                  onRecordActivity: recordActivity
+                }}
+              />
+            </Suspense>
           </FlutterScreen>
         )}
-        </AnimatePresence>
 
       </main>
 
@@ -1167,20 +1276,28 @@ export default function App() {
       />
 
       {/* Quick Action Floating Modal */}
-      <QuickActionModal
-        isOpen={showQuickActionModal}
-        onClose={() => setShowQuickActionModal(false)}
-        onSelectAction={handleSelectQuickAction}
-      />
+      {showQuickActionModal && (
+        <Suspense fallback={null}>
+          <QuickActionModal
+            isOpen={showQuickActionModal}
+            onClose={() => setShowQuickActionModal(false)}
+            onSelectAction={handleSelectQuickAction}
+          />
+        </Suspense>
+      )}
 
       {/* Live Activity Feed & Audit Trail Modal */}
-      <ActivityFeedModal
-        isOpen={showActivityFeed}
-        onClose={() => setShowActivityFeed(false)}
-        activityLogs={activityLogs}
-        onDeleteActivity={(id) => setActivityLogs(prev => (prev || []).filter(a => a.id !== id))}
-        onNavigateTab={setCurrentTab}
-      />
+      {showActivityFeed && (
+        <Suspense fallback={null}>
+          <ActivityFeedModal
+            isOpen={showActivityFeed}
+            onClose={() => setShowActivityFeed(false)}
+            activityLogs={activityLogs}
+            onDeleteActivity={(id) => setActivityLogs(prev => (prev || []).filter(a => a.id !== id))}
+            onNavigateTab={setCurrentTab}
+          />
+        </Suspense>
+      )}
 
       <ConfirmDialog
         isOpen={showResetConfirm}
@@ -1206,57 +1323,69 @@ export default function App() {
       />
 
       {/* Mobile Phone QR & PWA Setup Modal */}
-      <MobilePhoneConnectModal
-        isOpen={showMobileConnectModal}
-        onClose={() => setShowMobileConnectModal(false)}
-        tunnelUrl="https://tarang18.github.io/gymtrack/"
-      />
+      {showMobileConnectModal && (
+        <Suspense fallback={null}>
+          <MobilePhoneConnectModal
+            isOpen={showMobileConnectModal}
+            onClose={() => setShowMobileConnectModal(false)}
+            tunnelUrl="https://tarang18.github.io/gymtrack/"
+          />
+        </Suspense>
+      )}
 
       {/* Gmail Profile Scope Modal */}
-      <ProfileManagerModal
-        isOpen={profileModalState.isOpen}
-        initialMode={profileModalState.mode}
-        onClose={() => setProfileModalState({ isOpen: false, mode: 'list' })}
-        profiles={profiles}
-        activeProfileId={activeProfileId}
-        accountSession={accountSession}
-        onSwitchProfile={handleSwitchProfile}
-        onCreateProfile={handleCreateProfile}
-        onDeleteProfile={handleDeleteProfile}
-        onSwitchGmailAccount={() => {
-          setProfileModalState({ isOpen: false, mode: 'list' });
-          setAccountModalState({ isOpen: true, tab: 'account' });
-        }}
-        onEditOwnProfile={() => {
-          setProfileModalState({ isOpen: false, mode: 'list' });
-          setCurrentTab('profile');
-        }}
-        onSignOut={handleSignOut}
-      />
+      {profileModalState.isOpen && (
+        <Suspense fallback={null}>
+          <ProfileManagerModal
+            isOpen={profileModalState.isOpen}
+            initialMode={profileModalState.mode}
+            onClose={() => setProfileModalState({ isOpen: false, mode: 'list' })}
+            profiles={profiles}
+            activeProfileId={activeProfileId}
+            accountSession={accountSession}
+            onSwitchProfile={handleSwitchProfile}
+            onCreateProfile={handleCreateProfile}
+            onDeleteProfile={handleDeleteProfile}
+            onSwitchGmailAccount={() => {
+              setProfileModalState({ isOpen: false, mode: 'list' });
+              setAccountModalState({ isOpen: true, tab: 'account' });
+            }}
+            onEditOwnProfile={() => {
+              setProfileModalState({ isOpen: false, mode: 'list' });
+              setCurrentTab('profile');
+            }}
+            onSignOut={handleSignOut}
+          />
+        </Suspense>
+      )}
 
       {/* Gmail & Mobile Number Login, Daily Vault & Report Delivery Modal */}
-      <AccountSyncModal
-        isOpen={accountModalState.isOpen}
-        initialTab={accountModalState.tab}
-        onClose={() => setAccountModalState({ isOpen: false, tab: 'account' })}
-        accountSession={accountSession}
-        onAccountSessionChange={(sess) => {
-          if (!sess) {
-            handleSignOut();
-            return;
-          }
-          setAccountSession(sess);
-        }}
-        onHydrateDatabaseFromAccount={handleHydrateDatabaseFromAccount}
-        currentSnapshot={{
-          ...buildCurrentSnapshot(),
-          activeProfileId,
-          profiles,
-          dailyArchives
-        }}
-        dailyArchives={dailyArchives}
-        onUpsertDailyArchive={handleUpsertDailyArchive}
-      />
+      {accountModalState.isOpen && (
+        <Suspense fallback={null}>
+          <AccountSyncModal
+            isOpen={accountModalState.isOpen}
+            initialTab={accountModalState.tab}
+            onClose={() => setAccountModalState({ isOpen: false, tab: 'account' })}
+            accountSession={accountSession}
+            onAccountSessionChange={(sess) => {
+              if (!sess) {
+                handleSignOut();
+                return;
+              }
+              setAccountSession(sess);
+            }}
+            onHydrateDatabaseFromAccount={handleHydrateDatabaseFromAccount}
+            currentSnapshot={{
+              ...buildCurrentSnapshot(),
+              activeProfileId,
+              profiles,
+              dailyArchives
+            }}
+            dailyArchives={dailyArchives}
+            onUpsertDailyArchive={handleUpsertDailyArchive}
+          />
+        </Suspense>
+      )}
 
     </div>
   );

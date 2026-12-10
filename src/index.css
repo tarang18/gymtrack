@@ -13,15 +13,39 @@
     --card: #ffffff;
   }
 
-  html,
+  html {
+    background-color: #faf5ee;
+    color: #16151a;
+    font-family: 'Archivo', sans-serif;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     background-color: #faf5ee;
     color: #16151a;
     font-family: 'Archivo', sans-serif;
-    overflow-x: hidden;
-    -webkit-tap-highlight-color: transparent;
+    min-height: 100%;
+    min-height: 100dvh;
+    overflow-x: clip;
+    touch-action: manipulation;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [class*='overflow-y-auto'] {
     overscroll-behavior-y: contain;
-    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fixed.inset-0 {
+    padding-top: max(12px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+  }
+
+  .fixed.inset-0 > div {
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -45,29 +69,34 @@
   background-color: #ffffff;
   border: 1px solid #efe8dc;
   border-radius: 22px;
-  box-shadow: 0 6px 24px rgba(22, 21, 26, 0.07);
-  transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+  box-shadow: 0 6px 22px rgba(22, 21, 26, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.flutter-card:hover {
-  transform: translateY(-3px) rotate(-0.25deg);
-  border-color: #e5dac9;
-  box-shadow: 0 12px 30px rgba(22, 21, 26, 0.11);
+@media (hover: hover) and (pointer: fine) {
+  .flutter-card {
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .flutter-card:hover {
+    transform: translateY(-2px);
+    border-color: #e5dac9;
+    box-shadow: 0 12px 28px rgba(22, 21, 26, 0.1);
+  }
 }
 
 .flutter-dock {
   background: #ffffff;
   border: 1px solid #efe8dc;
   border-radius: 99px;
-  box-shadow: 0 10px 32px rgba(22, 21, 26, 0.18);
+  box-shadow: 0 10px 30px rgba(22, 21, 26, 0.16);
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .glass-panel {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid #efe8dc;
-  box-shadow: 0 6px 24px rgba(22, 21, 26, 0.07);
+  box-shadow: 0 6px 22px rgba(22, 21, 26, 0.07);
 }
 
 .glass-panel-accent {
@@ -88,8 +117,10 @@
   box-shadow: 0 4px 0 #c73f0e;
   transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease;
 }
-.sunrise-btn:hover {
-  transform: translateY(-2px) scale(1.015);
+@media (hover: hover) and (pointer: fine) {
+  .sunrise-btn:hover {
+    transform: translateY(-2px) scale(1.015);
+  }
 }
 .sunrise-btn:active {
   transform: translateY(2px);
@@ -104,8 +135,10 @@
   box-shadow: 0 4px 0 #0a7a6d;
   transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease;
 }
-.sunrise-btn-te:hover {
-  transform: translateY(-2px) scale(1.015);
+@media (hover: hover) and (pointer: fine) {
+  .sunrise-btn-te:hover {
+    transform: translateY(-2px) scale(1.015);
+  }
 }
 .sunrise-btn-te:active {
   transform: translateY(2px);
@@ -120,8 +153,10 @@
   box-shadow: 0 4px 0 #000000;
   transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease;
 }
-.sunrise-btn-ink:hover {
-  transform: translateY(-2px) scale(1.015);
+@media (hover: hover) and (pointer: fine) {
+  .sunrise-btn-ink:hover {
+    transform: translateY(-2px) scale(1.015);
+  }
 }
 .sunrise-btn-ink:active {
   transform: translateY(2px);
@@ -274,7 +309,7 @@
 
 .sunrise-toast {
   position: fixed;
-  top: 16px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 120;
@@ -291,4 +326,173 @@
   animation: sunriseToastIn 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
   text-align: center;
   line-height: 1.35;
+}
+
+/* ========================================================================= */
+/* TRIBE // NIGHT EMBER DARK MODE TOKENS (html.dark)                         */
+/* ========================================================================= */
+html.dark,
+html.dark body {
+  background-color: #0e1015 !important;
+  color: #f5f2eb !important;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #0e1015;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(245, 242, 235, 0.22);
+}
+
+html.dark .flutter-card {
+  background-color: #161922;
+  border-color: #282d3b;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+}
+html.dark .flutter-card:hover {
+  border-color: #363d50;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.56);
+}
+
+html.dark .flutter-dock {
+  background: #1a1e29;
+  border-color: #2c3242;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .glass-panel {
+  background: rgba(22, 25, 34, 0.92);
+  border-color: #282d3b;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.44);
+}
+
+html.dark .glass-panel-accent {
+  background: linear-gradient(135deg, #1d1816 0%, #241b17 100%);
+  border-color: rgba(255, 90, 31, 0.36);
+  box-shadow: 0 8px 26px rgba(255, 90, 31, 0.14);
+}
+
+html.dark .bg-\[\#faf5ee\] {
+  background-color: #0e1015 !important;
+}
+html.dark .bg-\[\#faf5ee\]\/60 {
+  background-color: rgba(22, 25, 34, 0.72) !important;
+}
+html.dark .bg-\[\#faf5ee\]\/90,
+html.dark .bg-\[\#faf5ee\]\/95 {
+  background-color: rgba(14, 16, 21, 0.94) !important;
+}
+
+html.dark .bg-white {
+  background-color: #161922 !important;
+}
+html.dark .bg-white\/80,
+html.dark .bg-white\/90 {
+  background-color: rgba(24, 28, 38, 0.88) !important;
+}
+
+html.dark .bg-\[\#f0e9dd\],
+html.dark .bg-\[\#efe8dc\],
+html.dark .bg-\[\#e8e0d2\],
+html.dark .sunrise-pbar {
+  background-color: #212633 !important;
+}
+
+html.dark .bg-\[\#16151a\] {
+  background-color: #222736 !important;
+  border: 1px solid #32384b;
+}
+
+html.dark .bg-\[\#e9f9f6\]\/80 {
+  background-color: rgba(14, 159, 143, 0.16) !important;
+}
+html.dark .bg-\[\#fff3ec\] {
+  background-color: rgba(255, 90, 31, 0.16) !important;
+}
+html.dark .from-\[\#effaf3\] {
+  --tw-gradient-from: #122119 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(18, 33, 25, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+html.dark .to-\[\#faf5ee\] {
+  --tw-gradient-to: #151922 var(--tw-gradient-to-position) !important;
+}
+html.dark .from-white {
+  --tw-gradient-from: #161922 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(22, 25, 34, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.dark .border-\[\#efe8dc\],
+html.dark .border-\[\#e8e0d2\],
+html.dark .border-\[\#efe8dc\]\/50,
+html.dark .border-\[\#efe8dc\]\/60 {
+  border-color: #282d3b !important;
+}
+html.dark .divide-\[\#efe8dc\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #282d3b !important;
+}
+html.dark .sunrise-setrow {
+  border-bottom-color: #282d3b;
+}
+
+html.dark .text-\[\#16151a\] {
+  color: #f5f2eb !important;
+}
+html.dark .text-\[\#4a463d\] {
+  color: #c7c2b6 !important;
+}
+html.dark .text-\[\#8a8578\],
+html.dark .text-\[\#8a8578\]\/70 {
+  color: #9b9689 !important;
+}
+
+html.dark .hover\:bg-\[\#faf5ee\]:hover {
+  background-color: #202532 !important;
+}
+html.dark .hover\:text-\[\#16151a\]:hover {
+  color: #ffffff !important;
+}
+
+html.dark .sunrise-cup {
+  background: #1d212c;
+  border-color: #303749;
+}
+html.dark .sunrise-cup.full {
+  border-color: #3aa7ff;
+}
+
+html.dark .sunrise-toast {
+  background: #f5f2eb;
+  color: #16151a;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #7c776b;
+}
+
+html.dark circle[stroke="#efe8dc"],
+html.dark circle[stroke="#e8e0d2"] {
+  stroke: #282d3b !important;
+}
+
+@keyframes spotifyEqBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.spotify-eq-bar {
+  transform-origin: bottom;
+  animation: spotifyEqBar 0.85s ease-in-out infinite;
 }
