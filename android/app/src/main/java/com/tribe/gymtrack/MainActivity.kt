@@ -282,6 +282,7 @@ class MainActivity : AppCompatActivity() {
         stepBridge.refreshStepsAsync()
         spotifyBridge.startSessionMonitorIfPermitted()
         spotifyBridge.refreshPlaybackAsync()
+        dispatchPendingOAuthToWebView()
         webView.evaluateJavascript("window.dispatchEvent(new Event('focus'));", null)
     }
 

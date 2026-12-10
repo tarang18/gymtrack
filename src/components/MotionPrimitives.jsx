@@ -6,15 +6,15 @@ import { useAppTheme } from '../utils/theme';
 
 export const FLUTTER_SPRING = {
   type: 'spring',
-  stiffness: 400,
-  damping: 26,
-  mass: 0.85
+  stiffness: 460,
+  damping: 32,
+  mass: 0.75
 };
 
 export const FLUTTER_BOUNCE = {
   type: 'spring',
-  stiffness: 480,
-  damping: 22
+  stiffness: 500,
+  damping: 26
 };
 
 export function AnimatedCounter({ value = 0, duration = 650, suffix = '', decimals = 0, className = '' }) {
@@ -57,11 +57,9 @@ export function FlutterScreen({ children, className = '', screenKey }) {
   return (
     <motion.div
       key={screenKey}
-      initial={{ opacity: 0, y: 20, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -6 }}
-      transformTemplate={({ y }) => (y === 0 || y === '0px' || y === undefined ? 'none' : `translateY(${y})`)}
-      transition={{ duration: 0.34, ease: [0.3, 1.4, 0.5, 1] }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
@@ -79,11 +77,10 @@ export function FlutterCard({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.32, delay, ease: [0.3, 1.4, 0.5, 1] }}
-      whileHover={interactive ? { y: -2, transition: FLUTTER_SPRING } : undefined}
-      whileTap={interactive ? { scale: 0.98 } : undefined}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, delay: Math.min(delay, 0.08), ease: [0.22, 1, 0.36, 1] }}
+      whileTap={interactive ? { scale: 0.985 } : undefined}
       onClick={onClick}
       className={`flutter-card relative overflow-hidden ${
         onClick ? 'cursor-pointer' : ''

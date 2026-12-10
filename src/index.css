@@ -49,29 +49,31 @@
   background-color: #ffffff;
   border: 1px solid #efe8dc;
   border-radius: 22px;
-  box-shadow: 0 6px 24px rgba(22, 21, 26, 0.07);
-  transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+  box-shadow: 0 6px 22px rgba(22, 21, 26, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
-.flutter-card:hover {
-  transform: translateY(-3px) rotate(-0.25deg);
-  border-color: #e5dac9;
-  box-shadow: 0 12px 30px rgba(22, 21, 26, 0.11);
+@media (hover: hover) and (pointer: fine) {
+  .flutter-card:hover {
+    transform: translateY(-2px);
+    border-color: #e5dac9;
+    box-shadow: 0 12px 28px rgba(22, 21, 26, 0.1);
+  }
 }
 
 .flutter-dock {
   background: #ffffff;
   border: 1px solid #efe8dc;
   border-radius: 99px;
-  box-shadow: 0 10px 32px rgba(22, 21, 26, 0.18);
+  box-shadow: 0 10px 30px rgba(22, 21, 26, 0.16);
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .glass-panel {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid #efe8dc;
-  box-shadow: 0 6px 24px rgba(22, 21, 26, 0.07);
+  box-shadow: 0 6px 22px rgba(22, 21, 26, 0.07);
 }
 
 .glass-panel-accent {
@@ -450,4 +452,18 @@ html.dark textarea::placeholder {
 html.dark circle[stroke="#efe8dc"],
 html.dark circle[stroke="#e8e0d2"] {
   stroke: #282d3b !important;
+}
+
+@keyframes spotifyEqBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.spotify-eq-bar {
+  transform-origin: bottom;
+  animation: spotifyEqBar 0.85s ease-in-out infinite;
 }

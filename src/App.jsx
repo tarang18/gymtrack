@@ -1008,7 +1008,7 @@ export default function App() {
       
       {/* Adaptive Android/Tablet/Desktop Centered Container */}
       <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(8px,env(safe-area-inset-top))] pb-[calc(92px+env(safe-area-inset-bottom,0px))]">
-        <AnimatePresence mode="wait">
+        <AnimatePresence initial={false}>
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (
           <FlutterScreen key="tab-home" screenKey="tab-home">
