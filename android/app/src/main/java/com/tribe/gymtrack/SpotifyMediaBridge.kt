@@ -4,13 +4,16 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Base64
+import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import kotlinx.coroutines.CoroutineScope
@@ -77,11 +80,71 @@ class SpotifyMediaBridge(
             try {
                 val launch = activity.packageManager.getLaunchIntentForPackage("com.spotify.music")
                 if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     activity.startActivity(launch)
+                } else {
+                    val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com"))
+                    webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    activity.startActivity(webIntent)
                 }
             } catch (_: Exception) {
                 // Spotify not installed
             }
+        }
+    }
+
+    @JavascriptInterface
+    fun openSpotifyUri(uriOrUrl: String?): Boolean {
+        val raw = uriOrUrl?.trim().orEmpty()
+        if (raw.isEmpty()) {
+            openSpotifyApp()
+            return true
+        }
+        activity.runOnUiThread {
+            try {
+                val spotifyIntent = Intent(Intent.ACTION_VIEW, Uri.parse(raw)).apply {
+                    setPackage("com.spotify.music")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                activity.startActivity(spotifyIntent)
+            } catch (_: Exception) {
+                try {
+                    val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(raw)).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    activity.startActivity(fallback)
+                } catch (_: Exception) {
+                    openSpotifyApp()
+                }
+            }
+        }
+        return true
+    }
+
+    @JavascriptInterface
+    fun wakeSpotifyPlayback(): Boolean {
+        val controller = findSpotifyController()
+        if (controller != null) {
+            controller.transportControls.play()
+            scope.launch {
+                delay(350)
+                refreshPlaybackAsync()
+            }
+            return true
+        }
+        return try {
+            val audioManager = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val now = SystemClock.uptimeMillis()
+            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0))
+            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0))
+            scope.launch {
+                delay(450)
+                refreshPlaybackAsync()
+            }
+            true
+        } catch (_: Exception) {
+            openSpotifyApp()
+            false
         }
     }
 
@@ -193,20 +256,42 @@ class SpotifyMediaBridge(
 
     @JavascriptInterface
     fun sendMediaAction(action: String): Boolean {
-        val controller = findSpotifyController() ?: return false
-        val controls = controller.transportControls
-        val isPlaying = controller.playbackState?.state == PlaybackState.STATE_PLAYING
-        when (action) {
-            "toggle" -> if (isPlaying) controls.pause() else controls.play()
-            "next" -> controls.skipToNext()
-            "previous" -> controls.skipToPrevious()
+        val controller = findSpotifyController()
+        if (controller != null) {
+            val controls = controller.transportControls
+            val isPlaying = controller.playbackState?.state == PlaybackState.STATE_PLAYING
+            when (action) {
+                "toggle" -> if (isPlaying) controls.pause() else controls.play()
+                "next" -> controls.skipToNext()
+                "previous" -> controls.skipToPrevious()
+                else -> return false
+            }
+            scope.launch {
+                delay(350)
+                refreshPlaybackAsync()
+            }
+            return true
+        }
+        // Fallback when Spotify is paused/backgrounded without an active MediaController
+        val keyCode = when (action) {
+            "toggle" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+            "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
             else -> return false
         }
-        scope.launch {
-            delay(350)
-            refreshPlaybackAsync()
+        return try {
+            val audioManager = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val now = SystemClock.uptimeMillis()
+            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+            scope.launch {
+                delay(450)
+                refreshPlaybackAsync()
+            }
+            true
+        } catch (_: Exception) {
+            false
         }
-        return true
     }
 
     private fun emitToWeb(payload: JSONObject) {
