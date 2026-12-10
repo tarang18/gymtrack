@@ -58,6 +58,7 @@ export default function AccountSyncModal({
   const [passcodeInput, setPasscodeInput] = useState('');
   const [webhookInput, setWebhookInput] = useState('');
   const [autoDailySave, setAutoDailySave] = useState(true);
+  const [autoDailyEmail, setAutoDailyEmail] = useState(true);
 
   const [selectedDate, setSelectedDate] = useState(getTodayIsoDate());
   const [statusMsg, setStatusMsg] = useState('');
@@ -83,6 +84,7 @@ export default function AccountSyncModal({
       setNameInput(acc.name || '');
       setWebhookInput(acc.customWebhookUrl || '');
       setAutoDailySave(acc.autoDailySave !== false);
+      setAutoDailyEmail(acc.autoDailyEmail !== false);
     }
     apiGetAccountSession().then((res) => {
       if (res?.ok && res.data?.capabilities) {
@@ -194,6 +196,7 @@ export default function AccountSyncModal({
         phone: phoneInput.trim(),
         name: nameInput.trim(),
         autoDailySave,
+        autoDailyEmail,
         customWebhookUrl: webhookInput.trim()
       });
       if (!res.ok) {
@@ -579,6 +582,21 @@ export default function AccountSyncModal({
               />
             </label>
 
+            <label className="flex items-center justify-between p-3 rounded-2xl bg-white border border-[#efe8dc] cursor-pointer">
+              <div>
+                <div className="text-xs font-bold text-[#16151a]">Autonomous Daily Mail (9:00 PM)</div>
+                <div className="text-[10px] text-[#8a8578]">
+                  Automatically emails your daily report without asking
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={autoDailyEmail}
+                onChange={(e) => setAutoDailyEmail(e.target.checked)}
+                className="w-4 h-4 accent-[#ff5a1f]"
+              />
+            </label>
+
             <button
               type="submit"
               disabled={isBusy}
@@ -708,9 +726,31 @@ export default function AccountSyncModal({
               </div>
             )}
 
+            <div className="p-3 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] flex items-center justify-between gap-2 text-[11px]">
+              <div className="min-w-0">
+                <div className="font-bold text-[#16151a]">
+                  Autonomous Daily Email: {autoDailyEmail ? 'Enabled (9:00 PM IST & Daily)' : 'Paused'}
+                </div>
+                <div className="text-[10px] font-mono text-[#8a8578] truncate">
+                  {capabilities.serverEmailConfigured
+                    ? `Active via server (${capabilities.emailProvider || 'smtp'}) -> ${gmailInput || activeAccount?.gmail || 'your Gmail'}`
+                    : 'Needs GMAIL_SMTP_USER + GMAIL_APP_PASSWORD (or RESEND_API_KEY) on Vercel for silent inbox delivery'}
+                </div>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase shrink-0 ${
+                  capabilities.serverEmailConfigured
+                    ? 'bg-[#0e9f8f]/15 text-[#0e9f8f]'
+                    : 'bg-amber-500/15 text-amber-700'
+                }`}
+              >
+                {capabilities.serverEmailConfigured ? 'Auto Active' : 'Setup Env'}
+              </span>
+            </div>
+
             {!capabilities.serverEmailConfigured && !capabilities.serverSmsConfigured && (
               <p className="text-[10px] font-mono text-[#8a8578] leading-relaxed pt-1 border-t border-[#efe8dc]">
-                Note: Your daily logs are always saved permanently in your cloud Daily Vault. Tapping Send to Gmail / WhatsApp / SMS opens your pre-filled app immediately (or add <code className="text-[#4a463d]">RESEND_API_KEY</code> / webhook for background server email).
+                Note: Add <code className="text-[#4a463d]">GMAIL_SMTP_USER</code> + <code className="text-[#4a463d]">GMAIL_APP_PASSWORD</code> (or <code className="text-[#4a463d]">RESEND_API_KEY</code>) and <code className="text-[#4a463d]">CRON_SECRET</code> on Vercel once so nightly server reports land in your Gmail without any prompt.
               </p>
             )}
             {lastDelivery?.webhookSent && (

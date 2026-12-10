@@ -2,13 +2,16 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
 import { encryptSecretJson, signHmacState, verifyHmacState } from './cryptoVault.js';
 import { getSpotifyOAuthSettings } from './spotifyRouter.js';
+import { getEmailProviderStatus, sendServerEmail } from './mailer.js';
 import {
   normalizeEmail,
   normalizePhone,
   phoneDigitsOnly,
   phoneLookupKeys,
   getTodayIsoDate,
-  buildDailyReport
+  getIstDateKey,
+  buildDailyReport,
+  buildDailyReportHtml
 } from '../src/utils/dailyReportFormatter.js';
 
 const ACCOUNTS_INDEX_SCOPE = 'accounts_index';
@@ -65,8 +68,10 @@ function isSafeHttpsUrl(rawUrl) {
 }
 
 export function getServerCapabilities() {
+  const emailStatus = getEmailProviderStatus(process.env);
   return {
-    serverEmailConfigured: Boolean(process.env.RESEND_API_KEY),
+    serverEmailConfigured: emailStatus.configured,
+    emailProvider: emailStatus.provider,
     serverSmsConfigured: Boolean(
       process.env.TWILIO_ACCOUNT_SID &&
         process.env.TWILIO_AUTH_TOKEN &&
@@ -87,6 +92,7 @@ export function publicAccountView(rec) {
     authProvider: rec.authProvider || 'passcode',
     googleProfile: rec.googleProfile || null,
     autoDailySave: rec.autoDailySave !== false,
+    autoDailyEmail: rec.autoDailyEmail !== false,
     deliveryChannel: rec.deliveryChannel || (rec.gmail && rec.phone ? 'both' : rec.gmail ? 'gmail' : 'mobile'),
     customWebhookUrl: rec.customWebhookUrl || '',
     createdAt: rec.createdAt,
@@ -459,6 +465,7 @@ export async function findOrCreateGoogleAccount({
     googleSub: sub || '',
     googleProfile: nextGoogleProfile,
     autoDailySave: true,
+    autoDailyEmail: true,
     deliveryChannel: 'gmail',
     customWebhookUrl: '',
     passcodeSalt: salt,
@@ -972,6 +979,7 @@ function formatDisplayNameFromEmail(gmail) {
       gmail,
       phone,
       autoDailySave: true,
+      autoDailyEmail: true,
       deliveryChannel: gmail && phone ? 'both' : 'gmail',
       customWebhookUrl: '',
       passcodeSalt: salt,
@@ -1088,6 +1096,9 @@ function formatDisplayNameFromEmail(gmail) {
     if (body.autoDailySave !== undefined) {
       rec.autoDailySave = Boolean(body.autoDailySave);
     }
+    if (body.autoDailyEmail !== undefined) {
+      rec.autoDailyEmail = Boolean(body.autoDailyEmail);
+    }
     if (body.deliveryChannel) {
       rec.deliveryChannel = body.deliveryChannel;
     }
@@ -1168,6 +1179,168 @@ function formatDisplayNameFromEmail(gmail) {
     };
   }
 
+async function dispatchDailyReport({
+  account,
+  rawDb,
+  scopeKey,
+  dateKey,
+  channel = 'both',
+  gmailOverride = '',
+  phoneOverride = '',
+  customWebhookOverride = '',
+  snapshotOverride = null,
+  auto = false,
+  saveScope,
+  appendActivity,
+  fetchFn = fetch
+}) {
+  const targetGmail = normalizeEmail(gmailOverride || account?.gmail || '');
+  const targetPhone = normalizePhone(phoneOverride || account?.phone || '');
+  const customWebhook = String(customWebhookOverride || account?.customWebhookUrl || '').trim();
+
+  let baseSnapshot = rawDb;
+  if (!snapshotOverride && Array.isArray(rawDb?.profiles) && rawDb.activeProfileId) {
+    const activeProf = rawDb.profiles.find((p) => p.id === rawDb.activeProfileId);
+    if (activeProf?.data && typeof activeProf.data === 'object') {
+      baseSnapshot = { ...rawDb, ...activeProf.data };
+    }
+  }
+  const mergedForReport =
+    snapshotOverride && typeof snapshotOverride === 'object'
+      ? { ...baseSnapshot, ...snapshotOverride }
+      : baseSnapshot;
+
+  const existingArchive = rawDb?.dailyArchives?.[dateKey];
+  const report = buildDailyReport(mergedForReport, dateKey, {
+    gmail: targetGmail,
+    phone: targetPhone
+  });
+  const html = buildDailyReportHtml(report);
+
+  let serverEmailSent = false;
+  let serverEmailProvider = null;
+  let serverEmailError = '';
+  if ((channel === 'gmail' || channel === 'both') && targetGmail) {
+    const emailRes = await sendServerEmail({
+      to: targetGmail,
+      subject: report.subject,
+      text: report.preciseText,
+      html,
+      fetchFn
+    });
+    serverEmailSent = Boolean(emailRes.sent);
+    serverEmailProvider = emailRes.provider || null;
+    serverEmailError = emailRes.error || '';
+  }
+
+  let serverSmsSent = false;
+  let serverSmsError = '';
+  if (
+    !auto &&
+    (channel === 'mobile' || channel === 'both') &&
+    targetPhone &&
+    process.env.TWILIO_ACCOUNT_SID &&
+    process.env.TWILIO_AUTH_TOKEN &&
+    process.env.TWILIO_FROM_NUMBER
+  ) {
+    try {
+      const sid = process.env.TWILIO_ACCOUNT_SID;
+      const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+      const form = new URLSearchParams({
+        To: targetPhone,
+        From: process.env.TWILIO_FROM_NUMBER,
+        Body: report.preciseText.slice(0, 1500)
+      });
+      const smsRes = await fetchFn(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: form.toString()
+      });
+      serverSmsSent = smsRes.ok;
+      if (!smsRes.ok) serverSmsError = `Twilio HTTP ${smsRes.status}`;
+    } catch (err) {
+      serverSmsError = err?.message || 'SMS request failed';
+    }
+  }
+
+  let webhookSent = false;
+  let webhookError = '';
+  const webhookTarget = customWebhook || process.env.TRIBE_DELIVERY_WEBHOOK_URL || '';
+  if (webhookTarget) {
+    if (!isSafeHttpsUrl(webhookTarget)) {
+      webhookError = 'Webhook URL must be a public https:// endpoint.';
+    } else {
+      try {
+        const whRes = await fetchFn(webhookTarget, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: auto ? 'tribe.daily_report_auto' : 'tribe.daily_report',
+            date: dateKey,
+            account: {
+              name: account?.name || report.structured.profileName,
+              gmail: targetGmail,
+              phone: targetPhone
+            },
+            report,
+            html
+          })
+        });
+        webhookSent = whRes.ok;
+        if (!whRes.ok) webhookError = `Webhook HTTP ${whRes.status}`;
+      } catch (err) {
+        webhookError = err?.message || 'Webhook delivery failed';
+      }
+    }
+  }
+
+  if (!rawDb.dailyArchives || typeof rawDb.dailyArchives !== 'object') {
+    rawDb.dailyArchives = {};
+  }
+  const deliveredAt = serverEmailSent || webhookSent ? new Date().toISOString() : existingArchive?.autoEmailedAt || null;
+  rawDb.dailyArchives[dateKey] = {
+    ...report,
+    ...(deliveredAt ? { autoEmailedAt: deliveredAt } : {}),
+    ...(serverEmailProvider ? { autoEmailProvider: serverEmailProvider } : existingArchive?.autoEmailProvider ? { autoEmailProvider: existingArchive.autoEmailProvider } : {})
+  };
+
+  if (typeof appendActivity === 'function') {
+    appendActivity(rawDb, {
+      type: 'report',
+      title: auto && (serverEmailSent || webhookSent)
+        ? `Auto-Sent Daily Report to Mail (${dateKey})`
+        : `Saved Daily Vault Report (${dateKey})`,
+      description: `${report.structured.nutrition.calories} kcal • ${report.structured.workouts.count} workouts • ${report.structured.activity.steps.toLocaleString()} steps`,
+      icon: 'Sparkles',
+      badgeColor: 'lime',
+      date: dateKey
+    });
+  }
+
+  await saveScope(rawDb, scopeKey);
+
+  return {
+    report: rawDb.dailyArchives[dateKey],
+    totalDaysArchived: Object.keys(rawDb.dailyArchives).length,
+    delivery: {
+      savedToCloudVault: true,
+      auto,
+      serverEmailSent,
+      serverEmailProvider,
+      serverEmailError,
+      serverSmsSent,
+      serverSmsError,
+      webhookSent,
+      webhookError,
+      capabilities: getServerCapabilities()
+    },
+    links: buildDeliveryLinks(report, targetGmail, targetPhone)
+  };
+}
+
   // F. Archive daily report AND dispatch via configured server providers + return exact Gmail/WhatsApp/SMS links
   if (pathname === '/api/reports/send' && method === 'POST') {
     const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
@@ -1181,141 +1354,108 @@ function formatDisplayNameFromEmail(gmail) {
     const scopeKey = resolved.scopeKey;
     const rawDb = (await loadScope(scopeKey)) || createFreshProfileSnapshot({ name: resolved.account.name });
     const dateKey = body.date || getTodayIsoDate();
-    const channel = body.channel || 'both'; // 'gmail' | 'mobile' | 'both' | 'webhook'
 
-    const targetGmail = normalizeEmail(body.gmail || resolved.account?.gmail || '');
-    const targetPhone = normalizePhone(body.phone || resolved.account?.phone || '');
-    const customWebhook = String(body.customWebhookUrl || resolved.account?.customWebhookUrl || '').trim();
-
-    const mergedForReport =
-      body.snapshot && typeof body.snapshot === 'object'
-        ? { ...rawDb, ...body.snapshot }
-        : rawDb;
-
-    const report = buildDailyReport(mergedForReport, dateKey, {
-      gmail: targetGmail,
-      phone: targetPhone
-    });
-
-    if (!rawDb.dailyArchives || typeof rawDb.dailyArchives !== 'object') {
-      rawDb.dailyArchives = {};
-    }
-    rawDb.dailyArchives[dateKey] = report;
-
-    let serverEmailSent = false;
-    let serverEmailError = '';
-    if ((channel === 'gmail' || channel === 'both') && targetGmail && process.env.RESEND_API_KEY) {
-      try {
-        const res = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            from: process.env.RESEND_FROM_EMAIL || 'TRIBE Fitness <onboarding@resend.dev>',
-            to: [targetGmail],
-            subject: report.subject,
-            text: report.preciseText
-          })
-        });
-        serverEmailSent = res.ok;
-        if (!res.ok) serverEmailError = `Resend HTTP ${res.status}`;
-      } catch (err) {
-        serverEmailError = err?.message || 'Email request failed';
-      }
-    }
-
-    let serverSmsSent = false;
-    let serverSmsError = '';
-    if (
-      (channel === 'mobile' || channel === 'both') &&
-      targetPhone &&
-      process.env.TWILIO_ACCOUNT_SID &&
-      process.env.TWILIO_AUTH_TOKEN &&
-      process.env.TWILIO_FROM_NUMBER
-    ) {
-      try {
-        const sid = process.env.TWILIO_ACCOUNT_SID;
-        const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
-        const form = new URLSearchParams({
-          To: targetPhone,
-          From: process.env.TWILIO_FROM_NUMBER,
-          Body: report.preciseText.slice(0, 1500)
-        });
-        const smsRes = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Basic ${auth}`,
-            'Content-Type': 'application/x-www-form-urlencoded'
-          },
-          body: form.toString()
-        });
-        serverSmsSent = smsRes.ok;
-        if (!smsRes.ok) serverSmsError = `Twilio HTTP ${smsRes.status}`;
-      } catch (err) {
-        serverSmsError = err?.message || 'SMS request failed';
-      }
-    }
-
-    let webhookSent = false;
-    let webhookError = '';
-    const webhookTarget = customWebhook || process.env.TRIBE_DELIVERY_WEBHOOK_URL || '';
-    if (webhookTarget) {
-      if (!isSafeHttpsUrl(webhookTarget)) {
-        webhookError = 'Webhook URL must be a public https:// endpoint.';
-      } else {
-        try {
-          const whRes = await fetch(webhookTarget, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              event: 'tribe.daily_report',
-              date: dateKey,
-              account: {
-                name: resolved.account?.name || report.structured.profileName,
-                gmail: targetGmail,
-                phone: targetPhone
-              },
-              report
-            })
-          });
-          webhookSent = whRes.ok;
-          if (!whRes.ok) webhookError = `Webhook HTTP ${whRes.status}`;
-        } catch (err) {
-          webhookError = err?.message || 'Webhook delivery failed';
+    // Prevent duplicate autonomous background emails for the same date
+    if (body.auto && rawDb?.dailyArchives?.[dateKey]?.autoEmailedAt) {
+      return {
+        status: 200,
+        body: {
+          success: true,
+          alreadySent: true,
+          report: rawDb.dailyArchives[dateKey],
+          totalDaysArchived: Object.keys(rawDb.dailyArchives).length,
+          delivery: {
+            savedToCloudVault: true,
+            auto: true,
+            serverEmailSent: true,
+            alreadySent: true,
+            capabilities: getServerCapabilities()
+          }
         }
-      }
+      };
     }
 
-    appendActivity(rawDb, {
-      type: 'report',
-      title: `Saved Daily Vault Report (${dateKey})`,
-      description: `${report.structured.nutrition.calories} kcal • ${report.structured.workouts.count} workouts • ${report.structured.activity.steps.toLocaleString()} steps`,
-      icon: 'Sparkles',
-      badgeColor: 'lime',
-      date: dateKey
+    const result = await dispatchDailyReport({
+      account: resolved.account,
+      rawDb,
+      scopeKey,
+      dateKey,
+      channel: body.channel || 'both',
+      gmailOverride: body.gmail || '',
+      phoneOverride: body.phone || '',
+      customWebhookOverride: body.customWebhookUrl || '',
+      snapshotOverride: body.snapshot || null,
+      auto: Boolean(body.auto),
+      saveScope,
+      appendActivity,
+      fetchFn
     });
-
-    await saveScope(rawDb, scopeKey);
 
     return {
       status: 200,
       body: {
         success: true,
-        report,
-        totalDaysArchived: Object.keys(rawDb.dailyArchives).length,
-        delivery: {
-          savedToCloudVault: true,
-          serverEmailSent,
-          serverEmailError,
-          serverSmsSent,
-          serverSmsError,
-          webhookSent,
-          webhookError,
-          capabilities: getServerCapabilities()
-        },
-        links: buildDeliveryLinks(report, targetGmail, targetPhone)
+        ...result
+      }
+    };
+  }
+
+  // G. Autonomous Nightly Schedule Runner (Vercel Schedule / CRON_SECRET authenticated)
+  if (pathname === '/api/reports/cron-daily' && (method === 'POST' || method === 'GET')) {
+    const cronSecret = String(process.env.CRON_SECRET || '').trim();
+    const authHeader = String(headers['authorization'] || headers['Authorization'] || '').trim();
+    if (!cronSecret || !safeTokenMatch(authHeader, `Bearer ${cronSecret}`)) {
+      return { status: 401, body: { error: 'Unauthorized cron schedule trigger.' } };
+    }
+
+    const dateKey = searchParams?.get('date') || getIstDateKey(new Date());
+    const idx = await loadAccountsIndex(loadScope);
+    const accounts = Object.values(idx.accountsById || {});
+    let processed = 0;
+    let sent = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (const acc of accounts) {
+      if (!acc?.id || !acc.gmail || acc.autoDailySave === false || acc.autoDailyEmail === false) {
+        skipped += 1;
+        continue;
+      }
+      processed += 1;
+      const scopeKey = `acct_${acc.id}`;
+      const rawDb = (await loadScope(scopeKey)) || createFreshProfileSnapshot({ name: acc.name });
+      if (rawDb?.dailyArchives?.[dateKey]?.autoEmailedAt) {
+        skipped += 1;
+        continue;
+      }
+      const res = await dispatchDailyReport({
+        account: acc,
+        rawDb,
+        scopeKey,
+        dateKey,
+        channel: 'gmail',
+        auto: true,
+        saveScope,
+        appendActivity,
+        fetchFn
+      });
+      if (res.delivery.serverEmailSent || res.delivery.webhookSent) {
+        sent += 1;
+      } else {
+        failed += 1;
+      }
+    }
+
+    return {
+      status: 200,
+      body: {
+        success: true,
+        dateKey,
+        processed,
+        sent,
+        skipped,
+        failed,
+        capabilities: getServerCapabilities()
       }
     };
   }

@@ -31,7 +31,17 @@ export function phoneLookupKeys(raw) {
 }
 
 export function getTodayIsoDate() {
-  return new Date().toISOString().split('T')[0];
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getIstDateKey(d = new Date()) {
+  const istOffsetMs = 330 * 60 * 1000;
+  const shifted = new Date(d.getTime() + istOffsetMs);
+  return shifted.toISOString().split('T')[0];
 }
 
 export function buildPreciseDailyMetrics(snapshot = {}, dateKey = getTodayIsoDate()) {
@@ -248,6 +258,84 @@ export function buildDailyReport(snapshot = {}, dateKey = getTodayIsoDate(), acc
     preciseText: lines.join('\n'),
     structured: m
   };
+}
+
+export function buildDailyReportHtml(report = {}) {
+  const m = report?.structured || {};
+  const escapeHtml = (v) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const meals = Array.isArray(m.nutrition?.mealsList) ? m.nutrition.mealsList : [];
+  const sessions = Array.isArray(m.workouts?.sessions) ? m.workouts.sessions : [];
+
+  const mealRows = meals.length
+    ? meals
+        .map(
+          (item) =>
+            `<tr><td style="padding:6px 0;border-bottom:1px solid #efe8dc;color:#16151a;">${escapeHtml(item.name)} <span style="color:#8a8578;font-size:12px;">(${escapeHtml(item.category)})</span></td><td style="padding:6px 0;border-bottom:1px solid #efe8dc;text-align:right;font-family:monospace;color:#ff5a1f;font-weight:700;">${Number(item.calories) || 0} kcal</td></tr>`
+        )
+        .join('')
+    : '<tr><td style="padding:6px 0;color:#8a8578;">No meals logged for this date.</td></tr>';
+
+  const workoutRows = sessions.length
+    ? sessions
+        .map(
+          (s) =>
+            `<li style="margin:4px 0;color:#16151a;"><strong>${escapeHtml(s.routineName)}</strong> — ${Number(s.durationMinutes) || 0} min, ${Math.round(Number(s.totalVolumeKg) || 0)} kg volume</li>`
+        )
+        .join('')
+    : '<li style="margin:4px 0;color:#8a8578;">Rest / No strength sessions logged.</li>';
+
+  return `<!doctype html>
+<html>
+<body style="margin:0;padding:20px;background:#faf5ee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#16151a;">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #efe8dc;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(22,21,26,0.06);">
+    <div style="background:linear-gradient(135deg,#ff5a1f,#ff7a3d);padding:20px 24px;color:#ffffff;">
+      <div style="font-family:monospace;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;opacity:0.9;">TRIBE DAILY PERFORMANCE LOG</div>
+      <h1 style="margin:6px 0 2px;font-size:22px;font-weight:800;">${escapeHtml(m.profileName || 'Athlete')} — ${escapeHtml(m.date || '')}</h1>
+      <div style="font-size:12px;opacity:0.9;">Autonomous daily snapshot synced to your Gmail vault</div>
+    </div>
+    <div style="padding:20px 24px;font-size:14px;line-height:1.5;">
+      <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+        <tr>
+          <td style="width:33%;padding:10px;background:#faf5ee;border-radius:12px;text-align:center;">
+            <div style="font-size:11px;color:#8a8578;text-transform:uppercase;">Calories</div>
+            <div style="font-size:18px;font-weight:800;color:#ff5a1f;">${m.nutrition?.calories ?? 0}</div>
+            <div style="font-size:11px;color:#8a8578;">/ ${m.nutrition?.calorieGoal ?? 2400} kcal</div>
+          </td>
+          <td style="width:33%;padding:10px;background:#faf5ee;border-radius:12px;text-align:center;">
+            <div style="font-size:11px;color:#8a8578;text-transform:uppercase;">Steps</div>
+            <div style="font-size:18px;font-weight:800;color:#0e9f8f;">${(m.activity?.steps ?? 0).toLocaleString()}</div>
+            <div style="font-size:11px;color:#8a8578;">/ ${(m.activity?.stepGoal ?? 10000).toLocaleString()}</div>
+          </td>
+          <td style="width:33%;padding:10px;background:#faf5ee;border-radius:12px;text-align:center;">
+            <div style="font-size:11px;color:#8a8578;text-transform:uppercase;">Weight</div>
+            <div style="font-size:18px;font-weight:800;color:#16151a;">${m.body?.weightKg ?? '--'} kg</div>
+            <div style="font-size:11px;color:#8a8578;">BMI ${m.body?.bmi ?? '--'}</div>
+          </td>
+        </tr>
+      </table>
+
+      <div style="margin-bottom:16px;padding:12px 14px;border-radius:12px;background:#faf5ee;font-family:monospace;font-size:12px;color:#4a463d;">
+        Protein: <strong>${m.nutrition?.protein ?? 0}/${m.nutrition?.proteinGoal ?? 120}g</strong> ·
+        Carbs: <strong>${m.nutrition?.carbs ?? 0}/${m.nutrition?.carbGoal ?? 300}g</strong> ·
+        Fats: <strong>${m.nutrition?.fat ?? 0}/${m.nutrition?.fatGoal ?? 80}g</strong> ·
+        Water: <strong>${m.nutrition?.waterMl ?? 0} ml</strong>
+      </div>
+
+      <h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.8px;color:#8a8578;">Workouts (${m.workouts?.count ?? 0})</h3>
+      <ul style="margin:0 0 16px;padding-left:18px;">${workoutRows}</ul>
+
+      <h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.8px;color:#8a8578;">Meals Logged (${meals.length})</h3>
+      <table style="width:100%;border-collapse:collapse;">${mealRows}</table>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 export function buildDailyArchivesCsv(dailyArchives = {}) {
