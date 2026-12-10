@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Dumbbell, 
   Play, 
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
-import ExerciseTutorialModal from './ExerciseTutorialModal';
+const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
 import ConfirmDialog from './ConfirmDialog';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import { apiLogWorkout } from '../utils/apiClient';
@@ -86,6 +87,25 @@ export default function WorkoutTrackerView({
   const [newRoutineCategory, setNewRoutineCategory] = useState('Custom Split');
   const [newRoutineExIds, setNewRoutineExIds] = useState(['bench_press', 'incline_db_press']);
   const [showPRModal, setShowPRModal] = useState(false);
+
+  // Close open workout modals on Escape key
+  useEffect(() => {
+    if (!showPlateModal && !showCreateRoutineModal && !showPRModal && !showExerciseDrawer && !showAddExerciseModal) {
+      return undefined;
+    }
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (showPlateModal) setShowPlateModal(false);
+      else if (showCreateRoutineModal) {
+        setEditingRoutineId(null);
+        setShowCreateRoutineModal(false);
+      } else if (showPRModal) setShowPRModal(false);
+      else if (showExerciseDrawer) setShowExerciseDrawer(false);
+      else if (showAddExerciseModal) setShowAddExerciseModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showPlateModal, showCreateRoutineModal, showPRModal, showExerciseDrawer, showAddExerciseModal]);
   const [prExId, setPrExId] = useState('bench_press');
   const [prWeightInput, setPrWeightInput] = useState('');
   const [prRepsInput, setPrRepsInput] = useState('1');
@@ -931,7 +951,7 @@ export default function WorkoutTrackerView({
                           onClick={() => setSelectedTutorialExercise(exMeta || ex)}
                           className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#faf5ee] border border-[#e8e0d2] shrink-0 cursor-pointer group"
                         >
-                          <img src={thumbUrl} alt={ex.exerciseName} className="w-full h-full object-cover opacity-85" />
+                          <img src={thumbUrl} alt={ex.exerciseName} loading="lazy" decoding="async" className="w-full h-full object-cover opacity-85" />
                           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                             <Play className="w-3.5 h-3.5 text-[#ff5a1f] fill-current" />
                           </div>
@@ -1195,9 +1215,11 @@ export default function WorkoutTrackerView({
                     onClick={() => setSelectedTutorialExercise(ex)}
                     className="relative aspect-video w-full bg-[#faf5ee] overflow-hidden cursor-pointer"
                   >
-                    <img 
-                      src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
-                      alt={ex.name} 
+                    <img
+                      src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'}
+                      alt={ex.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-80"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#16151a]/70 via-transparent to-black/20"></div>
@@ -1551,15 +1573,17 @@ export default function WorkoutTrackerView({
 
       {/* Exercise Video Tutorial & Biomechanics Form Modal */}
       {selectedTutorialExercise && (
-        <ExerciseTutorialModal
-          exercise={selectedTutorialExercise}
-          onClose={() => setSelectedTutorialExercise(null)}
-          onAddToWorkout={activeWorkout ? handleAddExerciseToActive : null}
-        />
+        <Suspense fallback={null}>
+          <ExerciseTutorialModal
+            exercise={selectedTutorialExercise}
+            onClose={() => setSelectedTutorialExercise(null)}
+            onAddToWorkout={activeWorkout ? handleAddExerciseToActive : null}
+          />
+        </Suspense>
       )}
 
       {/* Barbell Plate Loader Calculator Modal */}
-      {showPlateModal && (
+      {showPlateModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowPlateModal(false)}
           className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
@@ -1577,8 +1601,9 @@ export default function WorkoutTrackerView({
               </div>
               <button
                 type="button"
+                aria-label="Close plate calculator"
                 onClick={() => setShowPlateModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1638,11 +1663,12 @@ export default function WorkoutTrackerView({
               );
             })()}
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Create Custom Routine Modal */}
-      {showCreateRoutineModal && (
+      {showCreateRoutineModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowCreateRoutineModal(false)}
           className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
@@ -1657,11 +1683,12 @@ export default function WorkoutTrackerView({
               </h3>
               <button
                 type="button"
+                aria-label="Close routine creator"
                 onClick={() => {
                   setEditingRoutineId(null);
                   setShowCreateRoutineModal(false);
                 }}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1703,8 +1730,8 @@ export default function WorkoutTrackerView({
                       }
                       className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between text-xs transition-all ${
                         selected
-                          ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/50 text-white'
-                          : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a]'
+                          ? 'bg-[#fff3ec] border-[#ff5a1f] text-[#16151a] font-bold shadow-sm'
+                          : 'bg-white border-[#efe8dc] text-[#4a463d] hover:text-[#16151a]'
                       }`}
                     >
                       <span>{ex.name} <span className="text-[10px] text-[#8a8578]">({ex.muscle})</span></span>
@@ -1723,11 +1750,12 @@ export default function WorkoutTrackerView({
               </button>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Personal Record Editor Modal */}
-      {showPRModal && (
+      {showPRModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowPRModal(false)}
           className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
@@ -1745,8 +1773,9 @@ export default function WorkoutTrackerView({
               </div>
               <button
                 type="button"
+                aria-label="Close PR editor"
                 onClick={() => setShowPRModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1803,8 +1832,9 @@ export default function WorkoutTrackerView({
               </button>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       <ConfirmDialog
         isOpen={Boolean(confirmState)}

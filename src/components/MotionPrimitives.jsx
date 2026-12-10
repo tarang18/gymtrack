@@ -2,18 +2,19 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Dumbbell, Droplets, TrendingUp } from 'lucide-react';
+import { useAppTheme } from '../utils/theme';
 
 export const FLUTTER_SPRING = {
   type: 'spring',
-  stiffness: 400,
-  damping: 26,
-  mass: 0.85
+  stiffness: 460,
+  damping: 32,
+  mass: 0.75
 };
 
 export const FLUTTER_BOUNCE = {
   type: 'spring',
-  stiffness: 480,
-  damping: 22
+  stiffness: 500,
+  damping: 26
 };
 
 export function AnimatedCounter({ value = 0, duration = 650, suffix = '', decimals = 0, className = '' }) {
@@ -56,11 +57,9 @@ export function FlutterScreen({ children, className = '', screenKey }) {
   return (
     <motion.div
       key={screenKey}
-      initial={{ opacity: 0, y: 20, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -6 }}
-      transformTemplate={({ y }) => (y === 0 || y === '0px' || y === undefined ? 'none' : `translateY(${y})`)}
-      transition={{ duration: 0.34, ease: [0.3, 1.4, 0.5, 1] }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
@@ -71,18 +70,18 @@ export function FlutterScreen({ children, className = '', screenKey }) {
 export function FlutterCard({
   children,
   className = '',
-  interactive = true,
+  interactive = false,
   onClick,
   delay = 0,
   ...props
 }) {
+  const isTappable = Boolean(onClick) || Boolean(interactive);
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.32, delay, ease: [0.3, 1.4, 0.5, 1] }}
-      whileHover={interactive ? { y: -2, transition: FLUTTER_SPRING } : undefined}
-      whileTap={interactive ? { scale: 0.98 } : undefined}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, delay: Math.min(delay, 0.08), ease: [0.22, 1, 0.36, 1] }}
+      whileTap={isTappable ? { scale: 0.985 } : undefined}
       onClick={onClick}
       className={`flutter-card relative overflow-hidden ${
         onClick ? 'cursor-pointer' : ''
@@ -119,7 +118,8 @@ export function InteractiveIconButton({
 }
 
 export function AnimatedTribeLogo({ size = 'md', onClick }) {
-  const iconDim = size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
+  const { isDark } = useAppTheme();
+  const iconDim = size === 'lg' ? 'w-7 h-7' : 'w-6 h-6';
   const boxDim = size === 'lg' ? 'w-10 h-10 rounded-2xl' : 'w-8 h-8 rounded-xl';
 
   return (
@@ -127,10 +127,24 @@ export function AnimatedTribeLogo({ size = 'md', onClick }) {
       onClick={onClick}
       whileTap={{ scale: 0.93 }}
       transition={FLUTTER_BOUNCE}
-      className={`flex items-center justify-center ${boxDim} bg-[#ff5a1f] text-white shadow-[0_3px_0_#c73f0e] cursor-pointer shrink-0 select-none`}
+      className={`flex items-center justify-center ${boxDim} cursor-pointer shrink-0 select-none overflow-hidden transition-colors ${
+        isDark
+          ? 'bg-gradient-to-br from-[#1d2230] to-[#12151e] border border-[#ff5a1f]/45 shadow-[0_3px_0_#07080b,0_0_14px_rgba(255,90,31,0.22)]'
+          : 'bg-gradient-to-br from-[#ff7438] via-[#ff5a1f] to-[#d4430f] shadow-[0_3px_0_#c73f0e]'
+      }`}
     >
-      <svg className={iconDim} viewBox="0 0 24 24" fill="currentColor">
-        <path d="M5 4h14l-6.2 16H8.8l4.4-12H5V4z" />
+      <svg className={iconDim} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        {/* Rising Solar Horizon Arc */}
+        <path
+          d="M14 48 A18 18 0 0 1 50 48 Z"
+          fill={isDark ? '#ff5a1f' : '#ffd23f'}
+          fillOpacity={isDark ? '0.92' : '0.95'}
+        />
+        {/* Crisp Geometric TRIBE Bolt-T Crest */}
+        <path
+          d="M17 17 H47 L43.5 25 H34 L27.5 47 H19 L25.5 25 H17 Z"
+          fill={isDark ? '#ffd23f' : '#ffffff'}
+        />
       </svg>
     </motion.div>
   );
@@ -298,14 +312,14 @@ export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-
           onClick={(e) => {
             if (e.target === e.currentTarget && onClose) onClose();
           }}
-          className="fixed inset-0 z-[80] bg-[#16151a]/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-[80] bg-[#16151a]/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
         >
           <motion.div
             initial={{ y: 44, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 36, opacity: 0 }}
             transition={FLUTTER_SPRING}
-            className={`w-full ${maxWidth} bg-white border border-[#efe8dc] text-[#16151a] rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col`}
+            className={`w-full ${maxWidth} bg-white border border-[#efe8dc] text-[#16151a] rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col`}
           >
             <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
               <div className="w-10 h-1 rounded-full bg-[#e8e0d2]" />

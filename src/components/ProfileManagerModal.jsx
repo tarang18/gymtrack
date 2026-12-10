@@ -121,7 +121,7 @@ export default function ProfileManagerModal({
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-black font-condensed font-black text-lg shrink-0"
+                          className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-condensed font-black text-lg shrink-0 shadow-sm"
                           style={{ backgroundColor: color }}
                         >
                           {displayName.charAt(0).toUpperCase()}
@@ -163,16 +163,26 @@ export default function ProfileManagerModal({
               </div>
 
               <div className="grid grid-cols-1 gap-2">
-                {onEditOwnProfile && (
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => onEditOwnProfile()}
-                    className="w-full py-3 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-[#ff5a1f]/20"
+                    onClick={() => setMode('create')}
+                    className="py-3 px-3 rounded-2xl bg-[#16151a] hover:bg-black text-white font-condensed font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md"
                   >
-                    <Edit3 className="w-4 h-4 stroke-[2.5]" />
-                    <span>Edit My Profile Only</span>
+                    <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <span>New Profile</span>
                   </button>
-                )}
+                  {onEditOwnProfile && (
+                    <button
+                      type="button"
+                      onClick={() => onEditOwnProfile()}
+                      className="py-3 px-3 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-[#ff5a1f]/20"
+                    >
+                      <Edit3 className="w-4 h-4 stroke-[2.5]" />
+                      <span>Edit Profile</span>
+                    </button>
+                  )}
+                </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   {onSwitchGmailAccount && (
