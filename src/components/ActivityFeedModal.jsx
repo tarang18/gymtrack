@@ -105,9 +105,9 @@ export default function ActivityFeedModal({
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-base font-black text-[#16151a] uppercase font-['Bebas_Neue',sans-serif] tracking-wider">Activity Audit Trail</h3>
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 text-[10px] font-bold text-[#ff5a1f]">
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 text-[10px] font-bold text-[#ff5a1f] whitespace-nowrap shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#ff5a1f] animate-ping"></span>
                   Live Recording
                 </span>
@@ -127,12 +127,12 @@ export default function ActivityFeedModal({
         </div>
 
         {/* Database Status Banner */}
-        <div className="px-4 py-2.5 bg-white border-b border-[#efe8dc] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-[#4a463d]">
-            <Database className="w-3.5 h-3.5 text-[#ff5a1f]" />
-            <span>Disk Persistence: <strong className="text-[#16151a] font-mono">data/database.json</strong></span>
+        <div className="px-4 py-2.5 bg-white border-b border-[#efe8dc] flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-[#4a463d] min-w-0">
+            <Database className="w-3.5 h-3.5 text-[#ff5a1f] shrink-0" />
+            <span className="truncate">Disk Persistence: <strong className="text-[#16151a] font-mono">data/database.json</strong></span>
           </div>
-          <span className="text-[10px] font-bold text-[#ff5a1f] bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-bold text-[#ff5a1f] bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
             Auto-Sync 100%
           </span>
         </div>
@@ -151,7 +151,7 @@ export default function ActivityFeedModal({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 filterType === f.id
                   ? 'bg-[#ff5a1f] text-white font-black shadow-md shadow-[#ff5a1f]/25'
-                  : 'bg-[#faf5ee] text-[#8a8578] hover:text-[#16151a]'
+                  : 'bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
               <span>{f.label}</span>
