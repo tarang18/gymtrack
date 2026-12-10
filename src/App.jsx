@@ -968,10 +968,10 @@ export default function App() {
   // Strict Authentication Gate: Require connected Gmail session before showing any profile dashboard
   if (!accountSession?.token || !accountSession?.account?.id) {
     return (
-      <div className="min-h-screen min-h-[100dvh] bg-[#faf5ee] text-[#16151a] relative overflow-x-hidden">
+      <div className="min-h-[100dvh] bg-[#faf5ee] text-[#16151a] relative overflow-x-clip">
         <LiveWaveBackground />
         {isApplyingUpdate && (
-          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
+          <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
             New TRIBE update found — updating automatically...
           </div>
         )}
@@ -998,16 +998,16 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-clip">
       <LiveWaveBackground />
       {isApplyingUpdate && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
+        <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
           New TRIBE update found — updating automatically...
         </div>
       )}
       
       {/* Adaptive Android/Tablet/Desktop Centered Container */}
-      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(8px,env(safe-area-inset-top))] pb-[calc(92px+env(safe-area-inset-bottom,0px))]">
+      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
         <AnimatePresence initial={false}>
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (

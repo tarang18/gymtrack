@@ -311,14 +311,14 @@ export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-
           onClick={(e) => {
             if (e.target === e.currentTarget && onClose) onClose();
           }}
-          className="fixed inset-0 z-[80] bg-[#16151a]/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-[80] bg-[#16151a]/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
         >
           <motion.div
             initial={{ y: 44, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 36, opacity: 0 }}
             transition={FLUTTER_SPRING}
-            className={`w-full ${maxWidth} bg-white border border-[#efe8dc] text-[#16151a] rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col`}
+            className={`w-full ${maxWidth} bg-white border border-[#efe8dc] text-[#16151a] rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col`}
           >
             <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
               <div className="w-10 h-1 rounded-full bg-[#e8e0d2]" />

@@ -282,7 +282,7 @@ export default function AuthGateScreen({
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-8 font-['Archivo',sans-serif] text-[#16151a]">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center px-5 pt-[max(24px,env(safe-area-inset-top))] pb-[max(28px,env(safe-area-inset-bottom))] font-['Archivo',sans-serif] text-[#16151a]">
       <motion.div
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}

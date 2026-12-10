@@ -13,19 +13,27 @@
     --card: #ffffff;
   }
 
-  html,
+  html {
+    background-color: #faf5ee;
+    color: #16151a;
+    font-family: 'Archivo', sans-serif;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
   body {
     background-color: #faf5ee;
     color: #16151a;
     font-family: 'Archivo', sans-serif;
     min-height: 100%;
     min-height: 100dvh;
-    overflow-x: hidden;
-    -webkit-text-size-adjust: 100%;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
+    overflow-x: clip;
+    overflow-y: visible;
+    touch-action: pan-y pinch-zoom;
     overscroll-behavior-y: contain;
-    scroll-behavior: smooth;
   }
 }
 
@@ -280,7 +288,7 @@
 
 .sunrise-toast {
   position: fixed;
-  top: 16px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 120;
