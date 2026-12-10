@@ -129,6 +129,90 @@ async function refreshServerSpotifyToken({ refreshToken, settings, fetchFn = fet
   };
 }
 
+function normalizeSpotifyDevices(rawDevices = []) {
+  return (Array.isArray(rawDevices) ? rawDevices : []).map((d) => ({
+    id: d.id,
+    name: d.name,
+    type: d.type,
+    isActive: Boolean(d.is_active ?? d.isActive),
+    isRestricted: Boolean(d.is_restricted ?? d.isRestricted),
+    volumePercent: d.volume_percent ?? d.volumePercent ?? null
+  }));
+}
+
+async function fetchAvailableSpotifyDevices(accessToken, fetchFn = fetch) {
+  try {
+    const res = await fetchFn('https://api.spotify.com/v1/me/player/devices', {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (!res.ok) return [];
+    const json = await res.json().catch(() => ({}));
+    return normalizeSpotifyDevices(json.devices);
+  } catch {
+    return [];
+  }
+}
+
+function pickPreferredSpotifyDevice(devices = [], preferredDeviceId = null) {
+  const usable = devices.filter((d) => d?.id && !d.isRestricted);
+  if (preferredDeviceId) {
+    const exact = usable.find((d) => d.id === preferredDeviceId);
+    if (exact) return exact;
+  }
+  return (
+    usable.find((d) => d.isActive) ||
+    usable.find((d) => d.type === 'Smartphone') ||
+    usable[0] ||
+    null
+  );
+}
+
+function appendDeviceQuery(url, deviceId) {
+  if (!deviceId) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}device_id=${encodeURIComponent(deviceId)}`;
+}
+
+function buildSpotifyControlRequest({ action, payload, isCurrentlyPlaying, deviceId }) {
+  if (action === 'toggle') {
+    const endpoint = isCurrentlyPlaying ? 'pause' : 'play';
+    return {
+      url: appendDeviceQuery(`https://api.spotify.com/v1/me/player/${endpoint}`, deviceId),
+      spMethod: 'PUT',
+      spBody: undefined
+    };
+  }
+  if (action === 'next' || action === 'previous') {
+    return {
+      url: appendDeviceQuery(`https://api.spotify.com/v1/me/player/${action}`, deviceId),
+      spMethod: 'POST',
+      spBody: undefined
+    };
+  }
+  if (action === 'play_context') {
+    return {
+      url: appendDeviceQuery('https://api.spotify.com/v1/me/player/play', deviceId),
+      spMethod: 'PUT',
+      spBody: JSON.stringify({ context_uri: payload })
+    };
+  }
+  if (action === 'play_track') {
+    return {
+      url: appendDeviceQuery('https://api.spotify.com/v1/me/player/play', deviceId),
+      spMethod: 'PUT',
+      spBody: JSON.stringify({ uris: [payload] })
+    };
+  }
+  if (action === 'transfer_device') {
+    return {
+      url: 'https://api.spotify.com/v1/me/player',
+      spMethod: 'PUT',
+      spBody: JSON.stringify({ device_ids: [payload], play: true })
+    };
+  }
+  return null;
+}
+
 export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } = {}) {
   const headers = { Authorization: `Bearer ${accessToken}` };
 
@@ -165,13 +249,7 @@ export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } 
   let devices = [];
   if (devicesRes.ok) {
     const dJson = await devicesRes.json().catch(() => ({}));
-    devices = (dJson.devices || []).map((d) => ({
-      id: d.id,
-      name: d.name,
-      type: d.type,
-      isActive: Boolean(d.is_active),
-      volumePercent: d.volume_percent ?? null
-    }));
+    devices = normalizeSpotifyDevices(dJson.devices);
   }
 
   let playlists = [];
@@ -527,43 +605,84 @@ export async function handleSpotifyOAuthRoutes({
     }
 
     const body = await getBody();
-    const { action, payload, isCurrentlyPlaying } = body;
-    let url = '';
-    let spMethod = 'PUT';
-    let spBody = undefined;
-
-    if (action === 'toggle') {
-      url = `https://api.spotify.com/v1/me/player/${isCurrentlyPlaying ? 'pause' : 'play'}`;
-    } else if (action === 'next' || action === 'previous') {
-      spMethod = 'POST';
-      url = `https://api.spotify.com/v1/me/player/${action}`;
-    } else if (action === 'play_context') {
-      url = 'https://api.spotify.com/v1/me/player/play';
-      spBody = JSON.stringify({ context_uri: payload });
-    } else if (action === 'play_track') {
-      url = 'https://api.spotify.com/v1/me/player/play';
-      spBody = JSON.stringify({ uris: [payload] });
-    } else if (action === 'transfer_device') {
-      url = 'https://api.spotify.com/v1/me/player';
-      spBody = JSON.stringify({ device_ids: [payload], play: true });
-    } else {
+    const { action, payload, isCurrentlyPlaying, deviceId } = body;
+    const req = buildSpotifyControlRequest({ action, payload, isCurrentlyPlaying, deviceId });
+    if (!req) {
       return { status: 400, body: { error: 'Unsupported Spotify playback action.' } };
     }
 
-    const res = await fetchFn(url, {
-      method: spMethod,
-      headers: {
-        Authorization: `Bearer ${tokenCtx.token}`,
-        ...(spBody ? { 'Content-Type': 'application/json' } : {})
-      },
-      body: spBody
-    });
+    const sendSpotifyReq = (targetReq) =>
+      fetchFn(targetReq.url, {
+        method: targetReq.spMethod,
+        headers: {
+          Authorization: `Bearer ${tokenCtx.token}`,
+          ...(targetReq.spBody ? { 'Content-Type': 'application/json' } : {})
+        },
+        body: targetReq.spBody
+      });
+
+    let res = await sendSpotifyReq(req);
+
+    // Auto-discover & wake an idle Spotify device if Connect has no active session yet
+    if (res.status === 404) {
+      const devices = await fetchAvailableSpotifyDevices(tokenCtx.token, fetchFn);
+      const targetDevice = pickPreferredSpotifyDevice(devices, deviceId);
+
+      if (targetDevice?.id && action !== 'transfer_device') {
+        const wakePlay = !(action === 'toggle' && isCurrentlyPlaying);
+        await fetchFn('https://api.spotify.com/v1/me/player', {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${tokenCtx.token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ device_ids: [targetDevice.id], play: wakePlay })
+        });
+
+        if (action === 'toggle') {
+          await new Promise((r) => setTimeout(r, 200));
+          res = await sendSpotifyReq(
+            buildSpotifyControlRequest({
+              action,
+              payload,
+              isCurrentlyPlaying,
+              deviceId: targetDevice.id
+            })
+          );
+          if (res.status === 404 || res.ok) {
+            return { status: 200, body: { success: true, activatedDevice: targetDevice, devices } };
+          }
+        } else {
+          await new Promise((r) => setTimeout(r, 250));
+          res = await sendSpotifyReq(
+            buildSpotifyControlRequest({
+              action,
+              payload,
+              isCurrentlyPlaying,
+              deviceId: targetDevice.id
+            })
+          );
+          if (res.ok) {
+            return { status: 200, body: { success: true, activatedDevice: targetDevice, devices } };
+          }
+        }
+      }
+
+      if (res.status === 404) {
+        return {
+          status: 404,
+          body: {
+            code: 'NO_ACTIVE_DEVICE',
+            devices,
+            error:
+              'Spotify is asleep right now — tap "Wake Spotify" to launch it on your phone or PC, then tap Play.'
+          }
+        };
+      }
+    }
 
     if (res.status === 403) {
       return { status: 403, body: { error: 'Playback control requires Spotify Premium (Live listening still syncs!).' } };
-    }
-    if (res.status === 404) {
-      return { status: 404, body: { error: 'Open Spotify on your phone or desktop so an active device is ready.' } };
     }
     if (!res.ok) {
       return { status: res.status, body: { error: `Spotify playback returned HTTP ${res.status}` } };
