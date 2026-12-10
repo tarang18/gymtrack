@@ -313,12 +313,13 @@ export default function BodyImageView({
                 onMouseDown={handleMouseMove}
                 onMouseMove={handleMouseMove}
                 onTouchMove={handleTouchMove}
-                className="relative w-full max-w-xl aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl border border-[#efe8dc] cursor-ew-resize select-none bg-black"
+                className="relative w-full max-w-xl aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl border border-[#efe8dc] cursor-ew-resize select-none touch-pan-y bg-black"
               >
                 {/* AFTER PHOTO (Base Layer - 100% width) */}
-                <img 
-                  src={afterPhoto.imageUrl} 
-                  alt="After" 
+                <img
+                  src={afterPhoto.imageUrl}
+                  alt="After"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                 />
 
@@ -332,9 +333,10 @@ export default function BodyImageView({
                   className="absolute inset-0 overflow-hidden pointer-events-none"
                   style={{ width: `${sliderPos}%` }}
                 >
-                  <img 
-                    src={beforePhoto.imageUrl} 
-                    alt="Before" 
+                  <img
+                    src={beforePhoto.imageUrl}
+                    alt="Before"
+                    decoding="async"
                     className="absolute inset-0 w-full h-full object-cover max-w-none"
                     style={{ width: sliderContainerRef.current ? `${sliderContainerRef.current.clientWidth}px` : '100%' }}
                   />
@@ -443,9 +445,11 @@ export default function BodyImageView({
                 className="group rounded-3xl bg-white border border-[#efe8dc] overflow-hidden shadow-xl hover:border-[#ff5a1f]/40 transition-all"
               >
                 <div className="relative aspect-[4/5] overflow-hidden bg-black cursor-pointer" onClick={() => setSelectedPhotoForZoom(photo)}>
-                  <img 
-                    src={photo.imageUrl} 
-                    alt={photo.pose} 
+                  <img
+                    src={photo.imageUrl}
+                    alt={photo.pose}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/40 opacity-80 group-hover:opacity-90 transition-opacity"></div>

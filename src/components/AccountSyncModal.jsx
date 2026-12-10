@@ -514,8 +514,9 @@ export default function AccountSyncModal({
                   Cloud Vault Connected
                 </div>
                 <div className="text-sm font-black text-[#16151a] truncate">{activeAccount.name}</div>
-                <div className="text-[11px] font-mono text-[#8a8578] truncate">
-                  ID: {activeAccount.id} • Daily Auto-Save {autoDailySave ? 'ON' : 'OFF'}
+                <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono text-[#8a8578]">
+                  <span className="truncate max-w-[140px]">ID: {activeAccount.id}</span>
+                  <span>• Auto-Save {autoDailySave ? 'ON' : 'OFF'}</span>
                 </div>
               </div>
               <button

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -27,8 +27,11 @@ import {
   Plus,
   ChevronDown,
   ShieldCheck,
-  Mail
+  Mail,
+  Sun,
+  Moon
 } from 'lucide-react';
+import { useAppTheme } from '../utils/theme';
 import {
   FlutterCard,
   InteractiveIconButton,
@@ -41,7 +44,31 @@ import {
   FLUTTER_BOUNCE
 } from './MotionPrimitives';
 import { showSunriseToast, launchSunriseConfetti } from '../utils/celebrate';
-import ExerciseTutorialModal from './ExerciseTutorialModal';
+const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
+
+function LiveHeaderClock() {
+  const [timeStr, setTimeStr] = useState(() => new Date().toTimeString().slice(0, 5));
+
+  useEffect(() => {
+    const syncTime = () => {
+      if (document.visibilityState === 'hidden') return;
+      const next = new Date().toTimeString().slice(0, 5);
+      setTimeStr((prev) => (prev === next ? prev : next));
+    };
+    const timer = setInterval(syncTime, 10000);
+    document.addEventListener('visibilitychange', syncTime);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncTime);
+    };
+  }, []);
+
+  return (
+    <span className="bg-[#16151a] text-white rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[10.5px] sm:text-[11px] font-bold shrink-0">
+      {timeStr}
+    </span>
+  );
+}
 import StepTrackerCard from './StepTrackerCard';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
@@ -107,15 +134,23 @@ export default function GymTrackHome({
   });
   const [tempSplit, setTempSplit] = useState(weeklySplit || []);
 
-  // Live real-time clock synced every second
-  const [clock, setClock] = useState(new Date());
+  // Check date rollover only once per minute or when app returns to foreground (avoids 1Hz full-Home re-renders!)
+  const [realTodayKey, setRealTodayKey] = useState(() => getTodayDayKey(new Date()));
 
   useEffect(() => {
-    const timer = setInterval(() => setClock(new Date()), 1000);
-    return () => clearInterval(timer);
+    const syncDay = () => {
+      if (document.visibilityState === 'hidden') return;
+      const nextDay = getTodayDayKey(new Date());
+      setRealTodayKey((prev) => (prev === nextDay ? prev : nextDay));
+    };
+    const timer = setInterval(syncDay, 60000);
+    document.addEventListener('visibilitychange', syncDay);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncDay);
+    };
   }, []);
 
-  const realTodayKey = getTodayDayKey(clock);
   const [selectedDay, setSelectedDay] = useState(realTodayKey);
 
   // Sync selected day whenever real day changes
@@ -123,10 +158,10 @@ export default function GymTrackHome({
     setSelectedDay(realTodayKey);
   }, [realTodayKey]);
 
-  // Synchronize weekly split dynamically with real current day
+  // Synchronize weekly split dynamically only when split or calendar day changes
   const effectiveSplit = useMemo(() => {
-    return syncWeeklySplitWithRealDate(weeklySplit, clock);
-  }, [weeklySplit, clock]);
+    return syncWeeklySplitWithRealDate(weeklySplit, new Date());
+  }, [weeklySplit, realTodayKey]);
 
   // Selected day focus synced directly with the user's weekly split schedule
   const selectedSplitItem = effectiveSplit?.find(s => s.day === selectedDay);
@@ -160,7 +195,7 @@ export default function GymTrackHome({
   const waterGlasses = nutritionToday?.waterGlasses || 0;
   const waterGoalMl = userProfile?.dailyWaterGoalMl || 3500;
   const totalWaterMl = waterGlasses * 250;
-  const realTodayStr = getLocalDateString(clock);
+  const realTodayStr = getLocalDateString(new Date());
 
   const handleQuickWater = (delta) => {
     const nextWater = Math.max(0, waterGlasses + delta);
@@ -242,36 +277,37 @@ export default function GymTrackHome({
   const activeProfileMeta = profiles.find((p) => p.id === activeProfileId);
   const activeProfileName = userProfile?.name || activeProfileMeta?.name || 'Athlete';
   const activeProfileColor = activeProfileMeta?.avatarColor || '#ff5a1f';
-  const hourNow = clock.getHours();
+  const hourNow = new Date().getHours();
   const greetingLine = hourNow < 12 ? 'Good morning,' : hourNow < 17 ? 'Good afternoon,' : 'Good evening,';
   const currentStepsNum =
     typeof todaySteps === 'number'
       ? todaySteps
       : (todaySteps?.steps ?? todaySteps?.count ?? appleWatchData?.steps ?? 0);
-  const stepGoalNum = userProfile?.dailyStepGoal || todaySteps?.goal || 10000;
+  const stepGoalNum = todaySteps?.goal || userProfile?.dailyStepGoal || 10000;
   const streakNum = Number(userProfile?.streak || 1);
   const glassTargetCount = Math.min(10, Math.max(6, Math.round((waterGoalMl || 3000) / 350)));
+  const { isDark, toggleTheme } = useAppTheme();
 
   return (
     <div className="space-y-3.5 pb-24 animate-fade-in select-none text-[#16151a] font-['Archivo',sans-serif]">
       
       {/* TOP HEADER: TRIBE.ENERGY + CLOCK PILL + PROFILE */}
-      <header className="flex items-center justify-between pt-2 pb-1 gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+      <header className="flex items-center justify-between pt-2 pb-1 gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           <div
             onClick={() => onNavigateTab?.('home')}
-            className="flex items-center gap-2 cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <AnimatedTribeLogo size="md" />
-            <span className="font-black text-[19px] tracking-[-0.03em] text-[#16151a]">
-              TRIBE<b className="text-[#ff5a1f]">.</b>ENERGY
+            <span className="font-black text-[15px] sm:text-[18px] tracking-[-0.03em] text-[#16151a] whitespace-nowrap">
+              TRIBE<b className="text-[#ff5a1f]">.</b><span className="hidden sm:inline">ENERGY</span>
             </span>
           </div>
 
           {onOpenProfileModal && (
             <InteractiveIconButton
               onClick={() => onOpenProfileModal('list')}
-              className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[125px] min-w-0 shrink"
+              className="flex items-center gap-1 pl-1 pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm transition-colors max-w-[82px] sm:max-w-[125px] min-w-0 shrink overflow-hidden"
               title="Account & profiles"
             >
               {accountSession?.account?.avatarUrl ? (
@@ -282,45 +318,57 @@ export default function GymTrackHome({
                 />
               ) : (
                 <span
-                  className="w-5 h-5 rounded-full flex items-center justify-center text-[#16151a] text-[10px] font-black shrink-0"
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-black shrink-0"
                   style={{ backgroundColor: activeProfileColor }}
                 >
                   {activeProfileName.charAt(0).toUpperCase()}
                 </span>
               )}
-              <span className="text-xs font-bold text-[#16151a] truncate">{activeProfileName}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#8a8578] shrink-0" />
+              <span className="hidden min-[360px]:inline text-[11px] sm:text-xs font-bold text-[#16151a] truncate">
+                {activeProfileName.split(' ')[0]}
+              </span>
+              <ChevronDown className="w-3 h-3 text-[#8a8578] shrink-0" />
             </InteractiveIconButton>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="bg-[#16151a] text-white rounded-full px-3 py-1.5 font-mono text-[11px] font-bold">
-            {clock.toTimeString().slice(0, 5)}
-          </span>
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <LiveHeaderClock />
+          <InteractiveIconButton
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => {
+              const nextIsDark = !isDark;
+              toggleTheme();
+              showSunriseToast(nextIsDark ? 'Night Ember Dark Mode' : 'Sunrise Light Mode');
+            }}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#ffd23f]" /> : <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#16151a]" />}
+          </InteractiveIconButton>
           {onOpenAccountModal && (
             <InteractiveIconButton
               onClick={() => onOpenAccountModal(accountSession?.account ? 'send' : 'account')}
-              className="w-9 h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
               title={accountSession?.account ? `Signed in: ${accountSession.account.gmail || accountSession.account.phone}` : 'Account & Daily Reports'}
             >
-              <Mail className="w-4 h-4" />
+              <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </InteractiveIconButton>
           )}
 
           <InteractiveIconButton
             onClick={onOpenActivityFeed}
-            className="w-9 h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors relative"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors relative"
             title="Recent activity"
           >
-            <Bell className="w-4 h-4" />
+            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </InteractiveIconButton>
         </div>
       </header>
 
       {/* DISPLAY HERO GREETING + DATE / WEIGHT SUBTITLE */}
       <div className="pt-1">
-        <h1 className="font-black text-[38px] sm:text-[46px] leading-[0.98] tracking-[-0.03em] uppercase text-[#16151a]">
+        <h1 className="font-black text-[clamp(1.95rem,9vw,2.85rem)] leading-[0.98] tracking-[-0.03em] uppercase text-[#16151a] break-words">
           {greetingLine}<br />
           <span className="text-[#ff5a1f]">{activeProfileName.split(' ')[0]}.</span>
         </h1>
@@ -333,7 +381,7 @@ export default function GymTrackHome({
           className="font-mono text-[10.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 cursor-pointer hover:text-[#ff5a1f] transition-colors"
           title="Tap to update weight & height"
         >
-          <span>{clock.toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'short' })}</span>
+          <span>{new Date().toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'short' })}</span>
           <span>·</span>
           <span className="text-[#16151a]">{displayHeaderWeight} {weightUnit.toLowerCase()}</span>
           <span>·</span>
@@ -358,31 +406,31 @@ export default function GymTrackHome({
       </FlutterCard>
 
       {/* 3-UP LIVE STAT COUNTERS */}
-      <div className="grid grid-cols-3 gap-2.5">
-        <FlutterCard delay={0.05} onClick={() => onNavigateTab?.('workouts')} className="p-3.5">
-          <div className="font-mono text-[9.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold">Sessions</div>
-          <div className="font-black text-2xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
+      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+        <FlutterCard delay={0.05} onClick={() => onNavigateTab?.('workouts')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Sessions</div>
+          <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={workoutLogs.length} />
           </div>
-          <div className="font-mono text-[9px] text-[#0e9f8f] font-bold uppercase mt-0.5">{displayFocus} Day</div>
+          <div className="font-mono text-[8.5px] sm:text-[9px] text-[#0e9f8f] font-bold uppercase mt-0.5 truncate">{displayFocus} Day</div>
         </FlutterCard>
 
-        <FlutterCard delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-3.5">
-          <div className="font-mono text-[9.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold">Steps</div>
-          <div className="font-black text-2xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
+        <FlutterCard delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Steps</div>
+          <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={currentStepsNum} />
           </div>
-          <div className="font-mono text-[9px] text-[#8a8578] font-bold uppercase mt-0.5">
-            Goal {(stepGoalNum / 1000).toFixed(0)}k
+          <div className="font-mono text-[8.5px] sm:text-[9px] text-[#8a8578] font-bold uppercase mt-0.5 truncate">
+            Goal {(stepGoalNum / 1000).toFixed(stepGoalNum % 1000 === 0 ? 0 : 1)}k
           </div>
         </FlutterCard>
 
-        <FlutterCard delay={0.15} onClick={() => onNavigateTab?.('nutrition')} className="p-3.5">
-          <div className="font-mono text-[9.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold">Kcal</div>
-          <div className="font-black text-2xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
+        <FlutterCard delay={0.15} onClick={() => onNavigateTab?.('nutrition')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Kcal</div>
+          <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={totalCals} />
           </div>
-          <div className="font-mono text-[9px] text-[#ff5a1f] font-bold uppercase mt-0.5">
+          <div className="font-mono text-[8.5px] sm:text-[9px] text-[#ff5a1f] font-bold uppercase mt-0.5 truncate">
             Of {calGoal.toLocaleString()}
           </div>
         </FlutterCard>
@@ -820,10 +868,12 @@ export default function GymTrackHome({
                   >
                     <div className="flex items-center gap-3">
                       <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#faf5ee] shrink-0">
-                        <img 
-                          src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'} 
-                          alt={ex.name} 
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform" 
+                        <img
+                          src={ex.thumbnailUrl || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'}
+                          alt={ex.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                           <Play className="w-3.5 h-3.5 text-[#16151a] fill-white ml-0.5" />
@@ -868,10 +918,12 @@ export default function GymTrackHome({
 
       {/* Tutorial Video Modal */}
       {selectedTutorial && (
-        <ExerciseTutorialModal
-          exercise={selectedTutorial}
-          onClose={() => setSelectedTutorial(null)}
-        />
+        <Suspense fallback={null}>
+          <ExerciseTutorialModal
+            exercise={selectedTutorial}
+            onClose={() => setSelectedTutorial(null)}
+          />
+        </Suspense>
       )}
 
       {/* Split Editor Modal */}
@@ -896,10 +948,13 @@ export default function GymTrackHome({
               </button>
             </div>
 
-            <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[60vh] overflow-y-auto overflow-x-hidden pr-1">
               {tempSplit.map((item, idx) => (
-                <div key={idx} className="p-3 rounded-2xl bg-[#faf5ee]/60 border border-[#efe8dc] flex items-center justify-between gap-3">
-                  <span className="font-black text-sm text-[#16151a] font-mono w-12">{item.day}</span>
+                <div
+                  key={idx}
+                  className="p-2.5 sm:p-3 rounded-2xl bg-[#faf5ee]/60 border border-[#efe8dc] grid grid-cols-[40px_minmax(0,1fr)] sm:grid-cols-[44px_minmax(0,0.8fr)_minmax(0,1.4fr)] items-center gap-2"
+                >
+                  <span className="font-black text-xs sm:text-sm text-[#16151a] font-mono">{item.day}</span>
                   <input
                     type="text"
                     value={item.focus}
@@ -908,7 +963,7 @@ export default function GymTrackHome({
                       updated[idx].focus = e.target.value;
                       setTempSplit(updated);
                     }}
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] text-xs font-bold focus:border-[#ff5a1f] focus:outline-none"
+                    className="min-w-0 w-full px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-[#e8e0d2] text-[#16151a] text-xs font-bold focus:border-[#ff5a1f] focus:outline-none"
                     placeholder="Focus (e.g. Push, Pull, Legs)"
                   />
                   <input
@@ -919,7 +974,7 @@ export default function GymTrackHome({
                       updated[idx].muscleGroup = e.target.value;
                       setTempSplit(updated);
                     }}
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] text-xs focus:border-[#ff5a1f] focus:outline-none"
+                    className="col-start-2 sm:col-start-auto min-w-0 w-full px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-[#e8e0d2] text-[#16151a] text-xs focus:border-[#ff5a1f] focus:outline-none"
                     placeholder="Muscle groups"
                   />
                 </div>
@@ -970,10 +1025,10 @@ export default function GymTrackHome({
               <X className="w-4 h-4" />
             </button>
             
-            <div className="flex items-center gap-2 mb-1">
-              <Scale className="w-5 h-5 text-[#ff5a1f]" />
+            <div className="flex items-center gap-2 mb-1 pr-10">
+              <Scale className="w-5 h-5 text-[#ff5a1f] shrink-0" />
               <h3 className="text-xl font-condensed font-black text-[#16151a] uppercase tracking-wider">
-                Height, Weight & BMI
+                Height, Weight &amp; BMI
               </h3>
             </div>
             <p className="text-xs text-[#8a8578] mb-4">
@@ -1152,6 +1207,16 @@ export default function GymTrackHome({
               onClick={() => {
                 if (setUserProfile) {
                   setUserProfile(prev => ({ ...prev, ...tempMacros }));
+                }
+                if (setAiSuggestion) {
+                  setAiSuggestion((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          reason: `Targeting ${tempMacros.dailyCalorieGoal.toLocaleString()} kcal & ${tempMacros.dailyProteinGoal}g protein/day — fuel consistently around today's ${displayFocus} session.`
+                        }
+                      : prev
+                  );
                 }
                 if (onRecordActivity) {
                   onRecordActivity({

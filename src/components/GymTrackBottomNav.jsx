@@ -17,9 +17,9 @@ export default function GymTrackBottomNav({
   ];
 
   return (
-    <nav className="fixed bottom-3 left-0 right-0 z-40 px-3 pointer-events-none">
+    <nav className="fixed bottom-[max(10px,env(safe-area-inset-bottom))] left-0 right-0 z-40 px-2.5 sm:px-3 pointer-events-none">
       <div className="max-w-md mx-auto pointer-events-auto flex justify-center">
-        <div className="flutter-dock w-full px-1.5 py-1.5 flex items-center justify-around relative">
+        <div className="flutter-dock w-full px-1 sm:px-1.5 py-1 sm:py-1.5 flex items-center justify-around relative">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
@@ -30,7 +30,7 @@ export default function GymTrackBottomNav({
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => setCurrentTab(tab.id)}
-                className="relative flex-1 flex flex-col items-center justify-center py-2 rounded-full transition-colors z-10 touch-manipulation select-none"
+                className="relative flex-1 min-w-0 flex flex-col items-center justify-center py-2 rounded-full transition-colors z-10 touch-manipulation select-none"
               >
                 {isActive && (
                   <motion.span
@@ -56,7 +56,7 @@ export default function GymTrackBottomNav({
                 </motion.div>
 
                 <span
-                  className={`font-mono text-[8.5px] font-bold tracking-wider mt-0.5 transition-colors ${
+                  className={`font-mono text-[8px] sm:text-[8.5px] font-bold tracking-wider mt-0.5 truncate max-w-full px-0.5 transition-colors ${
                     isActive ? 'text-white' : 'text-[#8a8578]'
                   }`}
                 >

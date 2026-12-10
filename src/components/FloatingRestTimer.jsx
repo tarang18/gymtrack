@@ -61,11 +61,11 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
   };
 
   return (
-    <div className="fixed bottom-[84px] right-4 sm:right-6 z-50 transition-all select-none">
+    <div className="fixed bottom-[calc(82px+env(safe-area-inset-bottom,0px))] left-3 right-3 sm:left-auto sm:right-6 z-50 transition-all select-none pointer-events-none">
       {isMinimized ? (
         <div
           onClick={() => setIsMinimized(false)}
-          className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl cursor-pointer shadow-[0_12px_30px_rgba(22,21,26,0.3)] transition-all ${
+          className={`pointer-events-auto ml-auto w-fit flex items-center gap-3 px-4 py-2.5 rounded-2xl cursor-pointer shadow-[0_12px_30px_rgba(22,21,26,0.3)] transition-all ${
             timeLeft === 0
               ? 'bg-[#ff5a1f] text-white animate-bounce'
               : 'bg-[#16151a] text-white'
@@ -78,7 +78,7 @@ export default function FloatingRestTimer({ timerState, setTimerState }) {
           <ChevronUp className="w-4 h-4 text-white/70" />
         </div>
       ) : (
-        <div className="w-80 rounded-[22px] bg-[#16151a] text-white shadow-[0_16px_38px_rgba(22,21,26,0.32)] overflow-hidden p-4 border border-white/10">
+        <div className="pointer-events-auto ml-auto w-full max-w-[336px] rounded-[22px] bg-[#16151a] text-white shadow-[0_16px_38px_rgba(22,21,26,0.32)] overflow-hidden p-4 border border-white/10">
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
             <div className="flex items-center gap-2">

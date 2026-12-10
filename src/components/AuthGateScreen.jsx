@@ -10,8 +10,11 @@ import {
   AlertCircle,
   User,
   ChevronDown,
-  Smartphone
+  Smartphone,
+  Sun,
+  Moon
 } from 'lucide-react';
+import { useAppTheme } from '../utils/theme';
 import {
   apiAccountLogin,
   apiGetAuthConfig,
@@ -54,6 +57,8 @@ export default function AuthGateScreen({
   });
   const googleTokenClientRef = useRef(null);
   const gmailInputRef = useRef(null);
+  const consumedTicketsRef = useRef(new Set());
+  const { isDark, toggleTheme } = useAppTheme();
 
   const completeSessionLogin = (data) => {
     clearAllUserDataStorage({ clearSession: false });
@@ -74,7 +79,8 @@ export default function AuthGateScreen({
     });
 
     const handleTicket = async (ticket) => {
-      if (!ticket) return;
+      if (!ticket || consumedTicketsRef.current.has(ticket)) return;
+      consumedTicketsRef.current.add(ticket);
       setGoogleBusy(true);
       setErrorMsg('');
       try {
@@ -148,6 +154,15 @@ export default function AuthGateScreen({
           googleTokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
             client_id: authConfig.googleClientId,
             scope: 'openid email profile',
+            error_callback: () => {
+              setGoogleBusy(false);
+              if (authConfig.googleOAuthRedirectReady) {
+                window.location.href = getGoogleOAuthStartUrl({
+                  platform: 'web',
+                  returnTo: `${window.location.origin}${window.location.pathname}`
+                });
+              }
+            },
             callback: async (tokenResp) => {
               if (!tokenResp?.access_token) {
                 setGoogleBusy(false);
@@ -195,12 +210,12 @@ export default function AuthGateScreen({
     script.defer = true;
     script.onload = initGis;
     document.head.appendChild(script);
-  }, [authConfig.googleEnabled, authConfig.googleClientId]);
+  }, [authConfig.googleEnabled, authConfig.googleClientId, authConfig.googleOAuthRedirectReady]);
 
   const handleGoogleContinue = () => {
     setErrorMsg('');
-    if (!authConfig.googleEnabled) {
-      setErrorMsg('Google popup sign-in isn’t activated on the server yet. Enter your Gmail address and any 4+ character passcode right below to sign in or create your profile in 1 step.');
+    if (!authConfig.googleEnabled && !authConfig.googleOAuthRedirectReady) {
+      setErrorMsg('Google sign-in is unreachable right now. Enter your Gmail address and any 4+ character passcode below to sign in or create your profile.');
       gmailInputRef.current?.focus();
       return;
     }
@@ -215,18 +230,19 @@ export default function AuthGateScreen({
       return;
     }
 
-    if (googleTokenClientRef.current) {
-      setGoogleBusy(true);
-      googleTokenClientRef.current.requestAccessToken({ prompt: 'select_account' });
-      return;
-    }
-
+    // Full-page OAuth 2.0 Redirect works reliably across Mobile Chrome, PWAs, Safari & Desktop without popup blocking
     if (authConfig.googleOAuthRedirectReady) {
       setGoogleBusy(true);
       window.location.href = getGoogleOAuthStartUrl({
         platform: 'web',
         returnTo: `${window.location.origin}${window.location.pathname}`
       });
+      return;
+    }
+
+    if (googleTokenClientRef.current) {
+      setGoogleBusy(true);
+      googleTokenClientRef.current.requestAccessToken({ prompt: 'select_account' });
     }
   };
 
@@ -266,22 +282,33 @@ export default function AuthGateScreen({
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-8 font-['Archivo',sans-serif] text-[#16151a]">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center px-5 pt-[max(24px,env(safe-area-inset-top))] pb-[max(28px,env(safe-area-inset-bottom))] font-['Archivo',sans-serif] text-[#16151a]">
       <motion.div
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={FLUTTER_SPRING}
         className="w-full max-w-sm space-y-5"
       >
-        {/* Sunrise Header */}
-        <div className="flex items-center justify-between">
+        {/* Sunrise / Night Ember Header */}
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <AnimatedTribeLogo size="md" />
             <span className="font-black text-xl tracking-[-0.03em] text-[#16151a]">
               TRIBE<b className="text-[#ff5a1f]">.</b>ENERGY
             </span>
           </div>
-          <span className="sunrise-badge">SUNRISE EDITION</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+              className="w-8 h-8 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#ffd23f]" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <span className="sunrise-badge whitespace-nowrap shrink-0">{isDark ? 'NIGHT EMBER' : 'SUNRISE'}</span>
+          </div>
         </div>
 
         <div className="pt-1">
