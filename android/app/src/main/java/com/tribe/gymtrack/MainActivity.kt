@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -18,7 +21,9 @@ import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
@@ -28,6 +33,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
     private lateinit var stepBridge: PhoneStepBridge
     private lateinit var spotifyBridge: SpotifyMediaBridge
@@ -67,24 +73,43 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        WindowCompat.setDecorFitsSystemWindows(window, true)
-        window.statusBarColor = Color.parseColor("#090a0d")
-        window.navigationBarColor = Color.parseColor("#090a0d")
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#090a0d"))
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            isScrollbarFadingEnabled = true
+            isNestedScrollingEnabled = true
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
-            settings.cacheMode = WebSettings.LOAD_NO_CACHE
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.textZoom = 100
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
         }
-        setContentView(webView)
+        rootContainer = FrameLayout(this).apply {
+            addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
+            val bars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        applyThemeBars(false)
+        setContentView(rootContainer)
+        ViewCompat.requestApplyInsets(rootContainer)
 
         stepBridge = PhoneStepBridge(this, webView, lifecycleScope)
         spotifyBridge = SpotifyMediaBridge(this, webView, lifecycleScope)
@@ -166,16 +191,20 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                webView.evaluateJavascript(
+                    "(function(){try{return !!(window.__tribeHandleAndroidBack && window.__tribeHandleAndroidBack());}catch(e){return false;}})()"
+                ) { handled ->
+                    if (handled == "true") return@evaluateJavascript
+                    if (webView.canGoBack()) {
+                        webView.goBack()
+                    } else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
             }
         })
 
-        webView.clearCache(true)
         handleOAuthIntent(intent)
         webView.loadUrl(liveAppUrl)
         requestAllStepPermissions()
@@ -230,6 +259,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    fun applyThemeBars(isDark: Boolean) {
+        val bg = Color.parseColor(if (isDark) "#0e1015" else "#faf5ee")
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
+        if (::rootContainer.isInitialized) {
+            rootContainer.setBackgroundColor(bg)
+        }
+        if (::webView.isInitialized) {
+            webView.setBackgroundColor(bg)
+        }
+    }
+
     fun requestAllStepPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !stepBridge.hasActivityPermission()) {
             activityPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -258,15 +303,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        webView.onResume()
         stepBridge.startHardwareSensorIfPermitted()
         stepBridge.refreshStepsAsync()
         spotifyBridge.startSessionMonitorIfPermitted()
         spotifyBridge.refreshPlaybackAsync()
+        dispatchPendingOAuthToWebView()
         webView.evaluateJavascript("window.dispatchEvent(new Event('focus'));", null)
     }
 
     override fun onPause() {
         super.onPause()
+        webView.onPause()
         stepBridge.stopHardwareSensor()
     }
 
