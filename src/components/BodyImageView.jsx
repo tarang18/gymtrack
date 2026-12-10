@@ -313,7 +313,7 @@ export default function BodyImageView({
                 onMouseDown={handleMouseMove}
                 onMouseMove={handleMouseMove}
                 onTouchMove={handleTouchMove}
-                className="relative w-full max-w-xl aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl border border-[#efe8dc] cursor-ew-resize select-none bg-black"
+                className="relative w-full max-w-xl aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl border border-[#efe8dc] cursor-ew-resize select-none touch-pan-y bg-black"
               >
                 {/* AFTER PHOTO (Base Layer - 100% width) */}
                 <img

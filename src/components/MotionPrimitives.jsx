@@ -70,17 +70,18 @@ export function FlutterScreen({ children, className = '', screenKey }) {
 export function FlutterCard({
   children,
   className = '',
-  interactive = true,
+  interactive = false,
   onClick,
   delay = 0,
   ...props
 }) {
+  const isTappable = Boolean(onClick) || Boolean(interactive);
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, delay: Math.min(delay, 0.08), ease: [0.22, 1, 0.36, 1] }}
-      whileTap={interactive ? { scale: 0.985 } : undefined}
+      whileTap={isTappable ? { scale: 0.985 } : undefined}
       onClick={onClick}
       className={`flutter-card relative overflow-hidden ${
         onClick ? 'cursor-pointer' : ''

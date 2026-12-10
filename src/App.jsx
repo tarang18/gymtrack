@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
-import { AnimatePresence } from 'framer-motion';
 import { FlutterScreen, SpringPillTabs } from './components/MotionPrimitives';
 import GymTrackHome from './components/GymTrackHome';
 import GymTrackBottomNav from './components/GymTrackBottomNav';
@@ -131,6 +130,13 @@ export default function App() {
   // Current navigation tab: 'home', 'workouts', 'nutrition', 'progress', 'profile'
   const [currentTab, setCurrentTab] = useState('home');
   const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [currentTab, progressSubTab]);
 
   // Modals
   const [showQuickActionModal, setShowQuickActionModal] = useState(false);
@@ -1008,7 +1014,6 @@ export default function App() {
       
       {/* Adaptive Android/Tablet/Desktop Centered Container */}
       <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
-        <AnimatePresence initial={false}>
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (
           <FlutterScreen key="tab-home" screenKey="tab-home">
@@ -1252,7 +1257,6 @@ export default function App() {
             </Suspense>
           </FlutterScreen>
         )}
-        </AnimatePresence>
 
       </main>
 
