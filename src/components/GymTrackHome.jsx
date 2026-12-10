@@ -192,7 +192,7 @@ export default function GymTrackHome({
   const waterGlasses = nutritionToday?.waterGlasses || 0;
   const waterGoalMl = userProfile?.dailyWaterGoalMl || 3500;
   const totalWaterMl = waterGlasses * 250;
-  const realTodayStr = getLocalDateString(clock);
+  const realTodayStr = getLocalDateString(new Date());
 
   const handleQuickWater = (delta) => {
     const nextWater = Math.max(0, waterGlasses + delta);
@@ -274,7 +274,7 @@ export default function GymTrackHome({
   const activeProfileMeta = profiles.find((p) => p.id === activeProfileId);
   const activeProfileName = userProfile?.name || activeProfileMeta?.name || 'Athlete';
   const activeProfileColor = activeProfileMeta?.avatarColor || '#ff5a1f';
-  const hourNow = clock.getHours();
+  const hourNow = new Date().getHours();
   const greetingLine = hourNow < 12 ? 'Good morning,' : hourNow < 17 ? 'Good afternoon,' : 'Good evening,';
   const currentStepsNum =
     typeof todaySteps === 'number'
@@ -363,7 +363,7 @@ export default function GymTrackHome({
           className="font-mono text-[10.5px] tracking-[0.12em] text-[#8a8578] uppercase font-bold mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 cursor-pointer hover:text-[#ff5a1f] transition-colors"
           title="Tap to update weight & height"
         >
-          <span>{clock.toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'short' })}</span>
+          <span>{new Date().toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'short' })}</span>
           <span>·</span>
           <span className="text-[#16151a]">{displayHeaderWeight} {weightUnit.toLowerCase()}</span>
           <span>·</span>
