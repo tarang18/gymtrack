@@ -12,13 +12,49 @@ function resolveBlobPath(scopeKey = 'default') {
   return `accounts/${safe}.json`;
 }
 
+function resolveRedisConfig() {
+  const url = String(
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    ''
+  ).trim().replace(/\/+$/, '');
+  const token = String(
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    ''
+  ).trim();
+  return url && token ? { url, token } : null;
+}
+
 function hasBlobStorage() {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL_OIDC_TOKEN);
 }
 
 async function loadCloudScope(scopeKey = 'default') {
   const blobPath = resolveBlobPath(scopeKey);
-  if (hasBlobStorage()) {
+  const redis = resolveRedisConfig();
+  if (redis) {
+    try {
+      const key = `tribe:scope:${blobPath}`;
+      const res = await fetch(`${redis.url}/get/${encodeURIComponent(key)}`, {
+        headers: { Authorization: `Bearer ${redis.token}` },
+        cache: 'no-store'
+      });
+      if (res.ok) {
+        const json = await res.json().catch(() => null);
+        if (typeof json?.result === 'string' && json.result) {
+          const parsed = JSON.parse(json.result);
+          if (parsed && typeof parsed === 'object') {
+            memoryFallbackByScope.set(scopeKey, parsed);
+            return parsed;
+          }
+        }
+      }
+    } catch (err) {
+      console.error(`Redis read fallback (${blobPath}):`, err?.message || err);
+    }
+  }
+  if (!redis && hasBlobStorage()) {
     try {
       const result = await get(blobPath, { access: 'private', useCache: false });
       if (result?.statusCode === 200 && result.stream) {
@@ -48,6 +84,28 @@ async function loadCloudDb(scopeKey = 'default') {
 async function saveCloudScope(nextData, scopeKey = 'default') {
   const blobPath = resolveBlobPath(scopeKey);
   memoryFallbackByScope.set(scopeKey, JSON.parse(JSON.stringify(nextData)));
+  const redis = resolveRedisConfig();
+  if (redis) {
+    try {
+      const key = `tribe:scope:${blobPath}`;
+      const res = await fetch(`${redis.url}/set/${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${redis.token}`,
+          'Content-Type': 'text/plain; charset=utf-8'
+        },
+        body: JSON.stringify(nextData)
+      });
+      if (!res.ok) {
+        console.error(`Redis write failed (${blobPath}): HTTP ${res.status}`);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error(`Redis write failed (${blobPath}):`, err?.message || err);
+      return false;
+    }
+  }
   if (!hasBlobStorage()) return true;
 
   try {
