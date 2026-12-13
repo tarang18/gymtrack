@@ -39,11 +39,14 @@ import {
   syncBackendData,
   logActivityToBackend,
   apiResetDatabase,
+  apiGetAuthConfig,
+  apiSendDailyReport,
   getStoredAccountSession,
   clearAllUserDataStorage
 } from './utils/apiClient';
 import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
+import { getLocalDateString } from './utils/dateUtils';
 import { useAppTheme } from './utils/theme';
 
 const CLEAN_BASELINE = createFreshProfileSnapshot({ name: 'Athlete' });
@@ -132,10 +135,15 @@ export default function App() {
   const [progressSubTab, setProgressSubTab] = useState('weight'); // 'weight', 'photos', 'measurements', 'analytics'
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
+    if (typeof window === 'undefined') return undefined;
+    const resetScroll = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetScroll();
+    const raf = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(raf);
   }, [currentTab, progressSubTab]);
 
   // Modals
@@ -330,6 +338,7 @@ export default function App() {
       const targetProf = updatedList.find((p) => p.id === targetId);
       if (!targetProf?.data) return;
 
+      localMutationEpochRef.current += 1;
       profilesRef.current = updatedList;
       activeProfileIdRef.current = targetId;
       setProfiles(updatedList);
@@ -364,6 +373,7 @@ export default function App() {
         data: freshSnap
       };
       const updatedList = [...syncedList, newEntry];
+      localMutationEpochRef.current += 1;
       profilesRef.current = updatedList;
       activeProfileIdRef.current = newId;
       setProfiles(updatedList);
@@ -383,6 +393,7 @@ export default function App() {
       const list = profilesRef.current || [];
       if (list.length <= 1) return;
       const remaining = list.filter((p) => p.id !== targetId);
+      localMutationEpochRef.current += 1;
       profilesRef.current = remaining;
       setProfiles(remaining);
       localStorage.setItem('gymtrack_profiles', JSON.stringify(remaining));
@@ -401,6 +412,7 @@ export default function App() {
 
   const accountSessionRef = useRef(accountSession);
   accountSessionRef.current = accountSession;
+  const localMutationEpochRef = useRef(0);
 
   const handleSignOut = useCallback(() => {
     if (syncTimerRef.current) {
@@ -432,11 +444,15 @@ export default function App() {
     if (syncTimerRef.current) return;
     const hasUrlStepsOverride =
       typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('steps');
+    const epochAtStart = localMutationEpochRef.current;
     try {
       const data = await fetchBackendData({ cacheBust: true });
       if (!data) return;
       if (data.__unauthorized) {
         handleSignOut();
+        return;
+      }
+      if (syncTimerRef.current || localMutationEpochRef.current !== epochAtStart) {
         return;
       }
 
@@ -683,6 +699,7 @@ export default function App() {
     }
 
     lastSyncedFingerprintRef.current = localFingerprint;
+    localMutationEpochRef.current += 1;
 
     // Debounced sync to backend / Vercel Blob / disk
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
@@ -697,6 +714,83 @@ export default function App() {
       }
     }, 900);
   }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData, activeProfileId, buildCurrentSnapshot, computeSyncFingerprint, mergeActiveIntoProfiles]);
+
+  // 2B. Autonomous Daily Email Report Scheduler (no prompts — silently mails daily summary to linked Gmail)
+  const autoEmailInFlightRef = useRef({});
+  useEffect(() => {
+    const acc = accountSession?.account;
+    if (!accountSession?.token || !acc?.id || !acc?.gmail) return undefined;
+    if (acc.autoDailySave === false || acc.autoDailyEmail === false) return undefined;
+
+    const tryAutonomousDailyEmail = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const cfgRes = await apiGetAuthConfig().catch(() => null);
+      const caps = cfgRes?.data?.capabilities || {};
+      const canDispatch = Boolean(caps.serverEmailConfigured || caps.serverWebhookConfigured || acc.customWebhookUrl);
+      if (!canDispatch) return;
+
+      const snapshot = {
+        ...buildCurrentSnapshot(),
+        activeProfileId: activeProfileIdRef.current,
+        profiles: profilesRef.current
+      };
+      const now = new Date();
+      const todayKey = getTodayIsoDate();
+      const yesterdayKey = getLocalDateString(new Date(Date.now() - 86400000));
+      const candidateDates = now.getHours() >= 21 ? [yesterdayKey, todayKey] : [yesterdayKey];
+
+      for (const dateKey of candidateDates) {
+        const lockKey = `tribe_auto_mail_${acc.id}_${dateKey}`;
+        if (autoEmailInFlightRef.current[dateKey]) continue;
+        if (dailyArchivesRef.current?.[dateKey]?.autoEmailedAt) continue;
+        if (typeof localStorage !== 'undefined' && localStorage.getItem(lockKey)) continue;
+
+        const built = buildDailyReport(snapshot, dateKey, acc);
+        const st = built?.structured || {};
+        const hasActivity =
+          (st.nutrition?.calories || 0) > 0 ||
+          (st.nutrition?.waterMl || 0) > 0 ||
+          (st.workouts?.count || 0) > 0 ||
+          (st.activity?.steps || 0) > 0 ||
+          Boolean(st.body?.weightKg);
+        if (dateKey === yesterdayKey && !hasActivity) continue;
+
+        autoEmailInFlightRef.current[dateKey] = true;
+        try {
+          const res = await apiSendDailyReport({
+            date: dateKey,
+            channel: 'gmail',
+            gmail: acc.gmail,
+            customWebhookUrl: acc.customWebhookUrl || '',
+            auto: true,
+            snapshot
+          });
+          if (res?.ok && (res.data?.delivery?.serverEmailSent || res.data?.delivery?.webhookSent || res.data?.alreadySent)) {
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem(lockKey, new Date().toISOString());
+            }
+            if (res.data?.report) {
+              handleUpsertDailyArchive(dateKey, res.data.report);
+            }
+          }
+        } finally {
+          autoEmailInFlightRef.current[dateKey] = false;
+        }
+      }
+    };
+
+    const bootTimer = window.setTimeout(tryAutonomousDailyEmail, 2800);
+    const interval = window.setInterval(tryAutonomousDailyEmail, 15 * 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tryAutonomousDailyEmail();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(bootTimer);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [accountSession, buildCurrentSnapshot, handleUpsertDailyArchive]);
 
   // Start Workout helper dynamically synced with today's real routine
   const handleStartWorkout = (targetSplit) => {
@@ -1342,6 +1436,8 @@ export default function App() {
             onClose={() => setProfileModalState({ isOpen: false, mode: 'list' })}
             profiles={profiles}
             activeProfileId={activeProfileId}
+            liveActiveProfile={userProfile}
+            liveActiveWorkoutCount={workoutLogs?.length || 0}
             accountSession={accountSession}
             onSwitchProfile={handleSwitchProfile}
             onCreateProfile={handleCreateProfile}
