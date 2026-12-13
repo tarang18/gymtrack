@@ -84,14 +84,33 @@ export default function AuthGateScreen({
       setGoogleBusy(true);
       setErrorMsg('');
       try {
-        const res = await apiExchangeGoogleTicket(ticket);
+        let res = await apiExchangeGoogleTicket(ticket);
+        if (!res.ok && res.status === 0) {
+          await new Promise((r) => setTimeout(r, 600));
+          res = await apiExchangeGoogleTicket(ticket);
+        }
         if (res.ok && res.data?.token) {
           completeSessionLogin(res.data);
         } else {
-          setErrorMsg(res.error || 'Could not sign in with Google.');
+          setErrorMsg(res.error || 'Could not finish Google sign-in. Please tap Continue with Google again.');
         }
       } finally {
         setGoogleBusy(false);
+      }
+    };
+
+    const consumeBufferedOAuth = () => {
+      const pending = typeof window !== 'undefined' ? window.__tribePendingOAuth : null;
+      if (!pending) return;
+      if (pending.googleError) {
+        setErrorMsg(pending.googleError);
+        setGoogleBusy(false);
+        pending.googleError = null;
+      }
+      if (pending.googleTicket) {
+        const t = pending.googleTicket;
+        pending.googleTicket = null;
+        handleTicket(t);
       }
     };
 
@@ -112,14 +131,42 @@ export default function AuthGateScreen({
       // Ignore query errors
     }
 
+    consumeBufferedOAuth();
+
     const onAndroidTicket = (ev) => {
       const t = ev?.detail?.ticket;
       const err = ev?.detail?.error;
-      if (err) setErrorMsg(err);
+      if (typeof window !== 'undefined' && window.__tribePendingOAuth) {
+        window.__tribePendingOAuth.googleTicket = null;
+        window.__tribePendingOAuth.googleError = null;
+      }
+      if (err) {
+        setErrorMsg(err);
+        setGoogleBusy(false);
+      }
       if (t) handleTicket(t);
     };
+
+    let focusResetTimer = null;
+    const onReturnFocus = () => {
+      consumeBufferedOAuth();
+      if (focusResetTimer) clearTimeout(focusResetTimer);
+      focusResetTimer = setTimeout(() => {
+        if (consumedTicketsRef.current.size === 0) {
+          setGoogleBusy(false);
+        }
+      }, 1400);
+    };
+
     window.addEventListener('tribe-oauth-ticket', onAndroidTicket);
-    return () => window.removeEventListener('tribe-oauth-ticket', onAndroidTicket);
+    window.addEventListener('focus', onReturnFocus);
+    document.addEventListener('visibilitychange', onReturnFocus);
+    return () => {
+      window.removeEventListener('tribe-oauth-ticket', onAndroidTicket);
+      window.removeEventListener('focus', onReturnFocus);
+      document.removeEventListener('visibilitychange', onReturnFocus);
+      if (focusResetTimer) clearTimeout(focusResetTimer);
+    };
   }, []);
 
   // Load Google Identity Services when live GOOGLE_CLIENT_ID is configured on backend
@@ -226,6 +273,7 @@ export default function AuthGateScreen({
 
     if (isAndroidApp && authConfig.googleOAuthRedirectReady) {
       setGoogleBusy(true);
+      setTimeout(() => setGoogleBusy(false), 15000);
       window.location.href = getGoogleOAuthStartUrl({ platform: 'android', returnTo: 'tribe://auth' });
       return;
     }
@@ -233,6 +281,7 @@ export default function AuthGateScreen({
     // Full-page OAuth 2.0 Redirect works reliably across Mobile Chrome, PWAs, Safari & Desktop without popup blocking
     if (authConfig.googleOAuthRedirectReady) {
       setGoogleBusy(true);
+      setTimeout(() => setGoogleBusy(false), 15000);
       window.location.href = getGoogleOAuthStartUrl({
         platform: 'web',
         returnTo: `${window.location.origin}${window.location.pathname}`

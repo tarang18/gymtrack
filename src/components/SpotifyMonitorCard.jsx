@@ -210,7 +210,25 @@ export default function SpotifyMonitorCard({
         const data = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
         if (!data) return;
         setNativeAccess(Boolean(data.hasAccess));
-        if (!data.hasAccess || !data.hasTrack || !data.title) return;
+        if (!data.hasAccess) return;
+
+        const currentState = spotifyStateRef.current || {};
+        const hasServerOAuth = currentState.mode === 'server-oauth' && Boolean(currentState.connected);
+
+        if (!data.hasTrack || !data.title) {
+          if (!hasServerOAuth && currentState.mode !== 'android-direct') {
+            persistSpotify(
+              {
+                ...currentState,
+                connected: true,
+                mode: 'android-direct',
+                lastSyncedAt: new Date().toISOString()
+              },
+              { skipCloud: true }
+            );
+          }
+          return;
+        }
 
         const nativeTrack = {
           id: `android_${data.title}_${data.artist}`.replace(/\s+/g, '_').slice(0, 64),
@@ -229,7 +247,8 @@ export default function SpotifyMonitorCard({
         const trackKey = `${nativeTrack.title}|${nativeTrack.artist}|${nativeTrack.isPlaying}`;
         const now = Date.now();
         const shouldSyncCloud =
-          lastNativePushRef.current.key !== trackKey || now - lastNativePushRef.current.ts > 12000;
+          !hasServerOAuth &&
+          (lastNativePushRef.current.key !== trackKey || now - lastNativePushRef.current.ts > 12000);
 
         if (shouldSyncCloud) {
           lastNativePushRef.current = { key: trackKey, ts: now };
@@ -246,10 +265,27 @@ export default function SpotifyMonitorCard({
           });
         }
 
+        if (hasServerOAuth) {
+          if (nativeTrack.isPlaying || !currentState.currentTrack) {
+            setLiveProgressMs(nativeTrack.progressMs);
+            persistSpotify(
+              {
+                ...currentState,
+                connected: true,
+                mode: 'server-oauth',
+                currentTrack: nativeTrack,
+                lastSyncedAt: new Date().toISOString()
+              },
+              { skipCloud: true }
+            );
+          }
+          return;
+        }
+
         setLiveProgressMs(nativeTrack.progressMs);
         persistSpotify(
           {
-            ...spotifyStateRef.current,
+            ...currentState,
             connected: true,
             mode: 'android-direct',
             currentTrack: nativeTrack,
@@ -353,7 +389,27 @@ export default function SpotifyMonitorCard({
       );
     }
 
+    const consumeBufferedSpotify = () => {
+      const pending = typeof window !== 'undefined' ? window.__tribePendingOAuth : null;
+      if (!pending) return;
+      if (pending.spotifyError) {
+        setErrorMsg(pending.spotifyError);
+        pending.spotifyError = null;
+      }
+      if (pending.spotifyStatus === 'connected') {
+        pending.spotifyStatus = null;
+        setStatusMsg('Spotify connected! Syncing full library & playback...');
+        setTimeout(() => setStatusMsg(''), 4000);
+        fetchServerSpotifyLive({ silent: false });
+      }
+    };
+    consumeBufferedSpotify();
+
     const onAndroidSpotify = (ev) => {
+      if (typeof window !== 'undefined' && window.__tribePendingOAuth) {
+        window.__tribePendingOAuth.spotifyStatus = null;
+        window.__tribePendingOAuth.spotifyError = null;
+      }
       if (ev?.detail?.error) setErrorMsg(ev.detail.error);
       if (ev?.detail?.status === 'connected') {
         setStatusMsg('Spotify connected! Syncing full library & playback...');
@@ -362,7 +418,11 @@ export default function SpotifyMonitorCard({
       }
     };
     window.addEventListener('tribe-spotify-callback', onAndroidSpotify);
-    return () => window.removeEventListener('tribe-spotify-callback', onAndroidSpotify);
+    window.addEventListener('focus', consumeBufferedSpotify);
+    return () => {
+      window.removeEventListener('tribe-spotify-callback', onAndroidSpotify);
+      window.removeEventListener('focus', consumeBufferedSpotify);
+    };
   }, [fetchServerSpotifyLive]);
 
   useEffect(() => {
@@ -739,16 +799,18 @@ export default function SpotifyMonitorCard({
         setDevices(res.data.devices);
       }
       if (!res?.ok) {
+        const isPremiumRequired =
+          res?.status === 403 || /premium/i.test(res?.error || '');
         const isNoDevice =
           res?.status === 404 ||
           res?.data?.code === 'NO_ACTIVE_DEVICE' ||
           /active device|asleep|NO_ACTIVE_DEVICE/i.test(res?.error || '');
 
-        if (isNoDevice) {
+        if (isNoDevice || isPremiumRequired) {
           if (hasNativeBridge && ['toggle', 'next', 'previous'].includes(action)) {
             const ok = window.TribeSpotifyBridge?.sendMediaAction?.(action);
             if (ok) {
-              setStatusMsg('Sent playback command to Spotify on your phone.');
+              setStatusMsg('Playing via Spotify on your phone.');
               setTimeout(() => setStatusMsg(''), 2500);
               return;
             }
@@ -760,7 +822,27 @@ export default function SpotifyMonitorCard({
             setTimeout(() => setStatusMsg(''), 3000);
             return;
           }
-          setNoActiveDevicePrompt({ action, payload });
+          if (hasNativeBridge && action === 'toggle') {
+            const fallbackTarget = spotifyState?.playlists?.[0]?.uri || spotifyState?.currentTrack?.spotifyUrl || 'spotify://';
+            window.TribeSpotifyBridge?.openSpotifyUri?.(fallbackTarget);
+            setStatusMsg('Launching Spotify on your phone...');
+            setTimeout(() => setStatusMsg(''), 3000);
+            return;
+          }
+          if (isPremiumRequired) {
+            const { webUrl } = resolveSpotifyLaunchTarget(action, payload);
+            if (action === 'play_context' || action === 'play_track') {
+              window.open(webUrl || 'https://open.spotify.com', '_blank', 'noopener,noreferrer');
+              setStatusMsg('Opened track/playlist in Spotify (Spotify Free remote control requires launching in app).');
+              setTimeout(() => setStatusMsg(''), 4000);
+              return;
+            }
+          }
+          setNoActiveDevicePrompt({
+            action,
+            payload,
+            isPremiumRequired
+          });
           return;
         }
         setErrorMsg(res?.error || 'Spotify playback command failed.');
@@ -771,9 +853,13 @@ export default function SpotifyMonitorCard({
       return;
     }
 
-    if (hasNativeBridge && nativeAccess && ['toggle', 'next', 'previous'].includes(action)) {
+    if (hasNativeBridge && ['toggle', 'next', 'previous'].includes(action)) {
       const ok = window.TribeSpotifyBridge?.sendMediaAction?.(action);
       if (ok) return;
+      if (action === 'toggle') {
+        window.TribeSpotifyBridge?.openSpotifyUri?.(spotifyState?.currentTrack?.spotifyUrl || 'spotify://');
+        return;
+      }
     }
 
     const token = await getValidToken();
@@ -1080,7 +1166,9 @@ export default function SpotifyMonitorCard({
         <div className="mt-2 p-3 rounded-2xl bg-[#1DB954]/10 border border-[#1DB954]/35 text-[#16151a] space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold leading-snug">
-              Spotify is currently asleep — wake it on your phone or browser so playback has an active device.
+              {noActiveDevicePrompt.isPremiumRequired
+                ? 'Spotify Free does not allow remote API start — tap Open Spotify to start music directly in the Spotify app.'
+                : 'Spotify is currently asleep — wake it on your phone or browser so playback has an active device.'}
             </div>
             <button
               type="button"
@@ -1235,6 +1323,42 @@ export default function SpotifyMonitorCard({
             </div>
           )}
         </div>
+      ) : (isServerOAuth || isLocalOAuth || isDirectMobile) ? (
+        <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-[#effaf3] to-[#faf5ee] border border-[#1DB954]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1DB954]/15 border border-[#1DB954]/35 flex items-center justify-center shrink-0">
+              <Disc3 className="w-5 h-5 text-[#1DB954]" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-black text-[#16151a] truncate">
+                Spotify Connected — Ready to Play
+              </div>
+              <div className="text-[10px] font-mono text-[#8a8578] truncate">
+                {availableDevices.length > 0
+                  ? `Active device: ${availableDevices.find((d) => isDeviceActive(d))?.name || availableDevices[0]?.name}`
+                  : 'Tap Play or Open Spotify to start your workout mix'}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handlePlaybackCommand('toggle')}
+              className="px-3 py-2 rounded-xl bg-[#1DB954] hover:bg-[#17a449] text-white font-black text-[11px] uppercase tracking-wider flex items-center gap-1 shadow-sm"
+            >
+              <Play className="w-3.5 h-3.5 fill-white" />
+              <span>Play</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleWakeSpotify({ action: 'toggle' })}
+              className="px-2.5 py-2 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 text-[#16151a] font-bold text-[10px] uppercase tracking-wider flex items-center gap-1"
+            >
+              <ExternalLink className="w-3 h-3 text-[#1DB954]" />
+              <span>Open</span>
+            </button>
+          </div>
+        </div>
       ) : (
         <div className="mt-3 relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-[#0e1b14] via-[#131822] to-[#111319] border border-[#1DB954]/35 text-white shadow-[0_12px_28px_rgba(0,0,0,0.22)]">
           <div className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#1DB954]/20 blur-2xl" />
@@ -1382,19 +1506,28 @@ export default function SpotifyMonitorCard({
           </div>
           <div className="grid grid-cols-1 gap-1.5">
             {shownRecents.slice(0, 3).map((item, idx) => (
-              <a
+              <button
+                type="button"
                 key={`${item.id}_${idx}`}
-                href={item.spotifyUrl || 'https://open.spotify.com'}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 transition-colors"
+                onClick={() =>
+                  isServerOAuth && item.uri
+                    ? handlePlaybackCommand('play_track', item.uri)
+                    : hasNativeBridge
+                    ? window.TribeSpotifyBridge?.openSpotifyUri?.(item.spotifyUrl || 'https://open.spotify.com')
+                    : window.open(item.spotifyUrl || 'https://open.spotify.com', '_blank', 'noopener,noreferrer')
+                }
+                className="w-full text-left flex items-center justify-between p-2 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 transition-colors"
               >
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-[#16151a] truncate">{item.title}</div>
                   <div className="text-[10px] text-[#8a8578] truncate">{item.artist}</div>
                 </div>
-                <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0 ml-2" />
-              </a>
+                {isServerOAuth && item.uri ? (
+                  <Play className="w-3.5 h-3.5 text-[#1DB954] fill-[#1DB954] shrink-0 ml-2" />
+                ) : (
+                  <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0 ml-2" />
+                )}
+              </button>
             ))}
           </div>
         </div>

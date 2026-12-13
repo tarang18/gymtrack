@@ -108,7 +108,7 @@ function createXmlDayAggregator() {
 
   const finalize = () => {
     if (tail) processText('\n');
-    return Object.values(dailyMap).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+    return Object.values(dailyMap).sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || ''))).slice(0, 30);
   };
 
   return { processText, finalize };

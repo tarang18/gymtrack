@@ -10,6 +10,8 @@ export default function ProfileManagerModal({
   onClose,
   profiles = [],
   activeProfileId,
+  liveActiveProfile = null,
+  liveActiveWorkoutCount = null,
   accountSession = null,
   onSwitchProfile,
   onCreateProfile,
@@ -75,6 +77,7 @@ export default function ProfileManagerModal({
             </div>
             <button
               type="button"
+              aria-label="Close account and profile modal"
               onClick={onClose}
               className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
             >
@@ -99,11 +102,16 @@ export default function ProfileManagerModal({
               <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
                 {profiles.map((prof) => {
                   const isActive = prof.id === activeProfileId;
-                  const pMeta = prof.data?.userProfile || {};
+                  const pMeta = isActive && liveActiveProfile
+                    ? { ...(prof.data?.userProfile || {}), ...liveActiveProfile }
+                    : (prof.data?.userProfile || {});
                   const pWeight = pMeta.currentWeightKg || 70;
                   const pUnit = pMeta.unitSystem === 'imperial' ? 'lbs' : 'kg';
                   const displayW = pUnit === 'lbs' ? (pWeight * 2.20462).toFixed(1) : Number(pWeight).toFixed(1);
                   const displayName = pMeta.name || prof.name || 'Athlete';
+                  const workoutCount = isActive && typeof liveActiveWorkoutCount === 'number'
+                    ? liveActiveWorkoutCount
+                    : (prof.data?.workoutLogs?.length || 0);
                   const color = prof.avatarColor || '#ff5a1f';
 
                   return (
@@ -136,7 +144,7 @@ export default function ProfileManagerModal({
                             )}
                           </div>
                           <div className="text-[11px] font-mono text-[#8a8578]">
-                            {displayW} {pUnit} • {pMeta.dailyCalorieGoal || 2400} kcal • {prof.data?.workoutLogs?.length || 0} workouts
+                            {displayW} {pUnit} • {pMeta.dailyCalorieGoal || 2400} kcal • {workoutCount} workouts
                           </div>
                         </div>
                       </div>
