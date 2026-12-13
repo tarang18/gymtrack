@@ -169,9 +169,9 @@ export default function AuthGateScreen({
     };
   }, []);
 
-  // Load Google Identity Services when live GOOGLE_CLIENT_ID is configured on backend
+  // Load Google Identity Services ONLY as fallback when OAuth 2.0 redirect isn't available (avoids mobile FedCM/One Tap hangs)
   useEffect(() => {
-    if (!authConfig.googleEnabled || !authConfig.googleClientId) return;
+    if (!authConfig.googleEnabled || !authConfig.googleClientId || authConfig.googleOAuthRedirectReady) return;
     if (typeof window === 'undefined') return;
     if (window.TribeAndroidBridge || window.location.hostname === 'appassets.androidplatform.net') return;
 
@@ -386,6 +386,15 @@ export default function AuthGateScreen({
             )}
             <span>{googleBusy ? 'Signing in...' : 'Continue with Google'}</span>
           </motion.button>
+          {googleBusy && (
+            <button
+              type="button"
+              onClick={() => setGoogleBusy(false)}
+              className="w-full text-center text-[11px] font-mono text-[#8a8578] hover:text-[#ff5a1f] underline"
+            >
+              Taking too long? Tap to cancel &amp; retry
+            </button>
+          )}
 
           <div className="flex items-center gap-3">
             <div className="h-[2px] flex-1 border-b-2 border-dashed border-[#efe8dc]" />
