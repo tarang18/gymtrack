@@ -198,8 +198,7 @@ class MainActivity : AppCompatActivity() {
                     if (webView.canGoBack()) {
                         webView.goBack()
                     } else {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
+                        finish()
                     }
                 }
             }
@@ -237,7 +236,16 @@ class MainActivity : AppCompatActivity() {
                 if (ticket != null) put("ticket", ticket)
                 if (err != null) put("error", err)
             }.toString()
-            val js = "window.dispatchEvent(new CustomEvent('tribe-oauth-ticket', { detail: $jsonDetail }));"
+            val js = """
+                (function(){
+                  var d = $jsonDetail;
+                  window.__tribePendingOAuth = Object.assign(window.__tribePendingOAuth || {}, {
+                    googleTicket: d.ticket || null,
+                    googleError: d.error || null
+                  });
+                  window.dispatchEvent(new CustomEvent('tribe-oauth-ticket', { detail: d }));
+                })();
+            """.trimIndent()
             webView.post {
                 webView.evaluateJavascript(js, null)
             }
@@ -252,7 +260,16 @@ class MainActivity : AppCompatActivity() {
                 if (spStatus != null) put("status", spStatus)
                 if (spErr != null) put("error", spErr)
             }.toString()
-            val js = "window.dispatchEvent(new CustomEvent('tribe-spotify-callback', { detail: $spDetail }));"
+            val js = """
+                (function(){
+                  var d = $spDetail;
+                  window.__tribePendingOAuth = Object.assign(window.__tribePendingOAuth || {}, {
+                    spotifyStatus: d.status || null,
+                    spotifyError: d.error || null
+                  });
+                  window.dispatchEvent(new CustomEvent('tribe-spotify-callback', { detail: d }));
+                })();
+            """.trimIndent()
             webView.post {
                 webView.evaluateJavascript(js, null)
             }
