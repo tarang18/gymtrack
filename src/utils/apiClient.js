@@ -117,9 +117,13 @@ function buildAuthHeaders(extraHeaders = {}) {
 
 async function apiRequestDetailed(path, options = {}) {
   if (isStaticOnlyHost()) return { ok: false, status: 0, error: 'Static host' };
+  const timeoutMs = Number(options.timeoutMs || 12000);
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller && !options.signal ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const res = await fetch(`${getApiBase()}${path}`, {
       ...options,
+      signal: options.signal || controller?.signal,
       headers: buildAuthHeaders(options.headers || {})
     });
     const data = await res.json().catch(() => ({}));
@@ -133,7 +137,10 @@ async function apiRequestDetailed(path, options = {}) {
     }
     return { ok: true, status: res.status, data, error: '' };
   } catch (err) {
-    return { ok: false, status: 0, data: null, error: err?.message || 'Network unavailable' };
+    const msg = err?.name === 'AbortError' ? 'Request timed out. Please try again.' : (err?.message || 'Network unavailable');
+    return { ok: false, status: 0, data: null, error: msg };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -193,11 +200,15 @@ export function apiDeleteMeal(mealId, date) {
   });
 }
 
-export function apiUpdateWater(delta = 1) {
+export function apiUpdateWater(delta = 1, date = null, waterGlasses = null) {
   return apiRequest('/nutrition/water', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ delta })
+    body: JSON.stringify({
+      delta,
+      ...(date ? { date } : {}),
+      ...(typeof waterGlasses === 'number' ? { waterGlasses } : {})
+    })
   });
 }
 
@@ -277,8 +288,30 @@ export function apiAccountLogin(payload) {
   });
 }
 
-export function apiGetAuthConfig() {
-  return apiRequestDetailed(`/auth/config?_t=${Date.now()}`, { cache: 'no-store' });
+let authConfigCache = null;
+let authConfigCacheTs = 0;
+let authConfigInFlight = null;
+
+export function apiGetAuthConfig({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && authConfigCache && now - authConfigCacheTs < 60000) {
+    return Promise.resolve(authConfigCache);
+  }
+  if (!force && authConfigInFlight) {
+    return authConfigInFlight;
+  }
+  authConfigInFlight = apiRequestDetailed(`/auth/config?_t=${now}`, { cache: 'no-store' })
+    .then((res) => {
+      if (res?.ok && res.data) {
+        authConfigCache = res;
+        authConfigCacheTs = Date.now();
+      }
+      return res;
+    })
+    .finally(() => {
+      authConfigInFlight = null;
+    });
+  return authConfigInFlight;
 }
 
 export function apiGoogleLogin(payload) {
