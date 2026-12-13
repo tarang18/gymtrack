@@ -1,6 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
-import { encryptSecretJson, signHmacState, verifyHmacState } from './cryptoVault.js';
+import { decryptSecretJson, encryptSecretJson, signHmacState, verifyHmacState } from './cryptoVault.js';
 import { getSpotifyOAuthSettings } from './spotifyRouter.js';
 import { getEmailProviderStatus, sendServerEmail } from './mailer.js';
 import {
@@ -745,18 +745,24 @@ export async function handleAccountAndReportRoutes({
         };
       }
 
-      const ticket = randomBytes(20).toString('hex');
-      const store = (await loadScope(GOOGLE_TICKETS_SCOPE)) || { tickets: {} };
       const now = Date.now();
-      for (const [k, v] of Object.entries(store.tickets || {})) {
-        if (!v?.exp || v.exp < now) delete store.tickets[k];
-      }
-      store.tickets[ticket] = {
+      const sealed = encryptSecretJson({
+        v: 2,
+        exp: now + 5 * 60 * 1000,
         accountId: loginResult.body.account.id,
         isNewAccount: Boolean(loginResult.body.isNewAccount),
-        exp: now + 5 * 60 * 1000
-      };
-      await saveScope(store, GOOGLE_TICKETS_SCOPE);
+        verified: {
+          gmail: verified.gmail,
+          name: verified.name,
+          givenName: verified.givenName || '',
+          familyName: verified.familyName || '',
+          picture: verified.picture || '',
+          locale: verified.locale || '',
+          emailVerified: verified.emailVerified !== false,
+          sub: verified.sub || ''
+        }
+      });
+      const ticket = `gt2.${Buffer.from(JSON.stringify(sealed), 'utf8').toString('base64url')}`;
 
       return {
         status: 302,
@@ -778,6 +784,39 @@ export async function handleAccountAndReportRoutes({
     const ticket = String(body.ticket || '').trim();
     if (!ticket) {
       return { status: 400, body: { error: 'Missing Google sign-in ticket.' } };
+    }
+    if (ticket.startsWith('gt2.')) {
+      let envelope = null;
+      try {
+        envelope = JSON.parse(Buffer.from(ticket.slice(4), 'base64url').toString('utf8'));
+      } catch {
+        envelope = null;
+      }
+      const payload = decryptSecretJson(envelope);
+      if (!payload || !payload.exp || Date.now() > payload.exp || !payload.verified?.gmail) {
+        return { status: 401, body: { error: 'Google sign-in ticket expired. Please sign in again.' } };
+      }
+      const idx = await loadAccountsIndex(loadScope);
+      const rec = payload.accountId ? idx.accountsById[payload.accountId] : null;
+      if (rec) {
+        const vaultDb = (await loadScope(`acct_${rec.id}`)) || createFreshProfileSnapshot({ name: rec.name });
+        return {
+          status: 200,
+          body: {
+            success: true,
+            isNewAccount: Boolean(payload.isNewAccount),
+            token: rec.sessionToken,
+            account: publicAccountView(rec),
+            database: vaultDb,
+            capabilities: getServerCapabilities()
+          }
+        };
+      }
+      return findOrCreateGoogleAccount({
+        ...payload.verified,
+        loadScope,
+        saveScope
+      });
     }
     const store = (await loadScope(GOOGLE_TICKETS_SCOPE)) || { tickets: {} };
     const entry = store.tickets?.[ticket];
