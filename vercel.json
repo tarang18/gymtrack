@@ -8,5 +8,13 @@
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "schedules": {
+    "daily-reports": {
+      "schedule": "0 21 * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/reports/cron-daily",
+      "requestMethod": "POST"
+    }
+  }
 }
