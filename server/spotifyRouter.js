@@ -99,6 +99,7 @@ export function normalizeSpotifyTrackItem(
     deviceType: device?.type || '',
     volumePercent: typeof device?.volume_percent === 'number' ? device.volume_percent : null,
     contextUri: context?.uri || null,
+    uri: item.uri || null,
     spotifyUrl: item.external_urls?.spotify || 'https://open.spotify.com',
     syncedAt: new Date().toISOString()
   };
@@ -498,6 +499,13 @@ export async function handleSpotifyOAuthRoutes({
         ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
         ...completeData
       };
+      if (Array.isArray(db.profiles) && db.activeProfileId) {
+        db.profiles = db.profiles.map((p) =>
+          p.id === db.activeProfileId && p.data
+            ? { ...p, data: { ...p.data, spotifyState: db.spotifyState } }
+            : p
+        );
+      }
       appendActivity?.(db, {
         type: 'spotify',
         title: 'Connected Spotify Account',
@@ -574,6 +582,13 @@ export async function handleSpotifyOAuthRoutes({
       ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
       ...fetched
     };
+    if (Array.isArray(db.profiles) && db.activeProfileId) {
+      db.profiles = db.profiles.map((p) =>
+        p.id === db.activeProfileId && p.data
+          ? { ...p, data: { ...p.data, spotifyState: db.spotifyState } }
+          : p
+      );
+    }
     await saveScope(db, resolved.scopeKey);
 
     return {
@@ -711,6 +726,13 @@ export async function handleSpotifyOAuthRoutes({
       topTracks: [],
       lastSyncedAt: new Date().toISOString()
     };
+    if (Array.isArray(db.profiles) && db.activeProfileId) {
+      db.profiles = db.profiles.map((p) =>
+        p.id === db.activeProfileId && p.data
+          ? { ...p, data: { ...p.data, spotifyState: db.spotifyState } }
+          : p
+      );
+    }
     await saveScope(db, resolved.scopeKey);
     return { status: 200, body: { success: true, spotifyState: db.spotifyState } };
   }

@@ -232,6 +232,20 @@ export async function handleApiRoute({
     const safePayload = { ...payload };
     delete safePayload.ownerAccountId;
     delete safePayload.ownerGmail;
+    // Never let an older client snapshot wipe an active server-oauth Spotify connection
+    if (
+      currentDb?.spotifyState?.mode === 'server-oauth' &&
+      currentDb?.spotifyState?.connected &&
+      safePayload.spotifyState?.mode !== 'server-oauth'
+    ) {
+      const preservedTrack = currentDb.spotifyState.currentTrack;
+      safePayload.spotifyState = {
+        ...currentDb.spotifyState,
+        ...(safePayload.spotifyState?.currentTrack && !preservedTrack?.isPlaying
+          ? { currentTrack: safePayload.spotifyState.currentTrack }
+          : {})
+      };
+    }
 
     const db = {
       ...currentDb,
@@ -336,15 +350,18 @@ export async function handleApiRoute({
 
     let dayLog = db.nutritionLogs.find(l => l.date === targetDate);
     if (!dayLog) {
-      dayLog = { date: targetDate, waterGlasses: 8, meals: [] };
+      dayLog = { date: targetDate, waterGlasses: 0, meals: [] };
       db.nutritionLogs.push(dayLog);
     }
     dayLog.meals.push(newMeal);
 
     const today = new Date().toISOString().split('T')[0];
-    if (targetDate === today) {
-      if (!db.nutritionToday) db.nutritionToday = { date: today, waterGlasses: 8, meals: [] };
-      db.nutritionToday.meals = dayLog.meals;
+    if (targetDate === today || !db.nutritionToday || !db.nutritionToday.date || targetDate >= db.nutritionToday.date) {
+      db.nutritionToday = {
+        date: targetDate,
+        waterGlasses: dayLog.waterGlasses || 0,
+        meals: dayLog.meals
+      };
     }
 
     appendActivity(db, {
@@ -381,6 +398,9 @@ export async function handleApiRoute({
     const db = await loadDb();
     const body = await getBody();
     const delta = body.delta || 1;
+    const explicitWater = typeof body.waterGlasses === 'number' && Number.isFinite(body.waterGlasses)
+      ? Math.max(0, Math.round(body.waterGlasses))
+      : null;
     const targetDate = body.date || new Date().toISOString().split('T')[0];
 
     if (!Array.isArray(db.nutritionLogs)) {
@@ -389,14 +409,18 @@ export async function handleApiRoute({
 
     let dayLog = db.nutritionLogs.find(l => l.date === targetDate);
     if (!dayLog) {
-      dayLog = { date: targetDate, waterGlasses: 8, meals: [] };
+      dayLog = { date: targetDate, waterGlasses: 0, meals: [] };
       db.nutritionLogs.push(dayLog);
     }
-    dayLog.waterGlasses = Math.max(0, (dayLog.waterGlasses || 0) + delta);
+    dayLog.waterGlasses = explicitWater !== null ? explicitWater : Math.max(0, (dayLog.waterGlasses || 0) + delta);
 
     const today = new Date().toISOString().split('T')[0];
-    if (targetDate === today) {
-      db.nutritionToday.waterGlasses = dayLog.waterGlasses;
+    if (targetDate === today || !db.nutritionToday || !db.nutritionToday.date || targetDate >= db.nutritionToday.date) {
+      db.nutritionToday = {
+        date: targetDate,
+        waterGlasses: dayLog.waterGlasses,
+        meals: db.nutritionToday?.date === targetDate ? (db.nutritionToday.meals || dayLog.meals || []) : (dayLog.meals || [])
+      };
     }
 
     appendActivity(db, {
