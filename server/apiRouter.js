@@ -112,21 +112,7 @@ export async function handleApiRoute({
     if (spotifyOAuthResult) return spotifyOAuthResult;
   }
 
-  const resolvedSession = await resolveAccountSession({
-    headers,
-    searchParams,
-    loadScope: effectiveLoadScope
-  });
-  if (resolvedSession.errorStatus) {
-    return { status: resolvedSession.errorStatus, body: resolvedSession.errorBody };
-  }
-
-  const loadDb = () => rawLoadDb(resolvedSession.scopeKey);
-  const saveDb = (nextDb) => rawSaveDb(nextDb, resolvedSession.scopeKey);
-  const scopedLoadDb = loadDb;
-  const scopedSaveDb = saveDb;
-
-  // 1. Health check & Live Timing
+  // 1. Health check & Live Timing (public — avoid touching user storage on unauthenticated/health polls)
   if (pathname === '/api/health' && method === 'GET') {
     const now = new Date();
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -198,6 +184,20 @@ export async function handleApiRoute({
       return { status: 502, body: { error: 'Failed to reach Spotify oEmbed.' } };
     }
   }
+
+  const resolvedSession = await resolveAccountSession({
+    headers,
+    searchParams,
+    loadScope: effectiveLoadScope
+  });
+  if (resolvedSession.errorStatus) {
+    return { status: resolvedSession.errorStatus, body: resolvedSession.errorBody };
+  }
+
+  const loadDb = () => rawLoadDb(resolvedSession.scopeKey);
+  const saveDb = (nextDb) => rawSaveDb(nextDb, resolvedSession.scopeKey);
+  const scopedLoadDb = loadDb;
+  const scopedSaveDb = saveDb;
 
   if (!resolvedSession.authenticated) {
     return {
