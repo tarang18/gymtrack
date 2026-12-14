@@ -15,6 +15,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,10 +44,25 @@ class PhoneStepBridge(
     }
 
     fun startHardwareSensorIfPermitted() {
-        if (stepSensor == null || sensorRegistered) return
+        if (stepSensor == null) return
         if (hasActivityPermission()) {
-            sensorManager.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_UI)
-            sensorRegistered = true
+            if (!sensorRegistered) {
+                sensorManager.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_UI)
+                sensorRegistered = true
+            }
+            try {
+                sensorManager.flush(this)
+            } catch (_: Exception) {
+                // Ignore flush error on devices without batch FIFO
+            }
+        }
+    }
+
+    fun getHealthConnectStatusString(): String {
+        return when (HealthConnectClient.getSdkStatus(activity)) {
+            HealthConnectClient.SDK_AVAILABLE -> "available"
+            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> "update_required"
+            else -> "unavailable"
         }
     }
 
@@ -119,6 +135,9 @@ class PhoneStepBridge(
 
     fun refreshStepsAsync() {
         scope.launch {
+            withContext(Dispatchers.Main) {
+                startHardwareSensorIfPermitted()
+            }
             val payload = withContext(Dispatchers.IO) {
                 collectBestSteps()
             }
@@ -130,6 +149,7 @@ class PhoneStepBridge(
         val today = LocalDate.now().toString()
         var hcGranted = false
         var hcSteps = -1L
+        var diagnosticError: String? = null
 
         if (isHealthConnectAvailable()) {
             try {
@@ -140,20 +160,32 @@ class PhoneStepBridge(
                     val zone = ZoneId.systemDefault()
                     val startOfDay = LocalDate.now().atStartOfDay(zone).toInstant()
                     val now = Instant.now()
+                    val range = TimeRangeFilter.between(startOfDay, now)
                     val response = client.aggregate(
                         AggregateRequest(
                             metrics = setOf(StepsRecord.COUNT_TOTAL),
-                            timeRangeFilter = TimeRangeFilter.between(startOfDay, now)
+                            timeRangeFilter = range
                         )
                     )
-                    hcSteps = response[StepsRecord.COUNT_TOTAL] ?: 0L
+                    val aggregated = response[StepsRecord.COUNT_TOTAL]
+                    hcSteps = if (aggregated != null) {
+                        aggregated
+                    } else {
+                        val recordsRes = client.readRecords(
+                            ReadRecordsRequest(
+                                recordType = StepsRecord::class,
+                                timeRangeFilter = range
+                            )
+                        )
+                        recordsRes.records.sumOf { it.count }
+                    }
                     prefs.edit()
                         .putString("hc_date", today)
                         .putLong("last_hc_steps", hcSteps)
                         .apply()
                 }
-            } catch (_: Exception) {
-                // Fallback to hardware step counter below
+            } catch (e: Exception) {
+                diagnosticError = e.message?.take(120)
             }
         }
 
@@ -167,7 +199,7 @@ class PhoneStepBridge(
         val source: String
         if (hcGranted && hcSteps >= 0L) {
             finalSteps = maxOf(hcSteps, hwSteps)
-            source = "health-connect"
+            source = if (hwSteps > hcSteps) "hardware-step-counter" else "health-connect"
         } else if (hasActivityPermission() && stepSensor != null) {
             finalSteps = hwSteps
             source = "hardware-step-counter"
@@ -176,19 +208,43 @@ class PhoneStepBridge(
             source = "permission-needed"
         }
 
-        return buildStatusJson(steps = finalSteps, source = source, hcGranted = hcGranted)
+        return buildStatusJson(
+            steps = finalSteps,
+            source = source,
+            hcGranted = hcGranted,
+            hcSteps = hcSteps,
+            hwSteps = hwSteps,
+            diagnosticError = diagnosticError
+        )
     }
 
-    private fun buildStatusJson(steps: Long, source: String, hcGranted: Boolean): JSONObject {
+    private fun buildStatusJson(
+        steps: Long,
+        source: String,
+        hcGranted: Boolean,
+        hcSteps: Long = -1L,
+        hwSteps: Long = -1L,
+        diagnosticError: String? = null
+    ): JSONObject {
+        val today = LocalDate.now().toString()
+        val resolvedHw = if (hwSteps >= 0L) hwSteps else if (prefs.getString("date", null) == today) prefs.getLong("daily_steps", 0L) else 0L
+        val resolvedHc = if (hcSteps >= 0L) hcSteps else if (prefs.getString("hc_date", null) == today) prefs.getLong("last_hc_steps", -1L) else -1L
         return JSONObject().apply {
             put("isNativeAndroid", true)
+            put("date", today)
             put("steps", steps)
             put("source", source)
             put("healthConnectAvailable", isHealthConnectAvailable())
+            put("healthConnectStatus", getHealthConnectStatusString())
             put("healthConnectGranted", hcGranted)
+            put("hcSteps", resolvedHc)
+            put("hwSteps", resolvedHw)
             put("activityPermissionGranted", hasActivityPermission())
             put("hardwareSensorAvailable", stepSensor != null)
             put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
+            if (!diagnosticError.isNullOrBlank()) {
+                put("diagnosticError", diagnosticError)
+            }
         }
     }
 
@@ -207,18 +263,40 @@ class PhoneStepBridge(
         val today = LocalDate.now().toString()
         val hwSteps = if (prefs.getString("date", null) == today) prefs.getLong("daily_steps", 0L) else 0L
         val hcSteps = if (prefs.getString("hc_date", null) == today) prefs.getLong("last_hc_steps", -1L) else -1L
-        val steps = if (hcSteps >= 0L) maxOf(hcSteps, hwSteps) else hwSteps
+        val canReadHw = hasActivityPermission() && stepSensor != null
+        val hcGrantedEstimate = hcSteps >= 0L
+        val finalSteps: Long
+        val source: String
+        if (hcGrantedEstimate) {
+            finalSteps = maxOf(hcSteps, hwSteps)
+            source = if (hwSteps > hcSteps) "hardware-step-counter" else "health-connect"
+        } else if (canReadHw) {
+            finalSteps = hwSteps
+            source = "hardware-step-counter"
+        } else {
+            finalSteps = -1L
+            source = "permission-needed"
+        }
         return buildStatusJson(
-            steps = steps,
-            source = if (hcSteps >= 0L) "health-connect" else "hardware-step-counter",
-            hcGranted = hcSteps >= 0L
+            steps = finalSteps,
+            source = source,
+            hcGranted = hcGrantedEstimate,
+            hcSteps = hcSteps,
+            hwSteps = hwSteps
         ).toString()
     }
 
     @JavascriptInterface
     fun requestStepPermissions() {
         activity.runOnUiThread {
-            activity.requestAllStepPermissions()
+            activity.requestAllStepPermissions(fromUserTap = true)
+        }
+    }
+
+    @JavascriptInterface
+    fun openHealthConnectSettings() {
+        activity.runOnUiThread {
+            activity.openHealthConnectSettingsOrStore()
         }
     }
 

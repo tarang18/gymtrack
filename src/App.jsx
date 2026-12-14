@@ -277,7 +277,23 @@ export default function App() {
     if (data.customRoutines) setCustomRoutines(data.customRoutines);
     if (data.spotifyState) setSpotifyState(data.spotifyState);
     if (data.appleWatchData) setAppleWatchData(data.appleWatchData);
-    if (!skipSteps && data.todaySteps) setTodaySteps(data.todaySteps);
+    if (!skipSteps && data.todaySteps) {
+      setTodaySteps((prev) => {
+        const localToday = getLocalDateString();
+        const remote = data.todaySteps;
+        if (
+          prev?.date === localToday &&
+          remote?.date === localToday &&
+          typeof prev?.steps === 'number' &&
+          typeof remote?.steps === 'number' &&
+          remote.steps < prev.steps &&
+          ['health-connect', 'hardware-step-counter', 'phone-health-sync', 'pedometer'].includes(prev.source)
+        ) {
+          return prev;
+        }
+        return remote;
+      });
+    }
     if (!skipSteps && data.stepLogs) setStepLogs(data.stepLogs);
   }, []);
 

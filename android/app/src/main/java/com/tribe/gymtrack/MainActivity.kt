@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -41,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private val liveAppUrl = "https://tarang18.github.io/gymtrack/"
     private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
     private var loadedFallback = false
+    private var hasPromptedHealthPermission = false
     private var pendingGoogleTicket: String? = null
     private var pendingGoogleError: String? = null
     private var pendingSpotifyStatus: String? = null
@@ -292,29 +294,77 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    fun requestAllStepPermissions() {
+    fun requestAllStepPermissions(fromUserTap: Boolean = false) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !stepBridge.hasActivityPermission()) {
             activityPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
             return
         }
         stepBridge.startHardwareSensorIfPermitted()
-        requestHealthConnectIfAvailable()
+        requestHealthConnectIfAvailable(fromUserTap = fromUserTap)
     }
 
-    private fun requestHealthConnectIfAvailable() {
-        if (!stepBridge.isHealthConnectAvailable()) return
+    private fun requestHealthConnectIfAvailable(fromUserTap: Boolean = false) {
+        val status = HealthConnectClient.getSdkStatus(this)
+        if (status == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED) {
+            if (fromUserTap) openHealthConnectSettingsOrStore()
+            stepBridge.refreshStepsAsync()
+            return
+        }
+        if (status != HealthConnectClient.SDK_AVAILABLE) {
+            if (fromUserTap) openHealthConnectSettingsOrStore()
+            stepBridge.refreshStepsAsync()
+            return
+        }
         lifecycleScope.launch {
             try {
                 val client = HealthConnectClient.getOrCreate(this@MainActivity)
                 val granted = client.permissionController.getGrantedPermissions()
                 if (!granted.containsAll(PhoneStepBridge.HEALTH_PERMISSIONS)) {
-                    healthPermissionLauncher.launch(PhoneStepBridge.HEALTH_PERMISSIONS)
+                    if (fromUserTap && hasPromptedHealthPermission) {
+                        openHealthConnectSettingsOrStore()
+                    } else {
+                        hasPromptedHealthPermission = true
+                        healthPermissionLauncher.launch(PhoneStepBridge.HEALTH_PERMISSIONS)
+                    }
                 } else {
                     stepBridge.refreshStepsAsync()
                 }
             } catch (_: Exception) {
+                if (fromUserTap) openHealthConnectSettingsOrStore()
                 stepBridge.refreshStepsAsync()
             }
+        }
+    }
+
+    fun openHealthConnectSettingsOrStore() {
+        val status = HealthConnectClient.getSdkStatus(this)
+        if (status == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED) {
+            try {
+                startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("market://details?id=com.google.android.apps.healthdata")
+                    )
+                )
+                return
+            } catch (_: Exception) {
+                // Fallback below
+            }
+        }
+        try {
+            startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
+            return
+        } catch (_: Exception) {
+            // Fallback for Android 14+ or app permissions
+        }
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+            )
+        } catch (_: Exception) {
+            // Ignore if settings cannot be opened
         }
     }
 
