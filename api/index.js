@@ -161,6 +161,17 @@ async function handleRequest(request) {
       saveScope: saveCloudScope
     });
 
+    if (result.html) {
+      return new Response(result.html, {
+        status: result.status || 200,
+        headers: {
+          ...CORS_HEADERS,
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
+
     if (result.redirectUrl) {
       return new Response(null, {
         status: result.status || 302,
