@@ -16,13 +16,14 @@ import {
   Radio
 } from 'lucide-react';
 import { apiSyncSteps } from '../utils/apiClient';
+import { getLocalDateString } from '../utils/dateUtils';
 import { AnimatedCounter } from './MotionPrimitives';
 import { launchSunriseConfetti, showSunriseToast } from '../utils/celebrate';
 
 function buildStepSnapshot(prev, steps, goal, strideM, source) {
   const safeSteps = Math.max(0, parseInt(steps, 10) || 0);
   const safeGoal = Math.max(500, parseInt(goal ?? prev?.goal, 10) || 10000);
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateString();
   return {
     ...prev,
     date: today,
@@ -72,20 +73,20 @@ export default function StepTrackerCard({
   const lastStepTimeRef = useRef(0);
   const aboveThresholdRef = useRef(false);
   const wakeLockRef = useRef(null);
+  const todayStepsRef = useRef(todaySteps);
+  todayStepsRef.current = todaySteps;
 
   const commitStepsUpdate = useCallback(
     (computeNext) => {
-      setTodaySteps((prev) => {
-        const updated = computeNext(prev);
-        apiSyncSteps(updated);
-        if (setStepLogs) {
-          setStepLogs((prevLogs) => [
-            ...(prevLogs || []).filter((l) => l.date !== updated.date),
-            updated
-          ]);
-        }
-        return updated;
-      });
+      const updated = computeNext(todayStepsRef.current);
+      setTodaySteps(updated);
+      apiSyncSteps(updated);
+      if (setStepLogs) {
+        setStepLogs((prevLogs) => [
+          ...(prevLogs || []).filter((l) => l.date !== updated.date),
+          updated
+        ]);
+      }
     },
     [setTodaySteps, setStepLogs]
   );
@@ -119,15 +120,50 @@ export default function StepTrackerCard({
       if (!detail || !detail.isNativeAndroid) return;
       setNativeBridgeState(detail);
       if (typeof detail.steps === 'number' && detail.steps >= 0) {
-        commitStepsUpdate((prev) =>
-          buildStepSnapshot(prev, detail.steps, prev?.goal || 10000, strideM, detail.source || 'health-connect')
+        const today = getLocalDateString();
+        const prev = todayStepsRef.current;
+        const sameDay = prev?.date === today;
+        const prevSteps = sameDay ? Number(prev?.steps || 0) : 0;
+        // Never overwrite existing same-day steps down to 0 during initial/ungranted reads
+        if (detail.steps === 0 && prevSteps > 0 && sameDay && !detail.healthConnectGranted) {
+          return;
+        }
+        // Preserve manual/live higher counts on the same day unless new reading advances or rolls over
+        if (sameDay && detail.steps <= prevSteps && prevSteps > 0) {
+          return;
+        }
+        const updated = buildStepSnapshot(
+          prev,
+          detail.steps,
+          prev?.goal || 10000,
+          strideM,
+          detail.source || 'health-connect'
         );
+        setTodaySteps(updated);
+        apiSyncSteps(updated);
+        if (setStepLogs) {
+          setStepLogs((prevLogs) => [
+            ...(prevLogs || []).filter((l) => l.date !== updated.date),
+            updated
+          ]);
+        }
+        if (detail.steps > 0) {
+          setRecentStepPulse(true);
+          setTimeout(() => setRecentStepPulse(false), 320);
+        }
       }
     };
 
     const handleNativeEvent = (event) => applyNativeSteps(event.detail);
     window.addEventListener('nativePhoneSteps', handleNativeEvent);
 
+    const requestNativeRefresh = () => {
+      if (window.TribeAndroidBridge) {
+        window.TribeAndroidBridge.refreshStepsNow();
+      }
+    };
+
+    let pollTimer = null;
     if (window.TribeAndroidBridge) {
       try {
         const initial = JSON.parse(window.TribeAndroidBridge.getStepStatusJson());
@@ -135,16 +171,36 @@ export default function StepTrackerCard({
       } catch {
         // Ignore parse error
       }
-      window.TribeAndroidBridge.refreshStepsNow();
+      requestNativeRefresh();
+      window.addEventListener('focus', requestNativeRefresh);
+      const handleVisibility = () => {
+        if (document.visibilityState === 'visible') requestNativeRefresh();
+      };
+      document.addEventListener('visibilitychange', handleVisibility);
+      pollTimer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') requestNativeRefresh();
+      }, 8000);
+
+      return () => {
+        window.removeEventListener('nativePhoneSteps', handleNativeEvent);
+        window.removeEventListener('focus', requestNativeRefresh);
+        document.removeEventListener('visibilitychange', handleVisibility);
+        if (pollTimer) window.clearInterval(pollTimer);
+      };
     }
 
     return () => {
       window.removeEventListener('nativePhoneSteps', handleNativeEvent);
     };
-  }, [commitStepsUpdate, strideM]);
+  }, [setTodaySteps, setStepLogs, strideM]);
 
-  // 2. Auto-start mobile hardware accelerometer on mount when permitted without gesture (Android/Chrome)
+  // 2. Auto-start mobile hardware accelerometer on mount only when outside native Android APK
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.TribeAndroidBridge) {
+      setIsSensorActive(false);
+      setSensorStatus('native');
+      return;
+    }
     const savedPref = localStorage.getItem('gymtrack_pedometer_enabled');
     if (savedPref === 'false') {
       setIsSensorActive(false);
@@ -292,7 +348,7 @@ export default function StepTrackerCard({
 
     try {
       const text = await file.text();
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalDateString();
       let extractedSteps = null;
 
       // 1. JSON (Google Fit / Health Connect / TRIBE backup)
@@ -404,27 +460,29 @@ export default function StepTrackerCard({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* Pedometer Sensor Toggle */}
-          <button
-            onClick={handleToggleSensor}
-            className={`px-2.5 py-1.5 rounded-xl text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
-              isSensorActive
-                ? 'bg-[#ff5a1f]/20 border-[#ff5a1f] text-[#ff5a1f] shadow-sm shadow-[#ff5a1f]/30'
-                : sensorStatus === 'needs_tap'
-                ? 'bg-amber-500/15 border-amber-400/60 text-amber-700 animate-pulse'
-                : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] hover:border-[#ff5a1f]/40'
-            }`}
-            title="Toggle Live Mobile Accelerometer Sensor"
-          >
-            <span className={`w-2 h-2 rounded-full ${isSensorActive ? 'bg-[#ff5a1f] animate-ping' : 'bg-slate-600'}`} />
-            <span>
-              {isSensorActive
-                ? 'Live ON'
-                : sensorStatus === 'needs_tap'
-                ? 'Allow Sensor'
-                : 'Sensor OFF'}
-            </span>
-          </button>
+          {/* Pedometer Sensor Toggle (hidden when native Android step bridge handles hardware directly) */}
+          {!nativeBridgeState?.isNativeAndroid && (
+            <button
+              onClick={handleToggleSensor}
+              className={`px-2.5 py-1.5 rounded-xl text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
+                isSensorActive
+                  ? 'bg-[#ff5a1f]/20 border-[#ff5a1f] text-[#ff5a1f] shadow-sm shadow-[#ff5a1f]/30'
+                  : sensorStatus === 'needs_tap'
+                  ? 'bg-amber-500/15 border-amber-400/60 text-amber-700 animate-pulse'
+                  : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] hover:border-[#ff5a1f]/40'
+              }`}
+              title="Toggle Live Mobile Accelerometer Sensor"
+            >
+              <span className={`w-2 h-2 rounded-full ${isSensorActive ? 'bg-[#ff5a1f] animate-ping' : 'bg-slate-600'}`} />
+              <span>
+                {isSensorActive
+                  ? 'Live ON'
+                  : sensorStatus === 'needs_tap'
+                  ? 'Allow Sensor'
+                  : 'Sensor OFF'}
+              </span>
+            </button>
+          )}
 
           {/* Phone Health Sync Button */}
           <button
@@ -459,40 +517,76 @@ export default function StepTrackerCard({
       </div>
 
       {/* Sync / Sensor Feedback Banner */}
-      {(syncNotice ||
-        (nativeBridgeState?.isNativeAndroid && nativeBridgeState.source === 'permission-needed') ||
-        (!nativeBridgeState?.isNativeAndroid && (sensorStatus === 'needs_tap' || sensorStatus === 'denied'))) && (
-        <div
-          className={`mt-3 px-3 py-2 rounded-xl text-[11px] font-mono flex items-center justify-between gap-2 border ${
-            syncNotice
-              ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/40 text-[#ff5a1f]'
-              : 'bg-amber-500/10 border-amber-400/30 text-amber-700'
-          }`}
-        >
-          <span className="leading-snug">
-            {syncNotice ||
-              (nativeBridgeState?.isNativeAndroid
-                ? 'Grant Physical Activity & Health Connect permissions to read phone steps.'
-                : sensorStatus === 'needs_tap'
-                ? 'Tap Enable to stream live walking steps from your phone motion sensor.'
-                : 'Motion access blocked. Enable Motion in browser settings or use Phone Health Sync.')}
-          </span>
-          {!syncNotice && (
-            <button
-              onClick={
-                nativeBridgeState?.isNativeAndroid
-                  ? () => window.TribeAndroidBridge?.requestStepPermissions()
+      {(() => {
+        const nativeNeedsPerms =
+          nativeBridgeState?.isNativeAndroid &&
+          (nativeBridgeState.source === 'permission-needed' ||
+            nativeBridgeState.activityPermissionGranted === false ||
+            (nativeBridgeState.healthConnectAvailable && nativeBridgeState.healthConnectGranted === false));
+        const nativeNeedsHcUpdate =
+          nativeBridgeState?.isNativeAndroid &&
+          nativeBridgeState.healthConnectStatus === 'update_required';
+        const nativeHcZero =
+          nativeBridgeState?.isNativeAndroid &&
+          nativeBridgeState.healthConnectGranted === true &&
+          Number(nativeBridgeState.hcSteps || 0) === 0 &&
+          currentSteps === 0;
+        const showBanner = Boolean(
+          syncNotice ||
+            nativeNeedsPerms ||
+            nativeNeedsHcUpdate ||
+            nativeHcZero ||
+            (!nativeBridgeState?.isNativeAndroid && (sensorStatus === 'needs_tap' || sensorStatus === 'denied'))
+        );
+        if (!showBanner) return null;
+        return (
+          <div
+            className={`mt-3 px-3 py-2 rounded-xl text-[11px] font-mono flex items-center justify-between gap-2 border ${
+              syncNotice
+                ? 'bg-[#ff5a1f]/15 border-[#ff5a1f]/40 text-[#ff5a1f]'
+                : 'bg-amber-500/10 border-amber-400/30 text-amber-700'
+            }`}
+          >
+            <span className="leading-snug">
+              {syncNotice ||
+                (nativeNeedsHcUpdate
+                  ? 'Update or install Android Health Connect to sync phone steps automatically.'
+                  : nativeNeedsPerms
+                  ? 'Grant Physical Activity & Health Connect permissions to read phone steps automatically.'
+                  : nativeHcZero
+                  ? 'Health Connect has 0 steps today — connect Google Fit / OHealth in Health Connect.'
                   : sensorStatus === 'needs_tap'
-                  ? handleToggleSensor
-                  : () => setShowHealthSyncModal(true)
-              }
-              className="px-2 py-0.5 rounded-lg bg-[#ff5a1f] text-white font-bold text-[10px] shrink-0"
-            >
-              {nativeBridgeState?.isNativeAndroid || sensorStatus === 'needs_tap' ? 'Enable' : 'Sync'}
-            </button>
-          )}
-        </div>
-      )}
+                  ? 'Tap Enable to stream live walking steps from your phone motion sensor.'
+                  : 'Motion access blocked. Enable Motion in browser settings or use Phone Health Sync.')}
+            </span>
+            {!syncNotice && (
+              <button
+                onClick={
+                  nativeNeedsHcUpdate || nativeNeedsPerms
+                    ? () => window.TribeAndroidBridge?.requestStepPermissions()
+                    : nativeHcZero
+                    ? () =>
+                        window.TribeAndroidBridge?.openHealthConnectSettings
+                          ? window.TribeAndroidBridge.openHealthConnectSettings()
+                          : window.TribeAndroidBridge?.requestStepPermissions()
+                    : sensorStatus === 'needs_tap'
+                    ? handleToggleSensor
+                    : () => setShowHealthSyncModal(true)
+                }
+                className="px-2 py-0.5 rounded-lg bg-[#ff5a1f] text-white font-bold text-[10px] shrink-0"
+              >
+                {nativeNeedsHcUpdate
+                  ? 'Update'
+                  : nativeNeedsPerms || sensorStatus === 'needs_tap'
+                  ? 'Enable'
+                  : nativeHcZero
+                  ? 'Health'
+                  : 'Sync'}
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Main Stats Display */}
       <div className="py-4 space-y-3.5">
@@ -590,7 +684,7 @@ export default function StepTrackerCard({
             {Array.from({ length: 7 }, (_, i) => {
               const d = new Date();
               d.setDate(d.getDate() - (6 - i));
-              const iso = d.toISOString().split('T')[0];
+              const iso = getLocalDateString(d);
               const isTodayBar = i === 6;
               const log = Array.isArray(stepLogs) ? stepLogs.find((l) => l.date === iso) : null;
               const stepsVal = isTodayBar ? currentSteps : Number(log?.steps || 0);
