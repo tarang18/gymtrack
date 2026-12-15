@@ -100,6 +100,14 @@ const server = http.createServer(async (req, res) => {
         loadScope: (scope = 'default') => loadScopedDatabase(scope),
         saveScope: (nextData, scope = 'default') => saveScopedDatabase(nextData, scope)
       });
+      if (result.html) {
+        res.writeHead(result.status || 200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*'
+        });
+        return res.end(result.html);
+      }
       if (result.redirectUrl) {
         res.writeHead(result.status || 302, {
           Location: result.redirectUrl,
