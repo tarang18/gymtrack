@@ -16,6 +16,7 @@ export const SPOTIFY_OAUTH_SCOPES = [
 const ALLOWED_RETURN_ORIGINS = [
   'https://tarang18.github.io',
   'https://gymtrack-tribe.vercel.app',
+  'https://gymtrack.tribe-gymtrack.workers.dev',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:5050'
