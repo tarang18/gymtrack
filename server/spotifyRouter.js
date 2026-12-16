@@ -1,4 +1,10 @@
-import { encryptSecretJson, decryptSecretJson, signHmacState, verifyHmacState } from './cryptoVault.js';
+import {
+  buildAndroidOAuthReturnResponse,
+  encryptSecretJson,
+  decryptSecretJson,
+  signHmacState,
+  verifyHmacState
+} from './cryptoVault.js';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
 
 export const SPOTIFY_OAUTH_SCOPES = [
@@ -448,14 +454,21 @@ export async function handleSpotifyOAuthRoutes({
         ? parsed.returnTo
         : 'https://tarang18.github.io/gymtrack/';
 
+    const respondSpotifyReturn = (paramsObj, fallbackBody) =>
+      buildAndroidOAuthReturnResponse({
+        returnTo,
+        paramsObj,
+        badgeLabel: 'TRIBE Spotify',
+        successHeading: 'Spotify Connected',
+        errorHeading: 'Spotify Connection Cancelled',
+        fallbackBody
+      });
+
     if (oauthErr || !code || !parsed?.accountId || !settings.spotifyEnabled) {
-      return {
-        status: 302,
-        redirectUrl: buildReturnUrl(returnTo, {
-          spotifyError: oauthErr || 'Spotify authorization cancelled or expired.'
-        }),
-        body: { error: oauthErr || 'Spotify callback failed' }
-      };
+      return respondSpotifyReturn(
+        { spotifyError: oauthErr || 'Spotify authorization cancelled or expired.' },
+        { error: oauthErr || 'Spotify callback failed' }
+      );
     }
 
     try {
@@ -475,13 +488,10 @@ export async function handleSpotifyOAuthRoutes({
 
       const tokens = await tokenRes.json().catch(() => ({}));
       if (!tokenRes.ok || !tokens?.access_token) {
-        return {
-          status: 302,
-          redirectUrl: buildReturnUrl(returnTo, {
-            spotifyError: tokens?.error_description || 'Spotify token exchange failed.'
-          }),
-          body: { error: 'Spotify token exchange failed' }
-        };
+        return respondSpotifyReturn(
+          { spotifyError: tokens?.error_description || 'Spotify token exchange failed.' },
+          { error: 'Spotify token exchange failed' }
+        );
       }
 
       const secretRecord = {
@@ -516,19 +526,15 @@ export async function handleSpotifyOAuthRoutes({
       });
       await saveScope(db, acctScope);
 
-      return {
-        status: 302,
-        redirectUrl: buildReturnUrl(returnTo, { spotify: 'connected' }),
-        body: { success: true, redirectUrl: buildReturnUrl(returnTo, { spotify: 'connected' }) }
-      };
+      return respondSpotifyReturn(
+        { spotify: 'connected' },
+        { success: true, redirectUrl: buildReturnUrl(returnTo, { spotify: 'connected' }) }
+      );
     } catch (err) {
-      return {
-        status: 302,
-        redirectUrl: buildReturnUrl(returnTo, {
-          spotifyError: err?.message || 'Unable to complete Spotify sign-in.'
-        }),
-        body: { error: err?.message || 'Unable to complete Spotify sign-in.' }
-      };
+      return respondSpotifyReturn(
+        { spotifyError: err?.message || 'Unable to complete Spotify sign-in.' },
+        { error: err?.message || 'Unable to complete Spotify sign-in.' }
+      );
     }
   }
 

@@ -1,6 +1,12 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
-import { decryptSecretJson, encryptSecretJson, signHmacState, verifyHmacState } from './cryptoVault.js';
+import {
+  buildAndroidOAuthReturnResponse,
+  decryptSecretJson,
+  encryptSecretJson,
+  signHmacState,
+  verifyHmacState
+} from './cryptoVault.js';
 import { getSpotifyOAuthSettings } from './spotifyRouter.js';
 import { getEmailProviderStatus, sendServerEmail } from './mailer.js';
 import {
@@ -682,69 +688,15 @@ export async function handleAccountAndReportRoutes({
       return target.toString();
     };
 
-    const respondAndroidOrRedirect = (paramsObj, fallbackJson) => {
-      const targetUrl = buildReturn(paramsObj);
-      if (!returnTo.startsWith('tribe://auth')) {
-        return {
-          status: 302,
-          redirectUrl: targetUrl,
-          body: fallbackJson || { redirectUrl: targetUrl }
-        };
-      }
-      const webFallbackUrl = new URL('https://gymtrack-tribe.vercel.app/');
-      for (const [k, v] of Object.entries(paramsObj)) {
-        webFallbackUrl.searchParams.set(k, v);
-      }
-      const qs = new URLSearchParams(paramsObj).toString();
-      const intentUrl = `intent://auth?${qs}#Intent;scheme=tribe;package=com.tribe.gymtrack;S.browser_fallback_url=${encodeURIComponent(webFallbackUrl.toString())};end`;
-      const safeIntent = JSON.stringify(intentUrl);
-      const safeCustom = JSON.stringify(targetUrl);
-      const safeWeb = JSON.stringify(webFallbackUrl.toString());
-      const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const isErr = Boolean(paramsObj.googleError);
-      const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Returning to TRIBE...</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #faf5ee; color: #16151a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; }
-    .card { width: 100%; max-width: 360px; background: #fff; border: 1px solid #efe8dc; border-radius: 24px; padding: 28px 22px; text-align: center; box-shadow: 0 12px 32px rgba(22,21,26,0.08); }
-    .badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #ff5a1f; background: #fff3ec; padding: 5px 10px; border-radius: 999px; margin-bottom: 12px; }
-    h1 { font-size: 20px; margin: 0 0 8px; }
-    p { font-size: 13px; color: #6e695e; margin: 0 0 18px; line-height: 1.45; }
-    .btn { display: block; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 999px; background: #ff5a1f; color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; margin-bottom: 10px; }
-    .btn2 { display: block; width: 100%; box-sizing: border-box; padding: 11px 16px; border-radius: 999px; background: #faf5ee; color: #16151a; border: 1px solid #e8e0d2; font-weight: 700; font-size: 13px; text-decoration: none; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="badge">TRIBE Auth</div>
-    <h1>${isErr ? 'Google Sign-In Cancelled' : 'Signed In Successfully'}</h1>
-    <p>${isErr ? 'Tap below to return to the TRIBE app.' : 'Opening TRIBE app now. If it does not switch back automatically, tap the button below.'}</p>
-    <a class="btn" id="openApp" href="${escAttr(intentUrl)}">Return to TRIBE App</a>
-    <a class="btn2" href="${escAttr(webFallbackUrl.toString())}">Continue in Browser Instead</a>
-  </div>
-  <script>
-    (function () {
-      var intentUrl = ${safeIntent};
-      var customUrl = ${safeCustom};
-      try { window.location.replace(intentUrl); } catch (e) {}
-      setTimeout(function () {
-        try { window.location.href = customUrl; } catch (e) {}
-      }, 280);
-    })();
-  </script>
-</body>
-</html>`;
-      return {
-        status: 200,
-        html,
-        redirectUrl: targetUrl,
-        body: fallbackJson || { redirectUrl: targetUrl }
-      };
-    };
+    const respondAndroidOrRedirect = (paramsObj, fallbackJson) =>
+      buildAndroidOAuthReturnResponse({
+        returnTo,
+        paramsObj,
+        badgeLabel: 'TRIBE Auth',
+        successHeading: 'Signed In Successfully',
+        errorHeading: 'Google Sign-In Cancelled',
+        fallbackBody: fallbackJson
+      });
 
     if (oauthErr || !code || !parsedState || !cfg.googleOAuthRedirectReady) {
       return respondAndroidOrRedirect(
