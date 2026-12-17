@@ -22,6 +22,8 @@ import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -99,6 +101,18 @@ class MainActivity : AppCompatActivity() {
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
         }
+        try {
+            val prefs = getSharedPreferences("gymtrack_native_steps", MODE_PRIVATE)
+            val curVer = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
+                packageManager.getPackageInfo(packageName, 0)
+            )
+            if (prefs.getLong("last_webview_ver", -1L) != curVer) {
+                webView.clearCache(true)
+                prefs.edit().putLong("last_webview_ver", curVer).apply()
+            }
+        } catch (_: Exception) {
+            // Ignore cache cleanup error
+        }
         rootContainer = FrameLayout(this).apply {
             addView(
                 webView,
@@ -156,10 +170,26 @@ class MainActivity : AppCompatActivity() {
                     return false
                 }
                 return try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    if (uri.scheme == "http" || uri.scheme == "https") {
+                        val colorParams = CustomTabColorSchemeParams.Builder()
+                            .setToolbarColor(Color.parseColor("#faf5ee"))
+                            .build()
+                        CustomTabsIntent.Builder()
+                            .setDefaultColorSchemeParams(colorParams)
+                            .setShowTitle(true)
+                            .build()
+                            .launchUrl(this@MainActivity, uri)
+                    } else {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }
                     true
                 } catch (_: Exception) {
-                    false
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
                 }
             }
 

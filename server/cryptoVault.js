@@ -114,6 +114,9 @@ export function buildAndroidOAuthReturnResponse({
   }
 
   const customUrl = qs ? `tribe://auth?${qs}` : 'tribe://auth';
+  const intentNoPkgUrl = qs
+    ? `intent://auth?${qs}#Intent;scheme=tribe;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`
+    : 'intent://auth#Intent;scheme=tribe;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
   const isErr = Boolean(paramsObj?.googleError || paramsObj?.spotifyError);
 
   const html = `<!DOCTYPE html>
@@ -129,21 +132,25 @@ export function buildAndroidOAuthReturnResponse({
     h1 { font-size: 20px; margin: 0 0 8px; }
     p { font-size: 13px; color: #6e695e; margin: 0 0 18px; line-height: 1.5; }
     .btn { display: block; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 999px; background: #ff5a1f; color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; margin-bottom: 10px; }
-    .hint { font-size: 12px; color: #8a8578; margin: 10px 0 0; line-height: 1.4; }
+    .btn2 { display: block; width: 100%; box-sizing: border-box; padding: 11px 16px; border-radius: 999px; background: #faf5ee; color: #16151a; border: 1px solid #e8e0d2; font-weight: 700; font-size: 13px; text-decoration: none; margin-bottom: 10px; }
+    .hint { font-size: 12px; color: #8a8578; margin: 10px 0 0; line-height: 1.45; }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="badge">${escapeHtmlAttr(badgeLabel)}</div>
     <h1>${escapeHtmlAttr(isErr ? errorHeading : successHeading)}</h1>
-    <p>${isErr ? 'Tap below or switch back to the TRIBE app to retry.' : 'Returning you to the TRIBE app now.'}</p>
-    <a class="btn" id="openApp" href="${escapeHtmlAttr(customUrl)}">Return to TRIBE App</a>
-    <p class="hint">If Chrome stays on this page after tapping, simply switch back to the TRIBE app — it will sign you in automatically.</p>
+    <p>${isErr ? 'Tap below or close this tab (`✕`) to return to TRIBE.' : 'Returning you to the TRIBE app now.'}</p>
+    <a class="btn" id="openApp" href="${escapeHtmlAttr(intentNoPkgUrl)}">Return to TRIBE App</a>
+    <a class="btn2" id="openDirect" href="${escapeHtmlAttr(customUrl)}">Open TRIBE Direct Link</a>
+    <p class="hint">If the browser stays here, simply tap <strong>✕</strong> (top-left) or switch back to <strong>TRIBE</strong> — your sign-in finishes automatically.</p>
   </div>
   <script>
     (function () {
       var customUrl = ${JSON.stringify(customUrl)};
-      try { window.location.replace(customUrl); } catch (e) {}
+      setTimeout(function () {
+        try { window.location.replace(customUrl); } catch (e) {}
+      }, 120);
     })();
   </script>
 </body>
