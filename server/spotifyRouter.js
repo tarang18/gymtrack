@@ -212,10 +212,12 @@ function buildSpotifyControlRequest({ action, payload, isCurrentlyPlaying, devic
     };
   }
   if (action === 'transfer_device') {
+    const targetDeviceId = payload || deviceId;
+    if (!targetDeviceId) return null;
     return {
       url: 'https://api.spotify.com/v1/me/player',
       spMethod: 'PUT',
-      spBody: JSON.stringify({ device_ids: [payload], play: true })
+      spBody: JSON.stringify({ device_ids: [targetDeviceId], play: true })
     };
   }
   return null;
@@ -414,6 +416,10 @@ export async function handleSpotifyOAuthRoutes({
     }
 
     const platform = searchParams.get('platform') || 'web';
+    const handoff = String(searchParams.get('handoff') || '')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 64);
+    const switchAccount = searchParams.get('switchAccount') === '1' || searchParams.get('showDialog') === '1';
     const rawReturnTo =
       searchParams.get('returnTo') ||
       (platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/gymtrack/');
@@ -425,6 +431,7 @@ export async function handleSpotifyOAuthRoutes({
       accountId: resolved.account.id,
       returnTo,
       platform,
+      handoff,
       exp: Date.now() + 10 * 60 * 1000
     });
 
@@ -434,6 +441,9 @@ export async function handleSpotifyOAuthRoutes({
     authUrl.searchParams.set('scope', SPOTIFY_OAUTH_SCOPES);
     authUrl.searchParams.set('redirect_uri', settings.spotifyRedirectUri);
     authUrl.searchParams.set('state', state);
+    if (switchAccount) {
+      authUrl.searchParams.set('show_dialog', 'true');
+    }
 
     return {
       status: 302,
@@ -454,6 +464,16 @@ export async function handleSpotifyOAuthRoutes({
         ? parsed.returnTo
         : 'https://tarang18.github.io/gymtrack/';
 
+    const saveHandoffOutcome = async (payload) => {
+      const hId = parsed?.handoff;
+      if (!hId) return;
+      try {
+        await saveScope({ ...payload, exp: Date.now() + 5 * 60 * 1000 }, `oauth_spotify_handoff_${hId}`);
+      } catch {
+        // Non-fatal handoff cache failure
+      }
+    };
+
     const respondSpotifyReturn = (paramsObj, fallbackBody) =>
       buildAndroidOAuthReturnResponse({
         returnTo,
@@ -465,8 +485,10 @@ export async function handleSpotifyOAuthRoutes({
       });
 
     if (oauthErr || !code || !parsed?.accountId || !settings.spotifyEnabled) {
+      const errMsg = oauthErr || 'Spotify authorization cancelled or expired.';
+      await saveHandoffOutcome({ spotifyError: errMsg });
       return respondSpotifyReturn(
-        { spotifyError: oauthErr || 'Spotify authorization cancelled or expired.' },
+        { spotifyError: errMsg },
         { error: oauthErr || 'Spotify callback failed' }
       );
     }
@@ -488,8 +510,10 @@ export async function handleSpotifyOAuthRoutes({
 
       const tokens = await tokenRes.json().catch(() => ({}));
       if (!tokenRes.ok || !tokens?.access_token) {
+        const errMsg = tokens?.error_description || 'Spotify token exchange failed.';
+        await saveHandoffOutcome({ spotifyError: errMsg });
         return respondSpotifyReturn(
-          { spotifyError: tokens?.error_description || 'Spotify token exchange failed.' },
+          { spotifyError: errMsg },
           { error: 'Spotify token exchange failed' }
         );
       }
@@ -525,17 +549,48 @@ export async function handleSpotifyOAuthRoutes({
         badgeColor: 'lime'
       });
       await saveScope(db, acctScope);
+      await saveHandoffOutcome({
+        spotifyStatus: 'connected',
+        spotifyProfile: completeData?.spotifyProfile || null
+      });
 
       return respondSpotifyReturn(
         { spotify: 'connected' },
         { success: true, redirectUrl: buildReturnUrl(returnTo, { spotify: 'connected' }) }
       );
     } catch (err) {
+      const errMsg = err?.message || 'Unable to complete Spotify sign-in.';
+      await saveHandoffOutcome({ spotifyError: errMsg });
       return respondSpotifyReturn(
-        { spotifyError: err?.message || 'Unable to complete Spotify sign-in.' },
-        { error: err?.message || 'Unable to complete Spotify sign-in.' }
+        { spotifyError: errMsg },
+        { error: errMsg }
       );
     }
+  }
+
+  // 2b. Poll Chrome Custom Tabs handoff state (for seamless Android 1-tap connect)
+  if (pathname === '/api/integrations/spotify/auth/poll' && method === 'GET') {
+    const handoff = String(searchParams.get('handoff') || '')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 64);
+    if (!handoff) {
+      return { status: 400, body: { error: 'Missing handoff ID.' } };
+    }
+    const entry = await loadScope(`oauth_spotify_handoff_${handoff}`);
+    if (!entry) {
+      return { status: 200, body: { status: 'pending' } };
+    }
+    if (!entry.exp || Date.now() > entry.exp) {
+      return { status: 200, body: { status: 'expired', error: 'Spotify sign-in timed out. Please try again.' } };
+    }
+    await saveScope(null, `oauth_spotify_handoff_${handoff}`).catch(() => {});
+    if (entry.spotifyError) {
+      return { status: 200, body: { status: 'error', error: entry.spotifyError } };
+    }
+    if (entry.spotifyStatus === 'connected') {
+      return { status: 200, body: { status: 'ready', spotifyStatus: 'connected', spotifyProfile: entry.spotifyProfile || null } };
+    }
+    return { status: 200, body: { status: 'pending' } };
   }
 
   // 3. Authenticated live complete Spotify fetch (auto-refreshes server token)
@@ -607,6 +662,49 @@ export async function handleSpotifyOAuthRoutes({
     };
   }
 
+  // 3b. Lightweight Spotify Connect Devices endpoint
+  if (pathname === '/api/integrations/spotify/devices' && method === 'GET') {
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    if (resolved.errorStatus) return { status: resolved.errorStatus, body: resolved.errorBody };
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Authentication required.' } };
+    }
+
+    const tokenCtx = await getValidServerSpotifyToken({
+      accountId: resolved.account.id,
+      headers,
+      loadScope,
+      saveScope,
+      fetchFn
+    });
+    if (!tokenCtx?.token) {
+      return { status: 200, body: { devices: [], hasServerToken: false } };
+    }
+
+    let devRes = await fetchFn('https://api.spotify.com/v1/me/player/devices', {
+      headers: { Authorization: `Bearer ${tokenCtx.token}` }
+    });
+    if (devRes.status === 401 && tokenCtx.stored?.refreshToken) {
+      const refreshed = await refreshServerSpotifyToken({
+        refreshToken: tokenCtx.stored.refreshToken,
+        settings: tokenCtx.settings,
+        fetchFn
+      });
+      if (refreshed?.accessToken) {
+        await saveScope(encryptSecretJson(refreshed), secretScopeKey(resolved.account.id));
+        devRes = await fetchFn('https://api.spotify.com/v1/me/player/devices', {
+          headers: { Authorization: `Bearer ${refreshed.accessToken}` }
+        });
+      }
+    }
+    if (devRes.status === 401) {
+      return { status: 401, body: { error: 'Spotify session expired. Please reconnect Spotify in 1 tap.' } };
+    }
+    const devJson = devRes.ok ? await devRes.json().catch(() => ({})) : {};
+    const devices = normalizeSpotifyDevices(devJson.devices);
+    return { status: 200, body: { devices, hasServerToken: true } };
+  }
+
   // 4. Authenticated Server-Side Playback Control
   if (pathname === '/api/integrations/spotify/control' && method === 'POST') {
     const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
@@ -661,6 +759,11 @@ export async function handleSpotifyOAuthRoutes({
           body: JSON.stringify({ device_ids: [targetDevice.id], play: wakePlay })
         });
 
+        const updatedDevices = devices.map((d) => ({
+          ...d,
+          isActive: d.id === targetDevice.id
+        }));
+
         if (action === 'toggle') {
           await new Promise((r) => setTimeout(r, 200));
           res = await sendSpotifyReq(
@@ -672,7 +775,14 @@ export async function handleSpotifyOAuthRoutes({
             })
           );
           if (res.status === 404 || res.ok) {
-            return { status: 200, body: { success: true, activatedDevice: targetDevice, devices } };
+            return {
+              status: 200,
+              body: {
+                success: true,
+                activatedDevice: { ...targetDevice, isActive: true },
+                devices: updatedDevices
+              }
+            };
           }
         } else {
           await new Promise((r) => setTimeout(r, 250));
@@ -685,7 +795,14 @@ export async function handleSpotifyOAuthRoutes({
             })
           );
           if (res.ok) {
-            return { status: 200, body: { success: true, activatedDevice: targetDevice, devices } };
+            return {
+              status: 200,
+              body: {
+                success: true,
+                activatedDevice: { ...targetDevice, isActive: true },
+                devices: updatedDevices
+              }
+            };
           }
         }
       }
@@ -697,7 +814,7 @@ export async function handleSpotifyOAuthRoutes({
             code: 'NO_ACTIVE_DEVICE',
             devices,
             error:
-              'Spotify is asleep right now — tap "Wake Spotify" to launch it on your phone or PC, then tap Play.'
+              'Spotify is asleep right now — open Spotify on your phone or PC, or pick a device below.'
           }
         };
       }
@@ -708,6 +825,16 @@ export async function handleSpotifyOAuthRoutes({
     }
     if (!res.ok) {
       return { status: res.status, body: { error: `Spotify playback returned HTTP ${res.status}` } };
+    }
+    if (action === 'transfer_device') {
+      const targetDeviceId = payload || deviceId;
+      await new Promise((r) => setTimeout(r, 220));
+      const fetchedDevices = await fetchAvailableSpotifyDevices(tokenCtx.token, fetchFn);
+      const devices = fetchedDevices.map((d) =>
+        targetDeviceId ? { ...d, isActive: d.id === targetDeviceId } : d
+      );
+      const activatedDevice = devices.find((d) => d.id === targetDeviceId) || devices.find((d) => d.isActive) || null;
+      return { status: 200, body: { success: true, activatedDevice, devices } };
     }
     return { status: 200, body: { success: true } };
   }

@@ -345,18 +345,39 @@ export function getGoogleOAuthStartUrl({ platform = 'web', returnTo, handoff } =
   return `${getApiBase()}/auth/google/start?${qs.toString()}`;
 }
 
-export function getSpotifyOAuthStartUrl({ platform = 'web', returnTo } = {}) {
+export function getSpotifyOAuthStartUrl({ platform = 'web', returnTo, handoff, switchAccount = false } = {}) {
   const session = getStoredAccountSession();
   const target = returnTo || (platform === 'android' ? 'tribe://auth' : window.location.origin + window.location.pathname);
   const qs = new URLSearchParams({
     platform,
     returnTo: target
   });
+  if (handoff) {
+    qs.set('handoff', handoff);
+  }
+  if (switchAccount) {
+    qs.set('switchAccount', '1');
+  }
   if (session?.account?.id && session?.token) {
     qs.set('accountId', session.account.id);
     qs.set('token', session.token);
   }
   return `${getApiBase()}/integrations/spotify/auth/start?${qs.toString()}`;
+}
+
+export function apiPollSpotifyHandoff(handoff) {
+  return apiRequestDetailed(`/integrations/spotify/auth/poll?handoff=${encodeURIComponent(handoff)}&_t=${Date.now()}`, {
+    method: 'GET',
+    cache: 'no-store',
+    timeoutMs: 8000
+  });
+}
+
+export function apiFetchSpotifyDevices() {
+  return apiRequestDetailed(`/integrations/spotify/devices?_t=${Date.now()}`, {
+    method: 'GET',
+    cache: 'no-store'
+  });
 }
 
 export function apiFetchSpotifyLive() {

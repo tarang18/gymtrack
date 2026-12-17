@@ -3,6 +3,7 @@ import { FlutterScreen, SpringPillTabs } from './components/MotionPrimitives';
 import GymTrackHome from './components/GymTrackHome';
 import GymTrackBottomNav from './components/GymTrackBottomNav';
 import FloatingRestTimer from './components/FloatingRestTimer';
+import SpotifyMiniPlayer from './components/SpotifyMiniPlayer';
 import ConfirmDialog from './components/ConfirmDialog';
 import AuthGateScreen from './components/AuthGateScreen';
 import LiveWaveBackground from './components/LiveWaveBackground';
@@ -40,6 +41,7 @@ import {
   logActivityToBackend,
   apiResetDatabase,
   apiGetAuthConfig,
+  apiFetchSpotifyLive,
   apiSendDailyReport,
   getStoredAccountSession,
   clearAllUserDataStorage
@@ -711,6 +713,35 @@ export default function App() {
     }, 2200);
     return () => window.clearTimeout(timer);
   }, [accountSession?.token]);
+
+  // 1D. Keep Spotify live state updated for the floating Mini-Player across non-Home tabs
+  const refreshSpotifyLiveGlobal = useCallback(async () => {
+    try {
+      const res = await apiFetchSpotifyLive();
+      if (res?.ok && res.data && !res.data.unauthorized) {
+        setSpotifyState((prev) => ({ ...(prev || {}), ...res.data }));
+      }
+    } catch {
+      // Non-fatal background poll error
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!accountSession?.token) return undefined;
+    if (spotifyState?.mode !== 'server-oauth' || !spotifyState?.connected) return undefined;
+    if (currentTab === 'home') return undefined;
+    const poll = () => {
+      if (document.visibilityState === 'visible') {
+        refreshSpotifyLiveGlobal();
+      }
+    };
+    const timer = setInterval(poll, 6500);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [accountSession?.token, spotifyState?.mode, spotifyState?.connected, currentTab, refreshSpotifyLiveGlobal]);
 
   // 2. Differential localStorage persistence (skips unchanged slices like base64 photos) & debounced backend sync
   useEffect(() => {
@@ -1483,20 +1514,47 @@ export default function App() {
 
       </main>
 
-      {/* Mobile-Native Flutter Dock Navigation Bar */}
-      {(!activeWorkout || currentTab !== 'workouts') && (
-        <GymTrackBottomNav
-          currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
-          hasActiveWorkout={Boolean(activeWorkout)}
-        />
-      )}
+      {/* Persistent Floating Spotify Mini-Player across tabs */}
+      {(() => {
+        const showMiniPlayer = Boolean(
+          accountSession?.token &&
+          (spotifyState?.connected || spotifyState?.currentTrack) &&
+          !(activeWorkout && currentTab === 'workouts')
+        );
+        return (
+          <>
+            {showMiniPlayer && (
+              <SpotifyMiniPlayer
+                spotifyState={spotifyState}
+                setSpotifyState={setSpotifyState}
+                onRefreshLive={refreshSpotifyLiveGlobal}
+                onOpenFullPlayer={() => {
+                  setCurrentTab('home');
+                  setTimeout(() => {
+                    document.getElementById('tribe-spotify-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }, 120);
+                }}
+              />
+            )}
 
-      {/* Floating Rest Timer */}
-      <FloatingRestTimer
-        timerState={timerState}
-        setTimerState={setTimerState}
-      />
+            {/* Mobile-Native Flutter Dock Navigation Bar */}
+            {(!activeWorkout || currentTab !== 'workouts') && (
+              <GymTrackBottomNav
+                currentTab={currentTab}
+                setCurrentTab={setCurrentTab}
+                hasActiveWorkout={Boolean(activeWorkout)}
+              />
+            )}
+
+            {/* Floating Rest Timer */}
+            <FloatingRestTimer
+              timerState={timerState}
+              setTimerState={setTimerState}
+              hasMiniPlayer={showMiniPlayer}
+            />
+          </>
+        );
+      })()}
 
       {/* Quick Action Floating Modal */}
       {showQuickActionModal && (
