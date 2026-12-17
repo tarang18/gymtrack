@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Watch,
@@ -300,6 +300,11 @@ export default function AppleWatchSyncCard({
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [copiedShortcutUrl, setCopiedShortcutUrl] = useState(false);
+  const [nativeHealthState, setNativeHealthState] = useState(null);
+  const lastNativeHealthSigRef = useRef('');
+  const appleWatchDataRef = useRef(appleWatchData);
+  appleWatchDataRef.current = appleWatchData;
+  const isNativeAndroid = typeof window !== 'undefined' && Boolean(window.TribeAndroidBridge);
 
   const w = appleWatchData || {};
   const isRealSynced = Boolean(w.connected && w.syncedAt && w.source && w.source !== 'default' && w.source !== 'unconnected');
@@ -359,6 +364,111 @@ export default function AppleWatchSyncCard({
 
     applyExtractedWatchData(nextWatch);
   }, []);
+
+  // Auto-sync vitals (calories, heart rate, exercise, sleep, weight) from Android Health Connect
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.TribeAndroidBridge) return;
+
+    const applyNativeHealth = (detail) => {
+      if (!detail || !detail.isNativeAndroid) return;
+      setNativeHealthState(detail);
+
+      const hasVitals =
+        detail.hcActiveCalories != null ||
+        detail.hcAvgHeartRate != null ||
+        detail.hcRestingHeartRate != null ||
+        detail.hcExerciseMinutes != null ||
+        detail.hcSleepHours != null ||
+        (detail.healthConnectGranted && Number(detail.hcSteps || 0) > 0);
+      if (!hasVitals) return;
+
+      const today = detail.date || new Date().toISOString().split('T')[0];
+      const nextSteps = detail.hcSteps >= 0 ? detail.hcSteps : detail.steps >= 0 ? detail.steps : null;
+      const sig = [
+        today,
+        nextSteps ?? '',
+        detail.hcActiveCalories ?? '',
+        detail.hcAvgHeartRate ?? '',
+        detail.hcMaxHeartRate ?? '',
+        detail.hcRestingHeartRate ?? '',
+        detail.hcExerciseMinutes ?? '',
+        detail.hcSleepHours ?? '',
+        detail.hcWeightKg ?? ''
+      ].join('|');
+
+      if (sig === lastNativeHealthSigRef.current) return;
+      lastNativeHealthSigRef.current = sig;
+
+      const cur = appleWatchDataRef.current || {};
+      const keepManualWatch =
+        cur.connected &&
+        cur.date === today &&
+        cur.source &&
+        cur.source !== 'health-connect' &&
+        cur.source !== 'default' &&
+        cur.source !== 'unconnected';
+      if (keepManualWatch) return;
+
+      const nextWatch = {
+        connected: true,
+        deviceName: `${detail.deviceModel || 'Android'} (Health Connect)`,
+        date: today,
+        steps: nextSteps,
+        activeCalories: detail.hcActiveCalories ?? null,
+        avgHeartRate: detail.hcAvgHeartRate ?? null,
+        maxHeartRate: detail.hcMaxHeartRate ?? detail.hcAvgHeartRate ?? null,
+        restingHeartRate: detail.hcRestingHeartRate ?? null,
+        exerciseMinutes: detail.hcExerciseMinutes ?? null,
+        sleepHours: detail.hcSleepHours ?? null,
+        syncedAt: new Date().toISOString(),
+        source: 'health-connect'
+      };
+      if (setAppleWatchData) setAppleWatchData(nextWatch);
+      apiSyncAppleWatch(nextWatch).catch(() => {});
+
+      if (typeof detail.hcWeightKg === 'number' && detail.hcWeightKg > 20 && setWeightLogs && setUserProfile) {
+        setWeightLogs((prev) => {
+          const list = prev || [];
+          const hasTodayManual = list.some((wRow) => wRow.date === today && wRow.source !== 'health-connect');
+          if (hasTodayManual) return list;
+          return [
+            ...list.filter((wRow) => wRow.date !== today),
+            {
+              id: `w_hc_${today}`,
+              date: today,
+              weightKg: detail.hcWeightKg,
+              source: 'health-connect',
+              notes: 'Auto-synced from Health Connect'
+            }
+          ];
+        });
+        setUserProfile((prev) => ({ ...prev, currentWeightKg: detail.hcWeightKg }));
+      }
+    };
+
+    const onNativeHealth = (ev) => applyNativeHealth(ev.detail);
+    window.addEventListener('nativeHealthMetrics', onNativeHealth);
+    window.addEventListener('nativePhoneSteps', onNativeHealth);
+
+    try {
+      const initialRaw = window.TribeAndroidBridge.getHealthSummaryJson
+        ? window.TribeAndroidBridge.getHealthSummaryJson()
+        : window.TribeAndroidBridge.getStepStatusJson?.();
+      if (initialRaw) applyNativeHealth(JSON.parse(initialRaw));
+    } catch {
+      // Ignore parse error
+    }
+    if (window.TribeAndroidBridge.refreshHealthNow) {
+      window.TribeAndroidBridge.refreshHealthNow();
+    } else {
+      window.TribeAndroidBridge.refreshStepsNow?.();
+    }
+
+    return () => {
+      window.removeEventListener('nativeHealthMetrics', onNativeHealth);
+      window.removeEventListener('nativePhoneSteps', onNativeHealth);
+    };
+  }, [setAppleWatchData, setWeightLogs, setUserProfile]);
 
   const applyExtractedWatchData = (nextData) => {
     if (setAppleWatchData) setAppleWatchData(nextData);
@@ -585,7 +695,7 @@ export default function AppleWatchSyncCard({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <h3 className="text-sm font-black uppercase tracking-tight text-[#16151a]">
-                Apple Watch
+                {isNativeAndroid ? 'Phone Health & Watch' : 'Apple Watch'}
               </h3>
               <span
                 className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border whitespace-nowrap shrink-0 flex items-center gap-1 ${
@@ -600,20 +710,46 @@ export default function AppleWatchSyncCard({
             </div>
             <p className="text-[10px] font-mono text-[#8a8578] truncate">
               {isRealSynced
-                ? `${w.deviceName || 'Apple Watch'} • ${w.date || 'Today'}`
+                ? `${w.deviceName || 'Health Sync'} • ${w.date || 'Today'}`
+                : isNativeAndroid
+                ? nativeHealthState?.allHealthPermissionsGranted === false
+                  ? 'Grant Health Connect permissions to auto-sync vitals'
+                  : 'Waiting for Health Connect vitals — tap Sync'
                 : 'No Watch data fetched yet — setup Wi-Fi Shortcut or import file'}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowExtractModal(true)}
-          className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#0e9f8f] hover:text-[#16151a] flex items-center gap-1 shrink-0 transition-colors"
-        >
-          <Wifi className="w-3 h-3" />
-          <span>{isRealSynced ? 'Manage' : 'Connect'}</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isNativeAndroid && (
+            <button
+              type="button"
+              onClick={() => {
+                if (nativeHealthState?.allHealthPermissionsGranted === false) {
+                  window.TribeAndroidBridge?.requestStepPermissions?.();
+                } else if (window.TribeAndroidBridge?.refreshHealthNow) {
+                  window.TribeAndroidBridge.refreshHealthNow();
+                  setNotice('Syncing Health Connect vitals...');
+                  setTimeout(() => setNotice(''), 2500);
+                } else {
+                  window.TribeAndroidBridge?.refreshStepsNow?.();
+                }
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-[#ff5a1f]/15 hover:bg-[#ff5a1f]/25 border border-[#ff5a1f]/40 text-[10px] font-bold uppercase tracking-wider text-[#ff5a1f] flex items-center gap-1 transition-colors"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>{nativeHealthState?.allHealthPermissionsGranted === false ? 'Grant' : 'Sync'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowExtractModal(true)}
+            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#0e9f8f] hover:text-[#16151a] flex items-center gap-1 shrink-0 transition-colors"
+          >
+            <Wifi className="w-3 h-3" />
+            <span>{isRealSynced ? 'Manage' : 'Connect'}</span>
+          </button>
+        </div>
       </div>
 
       {notice && (

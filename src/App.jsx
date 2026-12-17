@@ -276,7 +276,20 @@ export default function App() {
     if (data.photos) setPhotos(data.photos);
     if (data.customRoutines) setCustomRoutines(data.customRoutines);
     if (data.spotifyState) setSpotifyState(data.spotifyState);
-    if (data.appleWatchData) setAppleWatchData(data.appleWatchData);
+    if (data.appleWatchData) {
+      setAppleWatchData((prev) => {
+        const localToday = getLocalDateString();
+        if (
+          prev?.connected &&
+          prev?.source === 'health-connect' &&
+          prev?.date === localToday &&
+          (!data.appleWatchData?.connected || data.appleWatchData?.date !== localToday)
+        ) {
+          return prev;
+        }
+        return data.appleWatchData;
+      });
+    }
     if (!skipSteps && data.todaySteps) {
       setTodaySteps((prev) => {
         const localToday = getLocalDateString();

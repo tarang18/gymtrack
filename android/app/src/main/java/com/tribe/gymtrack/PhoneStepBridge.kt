@@ -13,7 +13,15 @@ import android.webkit.WebView
 import androidx.core.content.ContextCompat
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.RestingHeartRateRecord
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -21,10 +29,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 class PhoneStepBridge(
     private val activity: MainActivity,
@@ -38,8 +49,26 @@ class PhoneStepBridge(
     private var sensorRegistered = false
 
     companion object {
-        val HEALTH_PERMISSIONS = setOf(
-            HealthPermission.getReadPermission(StepsRecord::class)
+        val CORE_STEP_PERMISSION: String = HealthPermission.getReadPermission(StepsRecord::class)
+        val PERM_DISTANCE: String = HealthPermission.getReadPermission(DistanceRecord::class)
+        val PERM_ACTIVE_CAL: String = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class)
+        val PERM_TOTAL_CAL: String = HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class)
+        val PERM_HEART_RATE: String = HealthPermission.getReadPermission(HeartRateRecord::class)
+        val PERM_RESTING_HR: String = HealthPermission.getReadPermission(RestingHeartRateRecord::class)
+        val PERM_EXERCISE: String = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+        val PERM_SLEEP: String = HealthPermission.getReadPermission(SleepSessionRecord::class)
+        val PERM_WEIGHT: String = HealthPermission.getReadPermission(WeightRecord::class)
+
+        val HEALTH_PERMISSIONS: Set<String> = setOf(
+            CORE_STEP_PERMISSION,
+            PERM_DISTANCE,
+            PERM_ACTIVE_CAL,
+            PERM_TOTAL_CAL,
+            PERM_HEART_RATE,
+            PERM_RESTING_HR,
+            PERM_EXERCISE,
+            PERM_SLEEP,
+            PERM_WEIGHT
         )
     }
 
@@ -139,53 +168,237 @@ class PhoneStepBridge(
                 startHardwareSensorIfPermitted()
             }
             val payload = withContext(Dispatchers.IO) {
-                collectBestSteps()
+                collectBestHealthSnapshot()
             }
             emitToWeb(payload)
         }
     }
 
-    private suspend fun collectBestSteps(): JSONObject {
-        val today = LocalDate.now().toString()
-        var hcGranted = false
+    private suspend fun readHealthStepsForRange(
+        client: HealthConnectClient,
+        range: TimeRangeFilter
+    ): Long {
+        val aggregated = try {
+            client.aggregate(
+                AggregateRequest(
+                    metrics = setOf(StepsRecord.COUNT_TOTAL),
+                    timeRangeFilter = range
+                )
+            )[StepsRecord.COUNT_TOTAL]
+        } catch (_: Exception) {
+            null
+        }
+        if (aggregated != null && aggregated > 0L) {
+            return aggregated
+        }
+        val recordsRes = client.readRecords(
+            ReadRecordsRequest(
+                recordType = StepsRecord::class,
+                timeRangeFilter = range
+            )
+        )
+        if (recordsRes.records.isEmpty()) {
+            return aggregated ?: 0L
+        }
+        // Take max per dataOrigin package so OHealth + Google Fit don't double-count
+        val byOriginMax = recordsRes.records
+            .groupBy { it.metadata.dataOrigin.packageName }
+            .values
+            .maxOfOrNull { list -> list.sumOf { it.count } } ?: 0L
+        return maxOf(aggregated ?: 0L, byOriginMax)
+    }
+
+    private suspend fun collectBestHealthSnapshot(): JSONObject {
+        val zone = ZoneId.systemDefault()
+        val localToday = LocalDate.now(zone)
+        val today = localToday.toString()
+        val startOfDay = localToday.atStartOfDay(zone).toInstant()
+        val now = Instant.now()
+        val todayRange = TimeRangeFilter.between(startOfDay, now)
+
+        var hcStepsGranted = false
+        var allHcGranted = false
+        var grantedCount = 0
         var hcSteps = -1L
+        var hcDistanceKm: Double? = null
+        var hcActiveCalories: Int? = null
+        var hcTotalCalories: Int? = null
+        var hcAvgHeartRate: Int? = null
+        var hcMaxHeartRate: Int? = null
+        var hcRestingHeartRate: Int? = null
+        var hcExerciseMinutes: Int? = null
+        var hcSleepHours: Double? = null
+        var hcWeightKg: Double? = null
+        var history7d: JSONArray? = null
         var diagnosticError: String? = null
 
         if (isHealthConnectAvailable()) {
             try {
                 val client = HealthConnectClient.getOrCreate(activity)
                 val granted = client.permissionController.getGrantedPermissions()
-                hcGranted = granted.containsAll(HEALTH_PERMISSIONS)
-                if (hcGranted) {
-                    val zone = ZoneId.systemDefault()
-                    val startOfDay = LocalDate.now().atStartOfDay(zone).toInstant()
-                    val now = Instant.now()
-                    val range = TimeRangeFilter.between(startOfDay, now)
-                    val response = client.aggregate(
-                        AggregateRequest(
-                            metrics = setOf(StepsRecord.COUNT_TOTAL),
-                            timeRangeFilter = range
-                        )
-                    )
-                    val aggregated = response[StepsRecord.COUNT_TOTAL]
-                    hcSteps = if (aggregated != null) {
-                        aggregated
-                    } else {
-                        val recordsRes = client.readRecords(
-                            ReadRecordsRequest(
-                                recordType = StepsRecord::class,
-                                timeRangeFilter = range
-                            )
-                        )
-                        recordsRes.records.sumOf { it.count }
-                    }
+                grantedCount = HEALTH_PERMISSIONS.count { granted.contains(it) }
+                hcStepsGranted = granted.contains(CORE_STEP_PERMISSION)
+                allHcGranted = granted.containsAll(HEALTH_PERMISSIONS)
+
+                if (hcStepsGranted) {
+                    hcSteps = readHealthStepsForRange(client, todayRange)
                     prefs.edit()
                         .putString("hc_date", today)
                         .putLong("last_hc_steps", hcSteps)
                         .apply()
+
+                    // Populate last 7 days for chart consistency
+                    val histArr = JSONArray()
+                    for (daysBack in 6 downTo 1) {
+                        val d = localToday.minusDays(daysBack.toLong())
+                        val dStart = d.atStartOfDay(zone).toInstant()
+                        val dEnd = d.plusDays(1).atStartOfDay(zone).toInstant()
+                        val dSteps = try {
+                            readHealthStepsForRange(client, TimeRangeFilter.between(dStart, dEnd))
+                        } catch (_: Exception) {
+                            -1L
+                        }
+                        if (dSteps >= 0L) {
+                            histArr.put(JSONObject().apply {
+                                put("date", d.toString())
+                                put("steps", dSteps)
+                            })
+                        }
+                    }
+                    if (histArr.length() > 0) history7d = histArr
+                }
+
+                if (granted.contains(PERM_DISTANCE)) {
+                    hcDistanceKm = try {
+                        val distAgg = client.aggregate(
+                            AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), todayRange)
+                        )[DistanceRecord.DISTANCE_TOTAL]?.inMeters
+                        val meters = if (distAgg != null && distAgg > 0.0) {
+                            distAgg
+                        } else {
+                            val recs = client.readRecords(ReadRecordsRequest(DistanceRecord::class, todayRange)).records
+                            recs.groupBy { it.metadata.dataOrigin.packageName }
+                                .values
+                                .maxOfOrNull { list -> list.sumOf { it.distance.inMeters } } ?: 0.0
+                        }
+                        ((meters / 1000.0) * 100.0).roundToInt() / 100.0
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                if (granted.contains(PERM_ACTIVE_CAL)) {
+                    hcActiveCalories = try {
+                        val calAgg = client.aggregate(
+                            AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), todayRange)
+                        )[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
+                        val kcal = if (calAgg != null && calAgg > 0.0) {
+                            calAgg
+                        } else {
+                            val recs = client.readRecords(ReadRecordsRequest(ActiveCaloriesBurnedRecord::class, todayRange)).records
+                            recs.groupBy { it.metadata.dataOrigin.packageName }
+                                .values
+                                .maxOfOrNull { list -> list.sumOf { it.energy.inKilocalories } } ?: 0.0
+                        }
+                        if (kcal > 0.0) kcal.roundToInt() else null
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                if (granted.contains(PERM_TOTAL_CAL)) {
+                    hcTotalCalories = try {
+                        val tot = client.aggregate(
+                            AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), todayRange)
+                        )[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories
+                        if (tot != null && tot > 0.0) tot.roundToInt() else null
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                if (granted.contains(PERM_HEART_RATE)) {
+                    try {
+                        val hrAgg = client.aggregate(
+                            AggregateRequest(
+                                setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MAX),
+                                todayRange
+                            )
+                        )
+                        val avgBpm = hrAgg[HeartRateRecord.BPM_AVG]
+                        val maxBpm = hrAgg[HeartRateRecord.BPM_MAX]
+                        if (avgBpm != null && avgBpm > 0L) {
+                            hcAvgHeartRate = avgBpm.toInt()
+                            hcMaxHeartRate = maxBpm?.toInt()
+                        } else {
+                            val recs = client.readRecords(ReadRecordsRequest(HeartRateRecord::class, todayRange)).records
+                            val samples = recs.flatMap { it.samples }.map { it.beatsPerMinute }
+                            if (samples.isNotEmpty()) {
+                                hcAvgHeartRate = samples.average().roundToInt()
+                                hcMaxHeartRate = samples.maxOrNull()?.toInt()
+                            }
+                        }
+                    } catch (_: Exception) {
+                        // Ignore optional heart rate error
+                    }
+                }
+
+                if (granted.contains(PERM_RESTING_HR)) {
+                    hcRestingHeartRate = try {
+                        val rhrRange = TimeRangeFilter.between(localToday.minusDays(2).atStartOfDay(zone).toInstant(), now)
+                        val rhrAgg = client.aggregate(
+                            AggregateRequest(setOf(RestingHeartRateRecord.BPM_AVG), rhrRange)
+                        )[RestingHeartRateRecord.BPM_AVG]
+                        if (rhrAgg != null && rhrAgg > 0L) {
+                            rhrAgg.toInt()
+                        } else {
+                            val recs = client.readRecords(ReadRecordsRequest(RestingHeartRateRecord::class, rhrRange)).records
+                            recs.maxByOrNull { it.time }?.beatsPerMinute?.toInt()
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                if (granted.contains(PERM_EXERCISE)) {
+                    hcExerciseMinutes = try {
+                        val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, todayRange)).records
+                        val mins = sessions.sumOf { rec ->
+                            Duration.between(rec.startTime, rec.endTime).toMinutes().coerceAtLeast(0L)
+                        }.toInt()
+                        if (mins > 0 || sessions.isNotEmpty()) mins else null
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                if (granted.contains(PERM_SLEEP)) {
+                    hcSleepHours = try {
+                        val sleepStartWindow = localToday.minusDays(1).atTime(16, 0).atZone(zone).toInstant()
+                        val sessions = client.readRecords(
+                            ReadRecordsRequest(SleepSessionRecord::class, TimeRangeFilter.between(sleepStartWindow, now))
+                        ).records.filter { it.endTime.isAfter(startOfDay.minus(Duration.ofHours(2))) }
+                        val mins = sessions.sumOf { rec ->
+                            Duration.between(rec.startTime, rec.endTime).toMinutes().coerceAtLeast(0L)
+                        }
+                        if (mins > 0L) ((mins / 60.0) * 10.0).roundToInt() / 10.0 else null
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                if (granted.contains(PERM_WEIGHT)) {
+                    hcWeightKg = try {
+                        val wRange = TimeRangeFilter.between(localToday.minusDays(30).atStartOfDay(zone).toInstant(), now)
+                        val recs = client.readRecords(ReadRecordsRequest(WeightRecord::class, wRange)).records
+                        val latest = recs.maxByOrNull { it.time }
+                        latest?.let { (it.weight.inKilograms * 10.0).roundToInt() / 10.0 }
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
             } catch (e: Exception) {
-                diagnosticError = e.message?.take(120)
+                diagnosticError = e.message?.take(140)
             }
         }
 
@@ -197,7 +410,7 @@ class PhoneStepBridge(
 
         val finalSteps: Long
         val source: String
-        if (hcGranted && hcSteps >= 0L) {
+        if (hcStepsGranted && hcSteps >= 0L) {
             finalSteps = maxOf(hcSteps, hwSteps)
             source = if (hwSteps > hcSteps) "hardware-step-counter" else "health-connect"
         } else if (hasActivityPermission() && stepSensor != null) {
@@ -208,22 +421,51 @@ class PhoneStepBridge(
             source = "permission-needed"
         }
 
-        return buildStatusJson(
+        val json = buildStatusJson(
             steps = finalSteps,
             source = source,
-            hcGranted = hcGranted,
+            hcGranted = hcStepsGranted,
+            allHealthPermissionsGranted = allHcGranted,
+            grantedMetricsCount = grantedCount,
             hcSteps = hcSteps,
             hwSteps = hwSteps,
+            hcDistanceKm = hcDistanceKm,
+            hcActiveCalories = hcActiveCalories,
+            hcTotalCalories = hcTotalCalories,
+            hcAvgHeartRate = hcAvgHeartRate,
+            hcMaxHeartRate = hcMaxHeartRate,
+            hcRestingHeartRate = hcRestingHeartRate,
+            hcExerciseMinutes = hcExerciseMinutes,
+            hcSleepHours = hcSleepHours,
+            hcWeightKg = hcWeightKg,
+            history7d = history7d,
             diagnosticError = diagnosticError
         )
+        prefs.edit()
+            .putString("last_health_date", today)
+            .putString("last_health_json", json.toString())
+            .apply()
+        return json
     }
 
     private fun buildStatusJson(
         steps: Long,
         source: String,
         hcGranted: Boolean,
+        allHealthPermissionsGranted: Boolean = false,
+        grantedMetricsCount: Int = if (hcGranted) 1 else 0,
         hcSteps: Long = -1L,
         hwSteps: Long = -1L,
+        hcDistanceKm: Double? = null,
+        hcActiveCalories: Int? = null,
+        hcTotalCalories: Int? = null,
+        hcAvgHeartRate: Int? = null,
+        hcMaxHeartRate: Int? = null,
+        hcRestingHeartRate: Int? = null,
+        hcExerciseMinutes: Int? = null,
+        hcSleepHours: Double? = null,
+        hcWeightKg: Double? = null,
+        history7d: JSONArray? = null,
         diagnosticError: String? = null
     ): JSONObject {
         val today = LocalDate.now().toString()
@@ -237,11 +479,24 @@ class PhoneStepBridge(
             put("healthConnectAvailable", isHealthConnectAvailable())
             put("healthConnectStatus", getHealthConnectStatusString())
             put("healthConnectGranted", hcGranted)
+            put("allHealthPermissionsGranted", allHealthPermissionsGranted)
+            put("grantedMetricsCount", grantedMetricsCount)
+            put("totalHealthPermissionsCount", HEALTH_PERMISSIONS.size)
             put("hcSteps", resolvedHc)
             put("hwSteps", resolvedHw)
             put("activityPermissionGranted", hasActivityPermission())
             put("hardwareSensorAvailable", stepSensor != null)
             put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
+            hcDistanceKm?.let { put("hcDistanceKm", it) }
+            hcActiveCalories?.let { put("hcActiveCalories", it) }
+            hcTotalCalories?.let { put("hcTotalCalories", it) }
+            hcAvgHeartRate?.let { put("hcAvgHeartRate", it) }
+            hcMaxHeartRate?.let { put("hcMaxHeartRate", it) }
+            hcRestingHeartRate?.let { put("hcRestingHeartRate", it) }
+            hcExerciseMinutes?.let { put("hcExerciseMinutes", it) }
+            hcSleepHours?.let { put("hcSleepHours", it) }
+            hcWeightKg?.let { put("hcWeightKg", it) }
+            history7d?.let { put("history7d", it) }
             if (!diagnosticError.isNullOrBlank()) {
                 put("diagnosticError", diagnosticError)
             }
@@ -252,7 +507,7 @@ class PhoneStepBridge(
         val jsonStr = payload.toString()
         activity.runOnUiThread {
             webView.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('nativePhoneSteps', { detail: $jsonStr }));",
+                "(function(){var d=$jsonStr;window.dispatchEvent(new CustomEvent('nativePhoneSteps',{detail:d}));window.dispatchEvent(new CustomEvent('nativeHealthMetrics',{detail:d}));})();",
                 null
             )
         }
@@ -261,6 +516,11 @@ class PhoneStepBridge(
     @JavascriptInterface
     fun getStepStatusJson(): String {
         val today = LocalDate.now().toString()
+        val cachedDate = prefs.getString("last_health_date", null)
+        val cachedJson = if (cachedDate == today) prefs.getString("last_health_json", null) else null
+        if (!cachedJson.isNullOrBlank()) {
+            return cachedJson
+        }
         val hwSteps = if (prefs.getString("date", null) == today) prefs.getLong("daily_steps", 0L) else 0L
         val hcSteps = if (prefs.getString("hc_date", null) == today) prefs.getLong("last_hc_steps", -1L) else -1L
         val canReadHw = hasActivityPermission() && stepSensor != null
@@ -287,6 +547,9 @@ class PhoneStepBridge(
     }
 
     @JavascriptInterface
+    fun getHealthSummaryJson(): String = getStepStatusJson()
+
+    @JavascriptInterface
     fun requestStepPermissions() {
         activity.runOnUiThread {
             activity.requestAllStepPermissions(fromUserTap = true)
@@ -302,6 +565,11 @@ class PhoneStepBridge(
 
     @JavascriptInterface
     fun refreshStepsNow() {
+        refreshStepsAsync()
+    }
+
+    @JavascriptInterface
+    fun refreshHealthNow() {
         refreshStepsAsync()
     }
 

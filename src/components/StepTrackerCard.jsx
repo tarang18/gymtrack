@@ -20,18 +20,21 @@ import { getLocalDateString } from '../utils/dateUtils';
 import { AnimatedCounter } from './MotionPrimitives';
 import { launchSunriseConfetti, showSunriseToast } from '../utils/celebrate';
 
-function buildStepSnapshot(prev, steps, goal, strideM, source) {
+function buildStepSnapshot(prev, steps, goal, strideM, source, overrides = {}) {
   const safeSteps = Math.max(0, parseInt(steps, 10) || 0);
   const safeGoal = Math.max(500, parseInt(goal ?? prev?.goal, 10) || 10000);
   const today = getLocalDateString();
+  const estDist = parseFloat(((safeSteps * strideM) / 1000).toFixed(2));
+  const estCal = Math.round(safeSteps * 0.04);
+  const estMin = Math.round(safeSteps / 110);
   return {
     ...prev,
     date: today,
     steps: safeSteps,
     goal: safeGoal,
-    distanceKm: parseFloat(((safeSteps * strideM) / 1000).toFixed(2)),
-    caloriesBurned: Math.round(safeSteps * 0.04),
-    activeMinutes: Math.round(safeSteps / 110),
+    distanceKm: typeof overrides.distanceKm === 'number' && overrides.distanceKm > 0 ? Math.max(overrides.distanceKm, estDist) : estDist,
+    caloriesBurned: typeof overrides.caloriesBurned === 'number' && overrides.caloriesBurned > 0 ? Math.max(overrides.caloriesBurned, estCal) : estCal,
+    activeMinutes: typeof overrides.activeMinutes === 'number' && overrides.activeMinutes > 0 ? Math.max(overrides.activeMinutes, estMin) : estMin,
     source: source || prev?.source || 'pedometer'
   };
 }
@@ -112,6 +115,9 @@ export default function StepTrackerCard({
     }
   }, [commitStepsUpdate, strideM]);
 
+  const lastAppliedNativeSigRef = useRef('');
+  const lastHistorySigRef = useRef('');
+
   // 1.5 Native Android Health Connect & OnePlus Hardware Step Counter Bridge
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -119,6 +125,38 @@ export default function StepTrackerCard({
     const applyNativeSteps = (detail) => {
       if (!detail || !detail.isNativeAndroid) return;
       setNativeBridgeState(detail);
+
+      // Merge 7-day Health Connect step history into stepLogs
+      if (Array.isArray(detail.history7d) && detail.history7d.length > 0 && setStepLogs) {
+        const histSig = JSON.stringify(detail.history7d);
+        if (histSig !== lastHistorySigRef.current) {
+          lastHistorySigRef.current = histSig;
+          const safeGoal = todayStepsRef.current?.goal || 10000;
+          setStepLogs((prevLogs) => {
+            const byDate = new Map((prevLogs || []).map((l) => [l.date, l]));
+            let changed = false;
+            for (const row of detail.history7d) {
+              if (!row?.date || typeof row.steps !== 'number' || row.steps < 0) continue;
+              const existing = byDate.get(row.date);
+              if (!existing || (row.steps > Number(existing.steps || 0))) {
+                byDate.set(row.date, {
+                  date: row.date,
+                  steps: row.steps,
+                  goal: existing?.goal || safeGoal,
+                  distanceKm: parseFloat(((row.steps * strideM) / 1000).toFixed(2)),
+                  caloriesBurned: Math.round(row.steps * 0.04),
+                  activeMinutes: Math.round(row.steps / 110),
+                  source: 'health-connect'
+                });
+                changed = true;
+              }
+            }
+            if (!changed) return prevLogs;
+            return Array.from(byDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+          });
+        }
+      }
+
       if (typeof detail.steps === 'number' && detail.steps >= 0) {
         const today = getLocalDateString();
         const prev = todayStepsRef.current;
@@ -128,16 +166,34 @@ export default function StepTrackerCard({
         if (detail.steps === 0 && prevSteps > 0 && sameDay && !detail.healthConnectGranted) {
           return;
         }
-        // Preserve manual/live higher counts on the same day unless new reading advances or rolls over
-        if (sameDay && detail.steps <= prevSteps && prevSteps > 0) {
+        const nextSteps = sameDay && prevSteps > detail.steps ? prevSteps : detail.steps;
+        const nextDist = typeof detail.hcDistanceKm === 'number' && detail.hcDistanceKm > 0 ? detail.hcDistanceKm : null;
+        const nextCal = typeof detail.hcActiveCalories === 'number' && detail.hcActiveCalories > 0 ? detail.hcActiveCalories : null;
+        const nextMin = typeof detail.hcExerciseMinutes === 'number' && detail.hcExerciseMinutes > 0 ? detail.hcExerciseMinutes : null;
+        const nextSig = `${today}|${nextSteps}|${nextDist ?? ''}|${nextCal ?? ''}|${nextMin ?? ''}|${detail.source || ''}`;
+
+        // Avoid redundant sync/state churn when live polling returns identical values
+        if (
+          sameDay &&
+          nextSteps === prevSteps &&
+          (nextSig === lastAppliedNativeSigRef.current ||
+            (!nextDist && !nextCal && !nextMin && prev?.source === (detail.source || 'health-connect')))
+        ) {
           return;
         }
+        lastAppliedNativeSigRef.current = nextSig;
+
         const updated = buildStepSnapshot(
           prev,
-          detail.steps,
+          nextSteps,
           prev?.goal || 10000,
           strideM,
-          detail.source || 'health-connect'
+          detail.source || 'health-connect',
+          {
+            distanceKm: nextDist,
+            caloriesBurned: nextCal,
+            activeMinutes: nextMin
+          }
         );
         setTodaySteps(updated);
         apiSyncSteps(updated);
@@ -147,7 +203,7 @@ export default function StepTrackerCard({
             updated
           ]);
         }
-        if (detail.steps > 0) {
+        if (detail.steps > prevSteps && detail.steps > 0) {
           setRecentStepPulse(true);
           setTimeout(() => setRecentStepPulse(false), 320);
         }
@@ -522,10 +578,12 @@ export default function StepTrackerCard({
           nativeBridgeState?.isNativeAndroid &&
           (nativeBridgeState.source === 'permission-needed' ||
             nativeBridgeState.activityPermissionGranted === false ||
-            (nativeBridgeState.healthConnectAvailable && nativeBridgeState.healthConnectGranted === false));
+            (nativeBridgeState.healthConnectAvailable && nativeBridgeState.healthConnectGranted === false) ||
+            (nativeBridgeState.healthConnectAvailable && nativeBridgeState.allHealthPermissionsGranted === false));
         const nativeNeedsHcUpdate =
           nativeBridgeState?.isNativeAndroid &&
           nativeBridgeState.healthConnectStatus === 'update_required';
+        const nativeErr = nativeBridgeState?.isNativeAndroid ? nativeBridgeState.diagnosticError : '';
         const nativeHcZero =
           nativeBridgeState?.isNativeAndroid &&
           nativeBridgeState.healthConnectGranted === true &&
@@ -533,6 +591,7 @@ export default function StepTrackerCard({
           currentSteps === 0;
         const showBanner = Boolean(
           syncNotice ||
+            nativeErr ||
             nativeNeedsPerms ||
             nativeNeedsHcUpdate ||
             nativeHcZero ||
@@ -549,12 +608,15 @@ export default function StepTrackerCard({
           >
             <span className="leading-snug">
               {syncNotice ||
+                nativeErr ||
                 (nativeNeedsHcUpdate
-                  ? 'Update or install Android Health Connect to sync phone steps automatically.'
+                  ? 'Update or install Android Health Connect to sync phone health & steps automatically.'
                   : nativeNeedsPerms
-                  ? 'Grant Physical Activity & Health Connect permissions to read phone steps automatically.'
+                  ? nativeBridgeState.healthConnectGranted
+                    ? 'Grant remaining Health Connect permissions (Heart Rate, Calories, Sleep) for full auto-sync.'
+                    : 'Grant Physical Activity & Health Connect permissions to fetch phone steps & health data automatically.'
                   : nativeHcZero
-                  ? 'Health Connect has 0 steps today — connect Google Fit / OHealth in Health Connect.'
+                  ? 'Health Connect has 0 steps today — open Health Connect and ensure OHealth / Google Fit writes steps.'
                   : sensorStatus === 'needs_tap'
                   ? 'Tap Enable to stream live walking steps from your phone motion sensor.'
                   : 'Motion access blocked. Enable Motion in browser settings or use Phone Health Sync.')}
@@ -562,7 +624,7 @@ export default function StepTrackerCard({
             {!syncNotice && (
               <button
                 onClick={
-                  nativeNeedsHcUpdate || nativeNeedsPerms
+                  nativeNeedsHcUpdate || nativeNeedsPerms || nativeErr
                     ? () => window.TribeAndroidBridge?.requestStepPermissions()
                     : nativeHcZero
                     ? () =>
@@ -577,7 +639,7 @@ export default function StepTrackerCard({
               >
                 {nativeNeedsHcUpdate
                   ? 'Update'
-                  : nativeNeedsPerms || sensorStatus === 'needs_tap'
+                  : nativeNeedsPerms || nativeErr || sensorStatus === 'needs_tap'
                   ? 'Enable'
                   : nativeHcZero
                   ? 'Health'

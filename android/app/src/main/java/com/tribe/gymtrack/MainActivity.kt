@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
     private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
     private var loadedFallback = false
     private var hasPromptedHealthPermission = false
+    private var pendingHealthUserTap = false
     private var pendingGoogleTicket: String? = null
     private var pendingGoogleError: String? = null
     private var pendingSpotifyStatus: String? = null
@@ -58,16 +59,23 @@ class MainActivity : AppCompatActivity() {
     private val activityPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        val wasUserTap = pendingHealthUserTap
+        pendingHealthUserTap = false
         if (granted) {
             stepBridge.startHardwareSensorIfPermitted()
         }
-        requestHealthConnectIfAvailable()
+        requestHealthConnectIfAvailable(fromUserTap = wasUserTap)
         stepBridge.refreshStepsAsync()
     }
 
     private val healthPermissionLauncher = registerForActivityResult(
         PermissionController.createRequestPermissionResultContract()
-    ) {
+    ) { grantedPerms ->
+        val wasUserTap = pendingHealthUserTap
+        pendingHealthUserTap = false
+        if (wasUserTap && grantedPerms.isEmpty()) {
+            openHealthConnectSettingsOrStore()
+        }
         stepBridge.refreshStepsAsync()
     }
 
@@ -296,6 +304,7 @@ class MainActivity : AppCompatActivity() {
 
     fun requestAllStepPermissions(fromUserTap: Boolean = false) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !stepBridge.hasActivityPermission()) {
+            pendingHealthUserTap = fromUserTap
             activityPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
             return
         }
@@ -324,6 +333,7 @@ class MainActivity : AppCompatActivity() {
                         openHealthConnectSettingsOrStore()
                     } else {
                         hasPromptedHealthPermission = true
+                        pendingHealthUserTap = fromUserTap
                         healthPermissionLauncher.launch(PhoneStepBridge.HEALTH_PERMISSIONS)
                     }
                 } else {
@@ -351,11 +361,23 @@ class MainActivity : AppCompatActivity() {
                 // Fallback below
             }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            try {
+                startActivity(
+                    Intent(android.health.connect.HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS).apply {
+                        putExtra(Intent.EXTRA_PACKAGE_NAME, packageName)
+                    }
+                )
+                return
+            } catch (_: Exception) {
+                // Fallback to general Health Connect settings below
+            }
+        }
         try {
             startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
             return
         } catch (_: Exception) {
-            // Fallback for Android 14+ or app permissions
+            // Fallback for app permissions
         }
         try {
             startActivity(
