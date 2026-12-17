@@ -105,6 +105,7 @@ export default function App() {
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
+  const [apkUpdate, setApkUpdate] = useState(null);
   const [profileModalState, setProfileModalState] = useState({ isOpen: false, mode: 'list' });
   const [accountModalState, setAccountModalState] = useState({ isOpen: false, tab: 'account' });
   const [accountSession, setAccountSession] = useState(() => getStoredAccountSession());
@@ -600,14 +601,13 @@ export default function App() {
       return () => window.removeEventListener('online', goLiveWhenOnline);
     }
 
-    if (!host.endsWith('github.io')) return;
+    if (!host.endsWith('github.io') && !host.endsWith('workers.dev') && !host.endsWith('vercel.app')) return;
     const currentScript = document.querySelector('script[src*="assets/index-"]')?.getAttribute('src') || '';
     const currentHash = currentScript.match(/assets\/index-([a-zA-Z0-9_-]+)\.js/)?.[1];
-    if (!currentHash) return;
 
     let updating = false;
     const checkOtaUpdate = async () => {
-      if (updating || activeWorkoutRef.current || syncTimerRef.current) return;
+      if (updating || !currentHash || activeWorkoutRef.current || syncTimerRef.current) return;
       try {
         const res = await fetch(`${window.location.pathname}index.html?_ota=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
@@ -623,8 +623,62 @@ export default function App() {
       }
     };
 
+    const checkNativeApkUpdate = async () => {
+      if (!window.TribeAndroidBridge) return;
+      try {
+        let installedCode = window.TribeAndroidBridge.getHealthSummaryJson ? 6 : 5;
+        if (window.TribeAndroidBridge.getAppVersionJson) {
+          const parsed = JSON.parse(window.TribeAndroidBridge.getAppVersionJson());
+          if (parsed?.versionCode) installedCode = Number(parsed.versionCode);
+        }
+        const res = await fetch(`${window.location.pathname}app-version.json?_t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const remote = await res.json().catch(() => null);
+        if (remote && Number(remote.versionCode || 0) > installedCode && remote.apkUrl) {
+          setApkUpdate((prev) => {
+            if (prev?.dismissed && prev?.versionCode === remote.versionCode) return prev;
+            return {
+              available: true,
+              versionCode: Number(remote.versionCode),
+              versionName: remote.versionName || 'latest',
+              apkUrl: remote.apkUrl,
+              notes: remote.notes || 'New Android app update ready.',
+              progress: prev?.progress || 0,
+              status: prev?.status || 'idle',
+              statusMsg: prev?.statusMsg || '',
+              dismissed: false
+            };
+          });
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    const onApkProgress = (ev) => {
+      const d = ev?.detail;
+      if (!d) return;
+      setApkUpdate((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: d.status || prev.status,
+              progress: typeof d.progress === 'number' ? d.progress : prev.progress,
+              statusMsg: d.message || prev.statusMsg
+            }
+          : prev
+      );
+    };
+
+    window.addEventListener('nativeApkUpdateProgress', onApkProgress);
+    checkOtaUpdate();
+    checkNativeApkUpdate();
+
     const onVisible = () => {
-      if (document.visibilityState === 'visible') checkOtaUpdate();
+      if (document.visibilityState === 'visible') {
+        checkOtaUpdate();
+        checkNativeApkUpdate();
+      }
     };
     window.addEventListener('focus', onVisible);
     document.addEventListener('visibilitychange', onVisible);
@@ -633,6 +687,7 @@ export default function App() {
     }, 60000);
 
     return () => {
+      window.removeEventListener('nativeApkUpdateProgress', onApkProgress);
       window.removeEventListener('focus', onVisible);
       document.removeEventListener('visibilitychange', onVisible);
       clearInterval(otaTimer);
@@ -1132,6 +1187,51 @@ export default function App() {
       {isApplyingUpdate && (
         <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
           New TRIBE update found — updating automatically...
+        </div>
+      )}
+      {apkUpdate?.available && !apkUpdate?.dismissed && (
+        <div className="relative z-[95] w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(10px,env(safe-area-inset-top))]">
+          <div className="rounded-2xl bg-[#16151a] text-white border border-[#ff5a1f]/40 px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-condensed font-black uppercase tracking-wider text-[#ff5a1f]">
+                TRIBE APK Update v{apkUpdate.versionName}
+              </div>
+              <p className="text-[10px] font-mono text-white/80 truncate">
+                {apkUpdate.statusMsg || apkUpdate.notes}
+              </p>
+              {apkUpdate.status === 'downloading' && (
+                <div className="mt-1.5 h-1 w-full rounded-full bg-white/15 overflow-hidden">
+                  <div
+                    className="h-full bg-[#ff5a1f] transition-all duration-200"
+                    style={{ width: `${apkUpdate.progress || 10}%` }}
+                  />
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={apkUpdate.status === 'downloading'}
+                onClick={() => {
+                  if (window.TribeAndroidBridge?.downloadAndInstallApkUpdate) {
+                    window.TribeAndroidBridge.downloadAndInstallApkUpdate(apkUpdate.apkUrl);
+                  } else {
+                    window.location.href = apkUpdate.apkUrl;
+                  }
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] disabled:opacity-60 text-white text-[10px] font-condensed font-black uppercase tracking-wider"
+              >
+                {apkUpdate.status === 'downloading' ? `${apkUpdate.progress || 0}%` : 'Update Now'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setApkUpdate((prev) => (prev ? { ...prev, dismissed: true } : null))}
+                className="px-2 py-1.5 rounded-xl bg-white/10 text-white/75 hover:text-white text-[10px] font-mono"
+              >
+                Later
+              </button>
+            </div>
+          </div>
         </div>
       )}
       

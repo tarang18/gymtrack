@@ -2,15 +2,20 @@ package com.tribe.gymtrack
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -31,6 +36,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -578,6 +587,147 @@ class PhoneStepBridge(
         val isDark = mode == "dark"
         activity.runOnUiThread {
             activity.applyThemeBars(isDark)
+        }
+    }
+
+    @JavascriptInterface
+    fun getAppVersionJson(): String {
+        return try {
+            val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
+            JSONObject().apply {
+                put("versionCode", PackageInfoCompat.getLongVersionCode(pInfo))
+                put("versionName", pInfo.versionName ?: "1.4.2")
+                put("packageName", activity.packageName)
+                put("supportsNativeApkUpdate", true)
+            }.toString()
+        } catch (_: Exception) {
+            JSONObject().apply {
+                put("versionCode", 7L)
+                put("versionName", "1.4.2")
+                put("supportsNativeApkUpdate", true)
+            }.toString()
+        }
+    }
+
+    private fun emitApkUpdateEvent(status: String, progress: Int = 0, message: String = "") {
+        val payload = JSONObject().apply {
+            put("status", status)
+            put("progress", progress)
+            if (message.isNotBlank()) put("message", message)
+        }.toString()
+        activity.runOnUiThread {
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('nativeApkUpdateProgress',{detail:$payload}));",
+                null
+            )
+        }
+    }
+
+    @JavascriptInterface
+    fun downloadAndInstallApkUpdate(apkUrl: String?) {
+        val target = (apkUrl ?: "").trim().ifBlank {
+            "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk"
+        }
+        if (!target.startsWith("https://github.com/tarang18/gymtrack/")) {
+            emitApkUpdateEvent("error", 0, "Invalid update source.")
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
+            emitApkUpdateEvent("permission_required", 0, "Allow TRIBE to install updates in Android Settings, then tap Update Now again.")
+            activity.runOnUiThread {
+                try {
+                    activity.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${activity.packageName}")
+                        )
+                    )
+                } catch (_: Exception) {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+                }
+            }
+            return
+        }
+
+        scope.launch {
+            emitApkUpdateEvent("downloading", 5, "Downloading TRIBE update...")
+            val downloadedFile = withContext(Dispatchers.IO) {
+                try {
+                    val outDir = File(activity.cacheDir, "updates").apply { mkdirs() }
+                    val outFile = File(outDir, "tribe-update.apk")
+                    var currentUrl = target
+                    var conn: HttpURLConnection? = null
+                    for (hop in 0 until 6) {
+                        val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                            instanceFollowRedirects = false
+                            connectTimeout = 20000
+                            readTimeout = 45000
+                            setRequestProperty("User-Agent", "TribeGymTrack-Android")
+                        }
+                        val code = c.responseCode
+                        if (code in 300..399) {
+                            val loc = c.getHeaderField("Location")
+                            c.disconnect()
+                            if (loc.isNullOrBlank()) throw IllegalStateException("Empty redirect location")
+                            currentUrl = URL(URL(currentUrl), loc).toString()
+                            continue
+                        }
+                        conn = c
+                        break
+                    }
+                    val activeConn = conn ?: throw IllegalStateException("Too many redirects")
+                    try {
+                        if (activeConn.responseCode !in 200..299) {
+                            throw IllegalStateException("HTTP ${activeConn.responseCode}")
+                        }
+                        val totalBytes = activeConn.contentLengthLong
+                        var readSoFar = 0L
+                        var lastPct = -1
+                        val buf = ByteArray(16384)
+                        activeConn.inputStream.use { input ->
+                            FileOutputStream(outFile).use { output ->
+                                while (true) {
+                                    val count = input.read(buf)
+                                    if (count <= 0) break
+                                    output.write(buf, 0, count)
+                                    readSoFar += count
+                                    if (totalBytes > 0L) {
+                                        val pct = ((readSoFar * 100L) / totalBytes).toInt().coerceIn(5, 99)
+                                        if (pct != lastPct && (pct - lastPct >= 5 || pct >= 99)) {
+                                            lastPct = pct
+                                            emitApkUpdateEvent("downloading", pct, "Downloading update ($pct%)...")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        outFile
+                    } finally {
+                        activeConn.disconnect()
+                    }
+                } catch (e: Exception) {
+                    emitApkUpdateEvent("error", 0, e.message?.take(100) ?: "Download failed.")
+                    null
+                }
+            } ?: return@launch
+
+            withContext(Dispatchers.Main) {
+                try {
+                    emitApkUpdateEvent("installing", 100, "Opening Android Installer...")
+                    val uri = FileProvider.getUriForFile(
+                        activity,
+                        "${activity.packageName}.fileprovider",
+                        downloadedFile
+                    )
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    activity.startActivity(installIntent)
+                } catch (e: Exception) {
+                    emitApkUpdateEvent("error", 0, e.message?.take(100) ?: "Could not launch installer.")
+                }
+            }
         }
     }
 }
