@@ -2,28 +2,51 @@ import { useState, useEffect, useCallback } from 'react';
 
 const THEME_STORAGE_KEY = 'gymtrack_theme';
 const THEME_EVENT = 'tribe-theme-changed';
+const SYSTEM_THEME_EVENT = 'tribe-system-theme';
+
+function normalizeThemeMode(raw) {
+  if (raw === 'dark' || raw === 'light') return raw;
+  if (raw === 'system' || raw === 'auto') return 'system';
+  return 'system';
+}
+
+export function isPhoneSystemDark() {
+  if (typeof window === 'undefined') return false;
+  if (typeof window.__tribeNativeSystemDark === 'boolean') {
+    return window.__tribeNativeSystemDark;
+  }
+  try {
+    const nativeMode = window.TribeAndroidBridge?.getSystemTheme?.();
+    if (nativeMode === 'dark') return true;
+    if (nativeMode === 'light') return false;
+  } catch {
+    // Fallback to CSS media query below
+  }
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  return false;
+}
 
 export function getStoredThemeMode() {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'system';
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    return raw === 'dark' || raw === 'system' || raw === 'light' ? raw : 'light';
+    return normalizeThemeMode(raw);
   } catch {
-    return 'light';
+    return 'system';
   }
 }
 
 export function resolveEffectiveTheme(mode = getStoredThemeMode()) {
-  if (mode === 'dark') return 'dark';
-  if (mode === 'light') return 'light';
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  return 'light';
+  const safeMode = normalizeThemeMode(mode);
+  if (safeMode === 'dark') return 'dark';
+  if (safeMode === 'light') return 'light';
+  return isPhoneSystemDark() ? 'dark' : 'light';
 }
 
 export function applyThemeMode(mode = getStoredThemeMode(), { persist = true } = {}) {
-  const safeMode = mode === 'dark' || mode === 'system' ? mode : 'light';
+  const safeMode = normalizeThemeMode(mode);
   const resolved = resolveEffectiveTheme(safeMode);
   const isDark = resolved === 'dark';
 
@@ -38,6 +61,7 @@ export function applyThemeMode(mode = getStoredThemeMode(), { persist = true } =
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
     root.dataset.theme = resolved;
+    root.dataset.themeMode = safeMode;
     root.style.colorScheme = resolved;
 
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -51,7 +75,9 @@ export function applyThemeMode(mode = getStoredThemeMode(), { persist = true } =
       // Optional Android native bar sync
     }
 
-    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { mode: safeMode, resolved } }));
+    window.dispatchEvent(new CustomEvent(THEME_EVENT, {
+      detail: { mode: safeMode, resolved, systemIsDark: isPhoneSystemDark() }
+    }));
   }
 
   return resolved;
@@ -60,46 +86,78 @@ export function applyThemeMode(mode = getStoredThemeMode(), { persist = true } =
 export function useAppTheme() {
   const [themeMode, setModeState] = useState(() => getStoredThemeMode());
   const [resolvedTheme, setResolvedTheme] = useState(() => resolveEffectiveTheme(getStoredThemeMode()));
+  const [systemIsDark, setSystemIsDark] = useState(() => isPhoneSystemDark());
 
   useEffect(() => {
-    const sync = () => {
+    const syncAll = () => {
       const m = getStoredThemeMode();
+      const sysDark = isPhoneSystemDark();
       setModeState(m);
-      setResolvedTheme(resolveEffectiveTheme(m));
+      setSystemIsDark(sysDark);
+      const nextResolved = applyThemeMode(m, { persist: false });
+      setResolvedTheme(nextResolved);
     };
 
     const onThemeEvent = (e) => {
       if (e?.detail?.mode) setModeState(e.detail.mode);
+      if (typeof e?.detail?.systemIsDark === 'boolean') setSystemIsDark(e.detail.systemIsDark);
       if (e?.detail?.resolved) setResolvedTheme(e.detail.resolved);
-      else sync();
+      else syncAll();
+    };
+
+    const onNativeSystemTheme = (e) => {
+      if (typeof e?.detail?.isDark === 'boolean') {
+        window.__tribeNativeSystemDark = e.detail.isDark;
+      }
+      syncAll();
+    };
+
+    const onMediaChange = () => {
+      syncAll();
+    };
+
+    const onForeground = () => {
+      if (document.visibilityState === 'visible') {
+        syncAll();
+      }
     };
 
     window.addEventListener(THEME_EVENT, onThemeEvent);
+    window.addEventListener(SYSTEM_THEME_EVENT, onNativeSystemTheme);
+    window.addEventListener('focus', onForeground);
+    document.addEventListener('visibilitychange', onForeground);
 
     const mq =
       typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-color-scheme: dark)')
         : null;
-    const onMediaChange = () => {
-      if (getStoredThemeMode() === 'system') {
-        const nextResolved = applyThemeMode('system', { persist: false });
-        setResolvedTheme(nextResolved);
-      }
-    };
-    mq?.addEventListener?.('change', onMediaChange);
+    if (mq?.addEventListener) {
+      mq.addEventListener('change', onMediaChange);
+    } else if (mq?.addListener) {
+      mq.addListener(onMediaChange);
+    }
 
     // Ensure DOM and native Android bridge reflect initial mode on mount
     applyThemeMode(getStoredThemeMode(), { persist: false });
 
     return () => {
       window.removeEventListener(THEME_EVENT, onThemeEvent);
-      mq?.removeEventListener?.('change', onMediaChange);
+      window.removeEventListener(SYSTEM_THEME_EVENT, onNativeSystemTheme);
+      window.removeEventListener('focus', onForeground);
+      document.removeEventListener('visibilitychange', onForeground);
+      if (mq?.removeEventListener) {
+        mq.removeEventListener('change', onMediaChange);
+      } else if (mq?.removeListener) {
+        mq.removeListener(onMediaChange);
+      }
     };
   }, []);
 
   const setThemeMode = useCallback((nextMode) => {
-    const resolved = applyThemeMode(nextMode, { persist: true });
-    setModeState(nextMode === 'dark' || nextMode === 'system' ? nextMode : 'light');
+    const safeMode = normalizeThemeMode(nextMode);
+    const resolved = applyThemeMode(safeMode, { persist: true });
+    setModeState(safeMode);
+    setSystemIsDark(isPhoneSystemDark());
     setResolvedTheme(resolved);
   }, []);
 
@@ -108,11 +166,18 @@ export function useAppTheme() {
     setThemeMode(next);
   }, [resolvedTheme, setThemeMode]);
 
+  const enableAutoTheme = useCallback(() => {
+    setThemeMode('system');
+  }, [setThemeMode]);
+
   return {
     themeMode,
     resolvedTheme,
     isDark: resolvedTheme === 'dark',
+    isAuto: themeMode === 'system',
+    systemIsDark,
     setThemeMode,
-    toggleTheme
+    toggleTheme,
+    enableAutoTheme
   };
 }

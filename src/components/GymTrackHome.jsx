@@ -286,7 +286,7 @@ export default function GymTrackHome({
   const stepGoalNum = todaySteps?.goal || userProfile?.dailyStepGoal || 10000;
   const streakNum = Number(userProfile?.streak || 1);
   const glassTargetCount = Math.min(10, Math.max(6, Math.round((waterGoalMl || 3000) / 350)));
-  const { isDark, toggleTheme } = useAppTheme();
+  const { isDark, isAuto, toggleTheme } = useAppTheme();
 
   return (
     <div className="space-y-3.5 pb-24 animate-fade-in select-none text-[#16151a] font-['Archivo',sans-serif]">
@@ -341,10 +341,16 @@ export default function GymTrackHome({
               toggleTheme();
               showSunriseToast(nextIsDark ? 'Night Ember Dark Mode' : 'Sunrise Light Mode');
             }}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
+            title={isAuto ? 'Auto-Synced with Phone (Tap to override)' : isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           >
             {isDark ? <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#ffd23f]" /> : <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#16151a]" />}
+            {isAuto && (
+              <span
+                className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#ff5a1f] border-2 border-white"
+                title="Auto-synced with phone theme"
+              />
+            )}
           </InteractiveIconButton>
           {onOpenAccountModal && (
             <InteractiveIconButton

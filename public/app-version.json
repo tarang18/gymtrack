@@ -1,6 +1,9 @@
 {
-  "versionCode": 8,
-  "versionName": "1.4.3",
+  "versionCode": 9,
+  "minNativeVersionCode": 8,
+  "versionName": "1.5.0",
+  "webVersion": "1.5.0",
+  "otaChannel": "incremental-online",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "Chrome Custom Tabs in-app Google sign-in + automatic return and Health Connect auto-sync."
+  "notes": "Auto phone Dark/Light theme sync and seamless online background updates without redownloading the app."
 }

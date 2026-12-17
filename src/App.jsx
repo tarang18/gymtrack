@@ -50,6 +50,14 @@ import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
 import { getLocalDateString } from './utils/dateUtils';
 import { useAppTheme } from './utils/theme';
+import {
+  registerOnlineServiceWorker,
+  stripOtaQueryParam,
+  getRunningBundleInfo,
+  checkAndSyncOnlineUpdate,
+  applySyncedOnlineUpdate,
+  checkNativeShellRequirement
+} from './utils/otaUpdater';
 
 const CLEAN_BASELINE = createFreshProfileSnapshot({ name: 'Athlete' });
 
@@ -107,6 +115,14 @@ export default function App() {
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
+  const [otaStatus, setOtaStatus] = useState(() => ({
+    status: 'idle',
+    buildId: getRunningBundleInfo().scriptHash || 'live',
+    webVersion: '1.5.0',
+    checkedAt: null,
+    message: 'Auto-updates enabled online.',
+    newAssetsCount: 0
+  }));
   const [apkUpdate, setApkUpdate] = useState(null);
   const [profileModalState, setProfileModalState] = useState({ isOpen: false, mode: 'list' });
   const [accountModalState, setAccountModalState] = useState({ isOpen: false, tab: 'account' });
@@ -585,66 +601,79 @@ export default function App() {
     };
   }, [pullFromBackend, accountSession?.token]);
 
-  // 1B. Live OTA UI Auto-Updater (detects newly deployed builds & switches offline fallback back online)
+  // 1B. Live Online Delta Auto-Updater (detects newly deployed builds & recovers offline fallback)
   const activeWorkoutRef = useRef(activeWorkout);
   activeWorkoutRef.current = activeWorkout;
+  const otaBusyRef = useRef(false);
+
+  const runOnlineUpdateCheck = useCallback(async ({ manual = false } = {}) => {
+    if (otaBusyRef.current) return null;
+    otaBusyRef.current = true;
+    if (manual) {
+      setOtaStatus((prev) => ({ ...prev, status: 'checking', message: 'Checking for online updates...' }));
+    }
+    try {
+      const result = await checkAndSyncOnlineUpdate({
+        activeWorkout: Boolean(activeWorkoutRef.current),
+        isBusy: Boolean(syncTimerRef.current)
+      });
+      setOtaStatus(result);
+      if (result.status === 'applying') {
+        setIsApplyingUpdate(true);
+        setTimeout(() => applySyncedOnlineUpdate(result.buildId), 900);
+      }
+      return result;
+    } finally {
+      otaBusyRef.current = false;
+    }
+  }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const host = window.location.hostname;
+    if (!activeWorkout && otaStatus?.status === 'ready_deferred') {
+      setIsApplyingUpdate(true);
+      const t = setTimeout(() => applySyncedOnlineUpdate(otaStatus.buildId), 1000);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [activeWorkout, otaStatus?.status, otaStatus?.buildId]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    stripOtaQueryParam();
+    registerOnlineServiceWorker();
+
+    const host = window.location.hostname;
     if (host === 'appassets.androidplatform.net' && window.TribeAndroidBridge) {
-      const goLiveWhenOnline = () => {
-        if (navigator.onLine) {
-          window.location.replace('https://tarang18.github.io/gymtrack/');
+      const tryGoLive = async () => {
+        if (!navigator.onLine) return;
+        try {
+          const ping = await fetch(`https://tarang18.github.io/gymtrack/app-version.json?_t=${Date.now()}`, {
+            cache: 'no-store'
+          });
+          if (ping.ok) {
+            window.location.replace('https://tarang18.github.io/gymtrack/');
+          }
+        } catch {
+          // Stay on offline bundle until GitHub Pages is reachable
         }
       };
-      window.addEventListener('online', goLiveWhenOnline);
-      return () => window.removeEventListener('online', goLiveWhenOnline);
+      tryGoLive();
+      window.addEventListener('online', tryGoLive);
+      const retryTimer = setInterval(tryGoLive, 10000);
+      return () => {
+        window.removeEventListener('online', tryGoLive);
+        clearInterval(retryTimer);
+      };
     }
 
-    if (!host.endsWith('github.io') && !host.endsWith('workers.dev') && !host.endsWith('vercel.app')) return;
-    const currentScript = document.querySelector('script[src*="assets/index-"]')?.getAttribute('src') || '';
-    const currentHash = currentScript.match(/assets\/index-([a-zA-Z0-9_-]+)\.js/)?.[1];
-
-    let updating = false;
-    const checkOtaUpdate = async () => {
-      if (updating || !currentHash || activeWorkoutRef.current || syncTimerRef.current) return;
+    const checkNativeApkRequirement = async () => {
       try {
-        const res = await fetch(`${window.location.pathname}index.html?_ota=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const html = await res.text();
-        const liveHash = html.match(/assets\/index-([a-zA-Z0-9_-]+)\.js/)?.[1];
-        if (liveHash && liveHash !== currentHash) {
-          updating = true;
-          setIsApplyingUpdate(true);
-          setTimeout(() => window.location.reload(), 900);
-        }
-      } catch {
-        // Ignore transient offline errors
-      }
-    };
-
-    const checkNativeApkUpdate = async () => {
-      if (!window.TribeAndroidBridge) return;
-      try {
-        let installedCode = window.TribeAndroidBridge.getHealthSummaryJson ? 6 : 5;
-        if (window.TribeAndroidBridge.getAppVersionJson) {
-          const parsed = JSON.parse(window.TribeAndroidBridge.getAppVersionJson());
-          if (parsed?.versionCode) installedCode = Number(parsed.versionCode);
-        }
-        const res = await fetch(`${window.location.pathname}app-version.json?_t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const remote = await res.json().catch(() => null);
-        if (remote && Number(remote.versionCode || 0) > installedCode && remote.apkUrl) {
+        const req = await checkNativeShellRequirement();
+        if (req) {
           setApkUpdate((prev) => {
-            if (prev?.dismissed && prev?.versionCode === remote.versionCode) return prev;
+            if (prev?.dismissed && prev?.versionCode === req.versionCode) return prev;
             return {
-              available: true,
-              versionCode: Number(remote.versionCode),
-              versionName: remote.versionName || 'latest',
-              apkUrl: remote.apkUrl,
-              notes: remote.notes || 'New Android app update ready.',
+              ...req,
               progress: prev?.progress || 0,
               status: prev?.status || 'idle',
               statusMsg: prev?.statusMsg || '',
@@ -673,28 +702,30 @@ export default function App() {
     };
 
     window.addEventListener('nativeApkUpdateProgress', onApkProgress);
-    checkOtaUpdate();
-    checkNativeApkUpdate();
+    runOnlineUpdateCheck();
+    checkNativeApkRequirement();
 
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        checkOtaUpdate();
-        checkNativeApkUpdate();
+        runOnlineUpdateCheck();
+        checkNativeApkRequirement();
       }
     };
     window.addEventListener('focus', onVisible);
+    window.addEventListener('online', onVisible);
     document.addEventListener('visibilitychange', onVisible);
     const otaTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') checkOtaUpdate();
-    }, 60000);
+      if (document.visibilityState === 'visible') runOnlineUpdateCheck();
+    }, 45000);
 
     return () => {
       window.removeEventListener('nativeApkUpdateProgress', onApkProgress);
       window.removeEventListener('focus', onVisible);
+      window.removeEventListener('online', onVisible);
       document.removeEventListener('visibilitychange', onVisible);
       clearInterval(otaTimer);
     };
-  }, []);
+  }, [runOnlineUpdateCheck]);
 
   // 1C. Idle chunk warmup after authenticated boot so secondary tabs open instantaneously
   useEffect(() => {
@@ -1216,8 +1247,20 @@ export default function App() {
     <div className="min-h-[100dvh] bg-[#faf5ee] text-[#16151a] flex flex-col font-['Archivo',sans-serif] relative overflow-x-clip">
       <LiveWaveBackground />
       {isApplyingUpdate && (
-        <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl">
-          New TRIBE update found — updating automatically...
+        <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#16151a] text-white font-mono font-bold text-[11px] uppercase tracking-wider shadow-xl border border-[#ff5a1f]/40">
+          {otaStatus?.message || 'Online update synced — applying now...'}
+        </div>
+      )}
+      {!isApplyingUpdate && otaStatus?.status === 'ready_deferred' && (
+        <div className="fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#16151a] text-white font-mono font-bold text-[10px] uppercase tracking-wider shadow-xl border border-[#ff5a1f]/40">
+          <span>Update Ready</span>
+          <button
+            type="button"
+            onClick={() => applySyncedOnlineUpdate(otaStatus.buildId)}
+            className="px-2 py-0.5 rounded-full bg-[#ff5a1f] text-white text-[10px] font-bold"
+          >
+            Apply
+          </button>
         </div>
       )}
       {apkUpdate?.available && !apkUpdate?.dismissed && (
@@ -1507,6 +1550,9 @@ export default function App() {
                   setUserProfile,
                   onRecordActivity: recordActivity
                 }}
+                otaStatus={otaStatus}
+                onCheckOnlineUpdate={() => runOnlineUpdateCheck({ manual: true })}
+                onApplyOnlineUpdate={() => applySyncedOnlineUpdate(otaStatus.buildId)}
               />
             </Suspense>
           </FlutterScreen>

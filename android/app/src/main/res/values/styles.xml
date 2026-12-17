@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.TribeGymTrack" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="Theme.TribeGymTrack" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">#faf5ee</item>
         <item name="android:statusBarColor">#faf5ee</item>
         <item name="android:navigationBarColor">#faf5ee</item>

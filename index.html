@@ -14,8 +14,16 @@
     <script>
       (function () {
         try {
-          var mode = localStorage.getItem('gymtrack_theme') || 'light';
-          var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var raw = localStorage.getItem('gymtrack_theme');
+          var mode = raw === 'dark' || raw === 'light' || raw === 'system' || raw === 'auto' ? raw : 'system';
+          var sysDark = false;
+          if (window.TribeAndroidBridge && typeof window.TribeAndroidBridge.getSystemTheme === 'function') {
+            sysDark = window.TribeAndroidBridge.getSystemTheme() === 'dark';
+            window.__tribeNativeSystemDark = sysDark;
+          } else if (window.matchMedia) {
+            sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          }
+          var isDark = mode === 'dark' || ((mode === 'system' || mode === 'auto') && sysDark);
           var root = document.documentElement;
           root.classList.toggle('dark', isDark);
           root.dataset.theme = isDark ? 'dark' : 'light';

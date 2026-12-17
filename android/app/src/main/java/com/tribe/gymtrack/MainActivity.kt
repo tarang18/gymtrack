@@ -3,6 +3,7 @@ package com.tribe.gymtrack
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -131,7 +132,7 @@ class MainActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        applyThemeBars(false)
+        applyThemeBars(isPhoneDarkMode())
         setContentView(rootContainer)
         ViewCompat.requestApplyInsets(rootContainer)
 
@@ -171,8 +172,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 return try {
                     if (uri.scheme == "http" || uri.scheme == "https") {
+                        val chromeBarHex = if (isPhoneDarkMode()) "#0e1015" else "#faf5ee"
                         val colorParams = CustomTabColorSchemeParams.Builder()
-                            .setToolbarColor(Color.parseColor("#faf5ee"))
+                            .setToolbarColor(Color.parseColor(chromeBarHex))
                             .build()
                         CustomTabsIntent.Builder()
                             .setDefaultColorSchemeParams(colorParams)
@@ -207,6 +209,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                injectSystemThemeToWebView(isPhoneDarkMode())
                 stepBridge.refreshStepsAsync()
                 spotifyBridge.startSessionMonitorIfPermitted()
                 spotifyBridge.refreshPlaybackAsync()
@@ -254,6 +257,52 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         handleOAuthIntent(intent)
         dispatchPendingOAuthToWebView()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val systemDark = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        injectSystemThemeToWebView(systemDark)
+    }
+
+    fun isPhoneDarkMode(): Boolean {
+        val nightMask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return nightMask == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun injectSystemThemeToWebView(isSystemDark: Boolean) {
+        if (!::webView.isInitialized) return
+        val js = """
+            (function(){
+              try {
+                window.__tribeNativeSystemDark = $isSystemDark;
+                window.dispatchEvent(new CustomEvent('tribe-system-theme', { detail: { isDark: $isSystemDark } }));
+              } catch(e) {}
+            })();
+        """.trimIndent()
+        webView.post {
+            webView.evaluateJavascript(js, null)
+        }
+    }
+
+    fun applyOnlineWebUpdate(targetUrl: String?) {
+        if (!::webView.isInitialized) return
+        val candidate = (targetUrl ?: "").trim()
+        val allowedPrefixes = listOf(
+            "https://tarang18.github.io/gymtrack/",
+            "https://gymtrack-tribe.vercel.app/",
+            "https://gymtrack.tribe-gymtrack.workers.dev/"
+        )
+        val safeUrl = if (allowedPrefixes.any { candidate.startsWith(it) }) candidate else liveAppUrl
+        runOnUiThread {
+            try {
+                loadedFallback = false
+                webView.clearCache(true)
+                webView.loadUrl(safeUrl)
+            } catch (_: Exception) {
+                webView.reload()
+            }
+        }
     }
 
     private fun handleOAuthIntent(intent: Intent?) {

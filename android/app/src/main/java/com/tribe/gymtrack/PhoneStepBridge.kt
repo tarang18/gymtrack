@@ -583,11 +583,25 @@ class PhoneStepBridge(
     }
 
     @JavascriptInterface
+    fun getSystemTheme(): String {
+        return if (activity.isPhoneDarkMode()) "dark" else "light"
+    }
+
+    @JavascriptInterface
     fun setThemeMode(mode: String?) {
-        val isDark = mode == "dark"
+        val isDark = when (mode) {
+            "dark" -> true
+            "light" -> false
+            else -> activity.isPhoneDarkMode()
+        }
         activity.runOnUiThread {
             activity.applyThemeBars(isDark)
         }
+    }
+
+    @JavascriptInterface
+    fun applyOnlineUpdate(targetUrl: String?) {
+        activity.applyOnlineWebUpdate(targetUrl)
     }
 
     @JavascriptInterface
@@ -596,15 +610,17 @@ class PhoneStepBridge(
             val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
             JSONObject().apply {
                 put("versionCode", PackageInfoCompat.getLongVersionCode(pInfo))
-                put("versionName", pInfo.versionName ?: "1.4.2")
+                put("versionName", pInfo.versionName ?: "1.5.0")
                 put("packageName", activity.packageName)
                 put("supportsNativeApkUpdate", true)
+                put("supportsOnlineOtaUpdate", true)
             }.toString()
         } catch (_: Exception) {
             JSONObject().apply {
-                put("versionCode", 7L)
-                put("versionName", "1.4.2")
+                put("versionCode", 9L)
+                put("versionName", "1.5.0")
                 put("supportsNativeApkUpdate", true)
+                put("supportsOnlineOtaUpdate", true)
             }.toString()
         }
     }

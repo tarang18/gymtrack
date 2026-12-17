@@ -62,7 +62,7 @@ export default function AuthGateScreen({
   const activeHandoffRef = useRef('');
   const handoffTimerRef = useRef(null);
   const handleTicketRef = useRef(null);
-  const { isDark, toggleTheme } = useAppTheme();
+  const { isDark, isAuto, toggleTheme, enableAutoTheme } = useAppTheme();
 
   const stopHandoffPolling = () => {
     activeHandoffRef.current = '';
@@ -433,7 +433,14 @@ export default function AuthGateScreen({
             >
               {isDark ? <Sun className="w-4 h-4 text-[#ffd23f]" /> : <Moon className="w-4 h-4" />}
             </button>
-            <span className="sunrise-badge whitespace-nowrap shrink-0">{isDark ? 'NIGHT EMBER' : 'SUNRISE'}</span>
+            <button
+              type="button"
+              onClick={enableAutoTheme}
+              title={isAuto ? 'Synced with phone Dark/Light theme' : 'Tap to auto-sync with phone theme'}
+              className="sunrise-badge whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {isAuto ? (isDark ? 'AUTO · NIGHT' : 'AUTO · DAY') : (isDark ? 'NIGHT EMBER' : 'SUNRISE')}
+            </button>
           </div>
         </div>
 

@@ -52,7 +52,10 @@ export default function GymTrackProfileView({
   onResetDatabase,
   onOpenActivityFeed,
   spotifyProps,
-  appleWatchProps
+  appleWatchProps,
+  otaStatus = null,
+  onCheckOnlineUpdate,
+  onApplyOnlineUpdate
 }) {
   const [profileForm, setProfileForm] = useState(userProfile);
 
@@ -79,7 +82,7 @@ export default function GymTrackProfileView({
 
   const isImperialProfile = (userProfile?.unitSystem || 'metric') === 'imperial';
   const isImperialForm = (profileForm?.unitSystem || 'metric') === 'imperial';
-  const { themeMode, setThemeMode } = useAppTheme();
+  const { themeMode, systemIsDark, setThemeMode } = useAppTheme();
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -241,15 +244,19 @@ export default function GymTrackProfileView({
             </h3>
           </div>
           <span className="font-mono text-[10px] font-bold uppercase text-[#ff5a1f]">
-            {themeMode === 'dark' ? 'Night Ember' : themeMode === 'system' ? 'Auto System' : 'Sunrise Light'}
+            {themeMode === 'dark'
+              ? 'Night Ember'
+              : themeMode === 'system'
+                ? `Auto · Phone is ${systemIsDark ? 'Dark' : 'Light'}`
+                : 'Sunrise Light'}
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
           {[
+            { id: 'system', label: 'Auto (Phone)', icon: Laptop },
             { id: 'light', label: 'Light', icon: Sun },
-            { id: 'dark', label: 'Dark', icon: Moon },
-            { id: 'system', label: 'Auto', icon: Laptop }
+            { id: 'dark', label: 'Dark', icon: Moon }
           ].map((opt) => {
             const Icon = opt.icon;
             const active = themeMode === opt.id;
@@ -258,17 +265,75 @@ export default function GymTrackProfileView({
                 key={opt.id}
                 type="button"
                 onClick={() => setThemeMode(opt.id)}
-                className={`py-2.5 px-3 rounded-2xl border font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
+                className={`py-2.5 px-2.5 rounded-2xl border font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
                   active
                     ? 'bg-[#ff5a1f] border-[#ff5a1f] text-white shadow-md shadow-[#ff5a1f]/20'
                     : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:text-[#16151a]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{opt.label}</span>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{opt.label}</span>
               </button>
             );
           })}
+        </div>
+        <p className="text-[11px] text-[#8a8578] leading-relaxed">
+          {themeMode === 'system'
+            ? `Auto-synced with your phone's system theme (${systemIsDark ? 'Dark Mode' : 'Light Mode'}). Switches instantly when your phone changes.`
+            : 'Using manual theme override. Select Auto (Phone) anytime to follow your phone automatically.'}
+        </p>
+      </FlutterCard>
+
+      {/* Online Auto-Updates Card */}
+      <FlutterCard interactive={false} className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#efe8dc]">
+          <div className="flex items-center gap-2">
+            <RotateCcw className="w-4 h-4 text-[#0e9f8f]" />
+            <h3 className="font-bold text-[#16151a] text-base">
+              Online Auto-Updates
+            </h3>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#0e9f8f]/15 text-[#0e9f8f] font-mono text-[10px] font-bold uppercase">
+            {otaStatus?.status === 'ready_deferred' || otaStatus?.status === 'applying'
+              ? 'Update Ready'
+              : 'Auto · Live'}
+          </span>
+        </div>
+
+        <p className="text-[11px] text-[#8a8578] leading-relaxed">
+          TRIBE syncs only updated UI &amp; feature chunks quietly online—never forcing a full APK redownload for normal updates.
+        </p>
+
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-mono text-[#4a463d]">
+          <span className="truncate">
+            {otaStatus?.message || 'App is up to date online.'}
+          </span>
+          <span className="shrink-0 font-bold text-[#16151a]">
+            #{otaStatus?.buildId || 'live'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {onCheckOnlineUpdate && (
+            <button
+              type="button"
+              disabled={otaStatus?.status === 'checking'}
+              onClick={onCheckOnlineUpdate}
+              className="flex-1 py-2.5 px-3 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
+            >
+              <RotateCcw className={`w-3.5 h-3.5 text-[#ff5a1f] ${otaStatus?.status === 'checking' ? 'animate-spin' : ''}`} />
+              <span>{otaStatus?.status === 'checking' ? 'Checking...' : 'Check Updates Online'}</span>
+            </button>
+          )}
+          {otaStatus?.status === 'ready_deferred' && onApplyOnlineUpdate && (
+            <button
+              type="button"
+              onClick={onApplyOnlineUpdate}
+              className="py-2.5 px-4 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs"
+            >
+              Apply Now
+            </button>
+          )}
         </div>
       </FlutterCard>
 
