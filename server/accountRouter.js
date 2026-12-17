@@ -637,6 +637,9 @@ export async function handleAccountAndReportRoutes({
       };
     }
     const platform = searchParams?.get('platform') || 'web';
+    const handoff = String(searchParams?.get('handoff') || '')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 64);
     const rawReturnTo = searchParams?.get('returnTo') || (
       platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/gymtrack/'
     );
@@ -647,6 +650,7 @@ export async function handleAccountAndReportRoutes({
     const state = signHmacState({
       returnTo,
       platform,
+      handoff,
       exp: Date.now() + 10 * 60 * 1000
     });
     const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -688,6 +692,16 @@ export async function handleAccountAndReportRoutes({
       return target.toString();
     };
 
+    const saveHandoffOutcome = async (payload) => {
+      const hId = parsedState?.handoff;
+      if (!hId) return;
+      try {
+        await saveScope({ ...payload, exp: Date.now() + 5 * 60 * 1000 }, `oauth_handoff_${hId}`);
+      } catch {
+        // Non-fatal handoff cache failure
+      }
+    };
+
     const respondAndroidOrRedirect = (paramsObj, fallbackJson) =>
       buildAndroidOAuthReturnResponse({
         returnTo,
@@ -699,8 +713,10 @@ export async function handleAccountAndReportRoutes({
       });
 
     if (oauthErr || !code || !parsedState || !cfg.googleOAuthRedirectReady) {
+      const errMsg = oauthErr || 'Google sign-in cancelled or expired.';
+      await saveHandoffOutcome({ googleError: errMsg });
       return respondAndroidOrRedirect(
-        { googleError: oauthErr || 'Google sign-in cancelled or expired.' },
+        { googleError: errMsg },
         { error: oauthErr || 'Invalid OAuth callback state' }
       );
     }
@@ -719,8 +735,10 @@ export async function handleAccountAndReportRoutes({
       });
       const tokens = await tokenRes.json().catch(() => ({}));
       if (!tokenRes.ok || !tokens?.id_token) {
+        const errMsg = tokens?.error_description || 'Google code exchange failed.';
+        await saveHandoffOutcome({ googleError: errMsg });
         return respondAndroidOrRedirect(
-          { googleError: tokens?.error_description || 'Google code exchange failed.' },
+          { googleError: errMsg },
           { error: 'Google token exchange failed' }
         );
       }
@@ -732,6 +750,7 @@ export async function handleAccountAndReportRoutes({
         fetchFn
       });
       if (verified.error) {
+        await saveHandoffOutcome({ googleError: verified.error });
         return respondAndroidOrRedirect(
           { googleError: verified.error },
           { error: verified.error }
@@ -752,6 +771,7 @@ export async function handleAccountAndReportRoutes({
         saveScope
       });
       if (!loginResult?.body?.account?.id) {
+        await saveHandoffOutcome({ googleError: 'Profile creation failed.' });
         return respondAndroidOrRedirect(
           { googleError: 'Profile creation failed.' },
           { error: 'Profile creation failed' }
@@ -776,14 +796,41 @@ export async function handleAccountAndReportRoutes({
         }
       });
       const ticket = `gt2.${Buffer.from(JSON.stringify(sealed), 'utf8').toString('base64url')}`;
+      await saveHandoffOutcome({ ticket });
 
       return respondAndroidOrRedirect({ googleTicket: ticket }, { redirectUrl: buildReturn({ googleTicket: ticket }) });
     } catch (err) {
+      const errMsg = err?.message || 'Google login failed.';
+      await saveHandoffOutcome({ googleError: errMsg });
       return respondAndroidOrRedirect(
-        { googleError: err?.message || 'Google login failed.' },
-        { error: err?.message || 'Google login failed' }
+        { googleError: errMsg },
+        { error: errMsg }
       );
     }
+  }
+
+  if (pathname === '/api/auth/google/poll' && method === 'GET') {
+    const handoff = String(searchParams?.get('handoff') || '')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 64);
+    if (!handoff) {
+      return { status: 400, body: { error: 'Missing handoff ID.' } };
+    }
+    const entry = await loadScope(`oauth_handoff_${handoff}`);
+    if (!entry) {
+      return { status: 200, body: { status: 'pending' } };
+    }
+    if (!entry.exp || Date.now() > entry.exp) {
+      return { status: 200, body: { status: 'expired', error: 'Google sign-in timed out. Please try again.' } };
+    }
+    await saveScope(null, `oauth_handoff_${handoff}`).catch(() => {});
+    if (entry.googleError) {
+      return { status: 200, body: { status: 'error', error: entry.googleError } };
+    }
+    if (entry.ticket) {
+      return { status: 200, body: { status: 'ready', ticket: entry.ticket } };
+    }
+    return { status: 200, body: { status: 'pending' } };
   }
 
   // 0e. One-Time Ticket Exchange after Redirect OAuth

@@ -330,9 +330,19 @@ export function apiExchangeGoogleTicket(ticket) {
   });
 }
 
-export function getGoogleOAuthStartUrl({ platform = 'web', returnTo } = {}) {
+export function apiPollGoogleHandoff(handoff) {
+  return apiRequestDetailed(`/auth/google/poll?handoff=${encodeURIComponent(handoff)}&_t=${Date.now()}`, {
+    method: 'GET',
+    cache: 'no-store',
+    timeoutMs: 8000
+  });
+}
+
+export function getGoogleOAuthStartUrl({ platform = 'web', returnTo, handoff } = {}) {
   const target = returnTo || (platform === 'android' ? 'tribe://auth' : window.location.origin + window.location.pathname);
-  return `${getApiBase()}/auth/google/start?platform=${encodeURIComponent(platform)}&returnTo=${encodeURIComponent(target)}`;
+  const qs = new URLSearchParams({ platform, returnTo: target });
+  if (handoff) qs.set('handoff', handoff);
+  return `${getApiBase()}/auth/google/start?${qs.toString()}`;
 }
 
 export function getSpotifyOAuthStartUrl({ platform = 'web', returnTo } = {}) {

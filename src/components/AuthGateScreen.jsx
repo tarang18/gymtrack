@@ -20,6 +20,7 @@ import {
   apiGetAuthConfig,
   apiGoogleLogin,
   apiExchangeGoogleTicket,
+  apiPollGoogleHandoff,
   getGoogleOAuthStartUrl,
   checkBackendHealth,
   clearAllUserDataStorage,
@@ -58,7 +59,62 @@ export default function AuthGateScreen({
   const googleTokenClientRef = useRef(null);
   const gmailInputRef = useRef(null);
   const consumedTicketsRef = useRef(new Set());
+  const activeHandoffRef = useRef('');
+  const handoffTimerRef = useRef(null);
+  const handleTicketRef = useRef(null);
   const { isDark, toggleTheme } = useAppTheme();
+
+  const stopHandoffPolling = () => {
+    activeHandoffRef.current = '';
+    if (handoffTimerRef.current) {
+      clearInterval(handoffTimerRef.current);
+      handoffTimerRef.current = null;
+    }
+    try {
+      sessionStorage.removeItem('tribe_pending_google_handoff');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const pollPendingHandoff = async () => {
+    const hId = activeHandoffRef.current;
+    if (!hId) return;
+    try {
+      const res = await apiPollGoogleHandoff(hId);
+      if (!res?.ok || !res.data) return;
+      if (res.data.status === 'ready' && res.data.ticket) {
+        stopHandoffPolling();
+        handleTicketRef.current?.(res.data.ticket);
+      } else if (res.data.status === 'error' || res.data.status === 'expired') {
+        stopHandoffPolling();
+        setGoogleBusy(false);
+        if (res.data.error) setErrorMsg(res.data.error);
+      }
+    } catch {
+      // Ignore transient network errors while user completes OAuth in browser
+    }
+  };
+
+  const startHandoffPolling = (handoffId) => {
+    stopHandoffPolling();
+    if (!handoffId) return;
+    activeHandoffRef.current = handoffId;
+    try {
+      sessionStorage.setItem('tribe_pending_google_handoff', handoffId);
+    } catch {
+      // Ignore storage errors
+    }
+    const startedAt = Date.now();
+    handoffTimerRef.current = setInterval(() => {
+      if (Date.now() - startedAt > 3 * 60 * 1000) {
+        stopHandoffPolling();
+        setGoogleBusy(false);
+        return;
+      }
+      pollPendingHandoff();
+    }, 1800);
+  };
 
   const completeSessionLogin = (data) => {
     clearAllUserDataStorage({ clearSession: false });
@@ -80,6 +136,7 @@ export default function AuthGateScreen({
 
     const handleTicket = async (ticket) => {
       if (!ticket || consumedTicketsRef.current.has(ticket)) return;
+      stopHandoffPolling();
       consumedTicketsRef.current.add(ticket);
       setGoogleBusy(true);
       setErrorMsg('');
@@ -98,6 +155,17 @@ export default function AuthGateScreen({
         setGoogleBusy(false);
       }
     };
+    handleTicketRef.current = handleTicket;
+
+    try {
+      const savedHandoff = sessionStorage.getItem('tribe_pending_google_handoff');
+      if (savedHandoff) {
+        startHandoffPolling(savedHandoff);
+        pollPendingHandoff();
+      }
+    } catch {
+      // Ignore storage errors
+    }
 
     const consumeBufferedOAuth = () => {
       const pending = typeof window !== 'undefined' ? window.__tribePendingOAuth : null;
@@ -150,12 +218,15 @@ export default function AuthGateScreen({
     let focusResetTimer = null;
     const onReturnFocus = () => {
       consumeBufferedOAuth();
+      if (activeHandoffRef.current) {
+        pollPendingHandoff();
+      }
       if (focusResetTimer) clearTimeout(focusResetTimer);
       focusResetTimer = setTimeout(() => {
-        if (consumedTicketsRef.current.size === 0) {
+        if (consumedTicketsRef.current.size === 0 && !activeHandoffRef.current) {
           setGoogleBusy(false);
         }
-      }, 1400);
+      }, 2500);
     };
 
     window.addEventListener('tribe-oauth-ticket', onAndroidTicket);
@@ -166,6 +237,7 @@ export default function AuthGateScreen({
       window.removeEventListener('focus', onReturnFocus);
       document.removeEventListener('visibilitychange', onReturnFocus);
       if (focusResetTimer) clearTimeout(focusResetTimer);
+      if (handoffTimerRef.current) clearInterval(handoffTimerRef.current);
     };
   }, []);
 
@@ -272,9 +344,14 @@ export default function AuthGateScreen({
     );
 
     if (isAndroidApp && authConfig.googleOAuthRedirectReady) {
+      const handoffId = `h_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
       setGoogleBusy(true);
-      setTimeout(() => setGoogleBusy(false), 15000);
-      window.location.href = getGoogleOAuthStartUrl({ platform: 'android', returnTo: 'tribe://auth' });
+      startHandoffPolling(handoffId);
+      window.location.href = getGoogleOAuthStartUrl({
+        platform: 'android',
+        returnTo: 'tribe://auth',
+        handoff: handoffId
+      });
       return;
     }
 
@@ -389,7 +466,10 @@ export default function AuthGateScreen({
           {googleBusy && (
             <button
               type="button"
-              onClick={() => setGoogleBusy(false)}
+              onClick={() => {
+                stopHandoffPolling();
+                setGoogleBusy(false);
+              }}
               className="w-full text-center text-[11px] font-mono text-[#8a8578] hover:text-[#ff5a1f] underline"
             >
               Taking too long? Tap to cancel &amp; retry
