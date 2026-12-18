@@ -112,10 +112,37 @@ export function normalizeSpotifyTrackItem(
   };
 }
 
+async function fetchSpotifyWithRetry(fetchFn, url, options = {}, retries = 1) {
+  let lastRes = null;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const res = await fetchFn(url, options);
+      lastRes = res;
+      if (res.status !== 502 && res.status !== 503 && res.status !== 504) {
+        return res;
+      }
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
+      }
+    } catch {
+      lastRes = {
+        ok: false,
+        status: 503,
+        text: async () => '',
+        json: async () => null
+      };
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
+      }
+    }
+  }
+  return lastRes || { ok: false, status: 503, text: async () => '', json: async () => null };
+}
+
 async function refreshServerSpotifyToken({ refreshToken, settings, fetchFn = fetch }) {
   if (!refreshToken || !settings?.spotifyEnabled) return null;
   const authHeader = Buffer.from(`${settings.spotifyClientId}:${settings.clientSecret}`).toString('base64');
-  const res = await fetchFn('https://accounts.spotify.com/api/token', {
+  const res = await fetchSpotifyWithRetry(fetchFn, 'https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: {
       Authorization: `Basic ${authHeader}`,
@@ -150,7 +177,7 @@ function normalizeSpotifyDevices(rawDevices = []) {
 
 async function fetchAvailableSpotifyDevices(accessToken, fetchFn = fetch) {
   try {
-    const res = await fetchFn('https://api.spotify.com/v1/me/player/devices', {
+    const res = await fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/devices', {
       headers: { Authorization: `Bearer ${accessToken}` }
     });
     if (!res.ok) return [];
@@ -227,16 +254,23 @@ export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } 
   const headers = { Authorization: `Bearer ${accessToken}` };
 
   const [meRes, playerRes, devicesRes, playlistsRes, recentRes, topTracksRes] = await Promise.all([
-    fetchFn('https://api.spotify.com/v1/me', { headers }),
-    fetchFn('https://api.spotify.com/v1/me/player?additional_types=track,episode', { headers }),
-    fetchFn('https://api.spotify.com/v1/me/player/devices', { headers }),
-    fetchFn('https://api.spotify.com/v1/me/playlists?limit=20', { headers }),
-    fetchFn('https://api.spotify.com/v1/me/player/recently-played?limit=15', { headers }),
-    fetchFn('https://api.spotify.com/v1/me/top/tracks?limit=10&time_range=short_term', { headers })
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me', { headers }),
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player?additional_types=track,episode', { headers }),
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/devices', { headers }),
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/playlists?limit=20', { headers }),
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/recently-played?limit=15', { headers }),
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/tracks?limit=10&time_range=short_term', { headers })
   ]);
 
   if (meRes.status === 401 || playerRes.status === 401) {
     return { unauthorized: true };
+  }
+  if ((meRes.status >= 500 || playerRes.status >= 500) && !meRes.ok && !playerRes.ok && !devicesRes.ok && !recentRes.ok) {
+    return {
+      upstreamError: true,
+      status: meRes.status >= 500 ? meRes.status : playerRes.status,
+      error: 'Spotify servers are briefly busy. Keeping your synced session.'
+    };
   }
   if (meRes.status === 403) {
     const rawErr = await meRes.text().catch(() => '');
@@ -511,7 +545,7 @@ export async function handleSpotifyOAuthRoutes({
 
     try {
       const basicAuth = Buffer.from(`${settings.spotifyClientId}:${settings.clientSecret}`).toString('base64');
-      const tokenRes = await fetchFn('https://accounts.spotify.com/api/token', {
+      const tokenRes = await fetchSpotifyWithRetry(fetchFn, 'https://accounts.spotify.com/api/token', {
         method: 'POST',
         headers: {
           Authorization: `Basic ${basicAuth}`,
@@ -553,9 +587,17 @@ export async function handleSpotifyOAuthRoutes({
       }
       const acctScope = `acct_${parsed.accountId}`;
       const db = (await loadScope(acctScope)) || createFreshProfileSnapshot({ name: 'Athlete' });
+      const normalizedConnectData = completeData?.upstreamError
+        ? {
+            connected: true,
+            mode: 'server-oauth',
+            reconnectRequired: false,
+            lastSyncedAt: new Date().toISOString()
+          }
+        : completeData;
       db.spotifyState = {
         ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
-        ...completeData
+        ...normalizedConnectData
       };
       if (Array.isArray(db.profiles) && db.activeProfileId) {
         db.profiles = db.profiles.map((p) =>
@@ -713,11 +755,28 @@ export async function handleSpotifyOAuthRoutes({
         }
       };
     }
+    if (fetched?.upstreamError) {
+      const db = (await loadScope(resolved.scopeKey)) || {};
+      const existing = db.spotifyState || DEFAULT_DATABASE.spotifyState;
+      return {
+        status: 200,
+        body: {
+          ...existing,
+          connected: existing?.connected ?? true,
+          mode: existing?.mode === 'needs-reconnect' ? 'server-oauth' : existing?.mode || 'server-oauth',
+          reconnectRequired: false,
+          hasServerToken: true,
+          upstreamTransientError: true,
+          upstreamNote: fetched.error
+        }
+      };
+    }
 
     const db = (await loadScope(resolved.scopeKey)) || createFreshProfileSnapshot({ name: resolved.account.name });
     db.spotifyState = {
       ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
-      ...fetched
+      ...fetched,
+      reconnectRequired: false
     };
     if (Array.isArray(db.profiles) && db.activeProfileId) {
       db.profiles = db.profiles.map((p) =>
@@ -756,7 +815,7 @@ export async function handleSpotifyOAuthRoutes({
       return { status: 200, body: { devices: [], hasServerToken: false } };
     }
 
-    let devRes = await fetchFn('https://api.spotify.com/v1/me/player/devices', {
+    let devRes = await fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/devices', {
       headers: { Authorization: `Bearer ${tokenCtx.token}` }
     });
     if (devRes.status === 401 && tokenCtx.stored?.refreshToken) {
@@ -767,7 +826,7 @@ export async function handleSpotifyOAuthRoutes({
       });
       if (refreshed?.accessToken) {
         await saveScope(encryptSecretJson(refreshed), secretScopeKey(resolved.account.id));
-        devRes = await fetchFn('https://api.spotify.com/v1/me/player/devices', {
+        devRes = await fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/devices', {
           headers: { Authorization: `Bearer ${refreshed.accessToken}` }
         });
       }
@@ -796,6 +855,17 @@ export async function handleSpotifyOAuthRoutes({
         body: {
           code: 'SPOTIFY_FORBIDDEN',
           error: msg || 'Spotify denied device listing (HTTP 403).'
+        }
+      };
+    }
+    if (devRes.status >= 500) {
+      const db = (await loadScope(resolved.scopeKey)) || {};
+      return {
+        status: 200,
+        body: {
+          devices: Array.isArray(db?.spotifyState?.devices) ? db.spotifyState.devices : [],
+          hasServerToken: true,
+          upstreamTransientError: true
         }
       };
     }
@@ -840,7 +910,7 @@ export async function handleSpotifyOAuthRoutes({
 
     let activeToken = tokenCtx.token;
     const sendSpotifyReq = (targetReq, tok = activeToken) =>
-      fetchFn(targetReq.url, {
+      fetchSpotifyWithRetry(fetchFn, targetReq.url, {
         method: targetReq.spMethod,
         headers: {
           Authorization: `Bearer ${tok}`,
@@ -876,14 +946,27 @@ export async function handleSpotifyOAuthRoutes({
       };
     }
 
-    // Auto-discover & wake an idle Spotify device if Connect has no active session yet
-    if (res.status === 404) {
+    // Retry once without explicit device_id when Spotify returns 404/502/503 on a stale device query
+    if ((res.status === 404 || res.status === 502 || res.status === 503) && deviceId && action !== 'transfer_device') {
+      const fallbackReq = buildSpotifyControlRequest({
+        action,
+        payload,
+        isCurrentlyPlaying,
+        deviceId: null
+      });
+      if (fallbackReq) {
+        res = await sendSpotifyReq(fallbackReq);
+      }
+    }
+
+    // Auto-discover & wake an idle Spotify device if Connect has no active session or returns transient 502/503
+    if (res.status === 404 || res.status === 502 || res.status === 503) {
       const devices = await fetchAvailableSpotifyDevices(activeToken, fetchFn);
       const targetDevice = pickPreferredSpotifyDevice(devices, deviceId);
 
       if (targetDevice?.id && action !== 'transfer_device') {
         const wakePlay = !(action === 'toggle' && isCurrentlyPlaying);
-        await fetchFn('https://api.spotify.com/v1/me/player', {
+        const wakeRes = await fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player', {
           method: 'PUT',
           headers: {
             Authorization: `Bearer ${activeToken}`,
@@ -897,50 +980,28 @@ export async function handleSpotifyOAuthRoutes({
           isActive: d.id === targetDevice.id
         }));
 
-        if (action === 'toggle') {
-          await new Promise((r) => setTimeout(r, 200));
-          res = await sendSpotifyReq(
-            buildSpotifyControlRequest({
-              action,
-              payload,
-              isCurrentlyPlaying,
-              deviceId: targetDevice.id
-            })
-          );
-          if (res.status === 404 || res.ok) {
-            return {
-              status: 200,
-              body: {
-                success: true,
-                activatedDevice: { ...targetDevice, isActive: true },
-                devices: updatedDevices
-              }
-            };
-          }
-        } else {
-          await new Promise((r) => setTimeout(r, 250));
-          res = await sendSpotifyReq(
-            buildSpotifyControlRequest({
-              action,
-              payload,
-              isCurrentlyPlaying,
-              deviceId: targetDevice.id
-            })
-          );
-          if (res.ok) {
-            return {
-              status: 200,
-              body: {
-                success: true,
-                activatedDevice: { ...targetDevice, isActive: true },
-                devices: updatedDevices
-              }
-            };
-          }
+        await new Promise((r) => setTimeout(r, action === 'toggle' ? 200 : 250));
+        res = await sendSpotifyReq(
+          buildSpotifyControlRequest({
+            action,
+            payload,
+            isCurrentlyPlaying,
+            deviceId: targetDevice.id
+          })
+        );
+        if (res.ok || (action === 'toggle' && wakeRes?.ok && res.status === 404)) {
+          return {
+            status: 200,
+            body: {
+              success: true,
+              activatedDevice: { ...targetDevice, isActive: true },
+              devices: updatedDevices
+            }
+          };
         }
       }
 
-      if (res.status === 404) {
+      if (res.status === 404 || !targetDevice?.id) {
         return {
           status: 404,
           body: {
@@ -948,6 +1009,17 @@ export async function handleSpotifyOAuthRoutes({
             devices,
             error:
               'Spotify is asleep right now — open Spotify on your phone or PC, or pick a device below.'
+          }
+        };
+      }
+      if (res.status === 502 || res.status === 503) {
+        return {
+          status: 503,
+          body: {
+            code: 'SPOTIFY_UPSTREAM_RETRY',
+            devices,
+            error:
+              'Spotify Connect is waking up or temporarily busy. Tap Wake Spotify or retry in a moment.'
           }
         };
       }
@@ -994,6 +1066,15 @@ export async function handleSpotifyOAuthRoutes({
       } catch {
         msg = '';
       }
+      if (res.status >= 500 || /bad gateway|service unavailable/i.test(msg)) {
+        return {
+          status: 503,
+          body: {
+            code: 'SPOTIFY_UPSTREAM_RETRY',
+            error: 'Spotify Connect is busy right now. Tap Wake Spotify or retry in a moment.'
+          }
+        };
+      }
       return {
         status: res.status,
         body: { error: msg || `Spotify playback returned HTTP ${res.status}` }
@@ -1002,7 +1083,7 @@ export async function handleSpotifyOAuthRoutes({
     if (action === 'transfer_device') {
       const targetDeviceId = payload || deviceId;
       await new Promise((r) => setTimeout(r, 220));
-      const fetchedDevices = await fetchAvailableSpotifyDevices(tokenCtx.token, fetchFn);
+      const fetchedDevices = await fetchAvailableSpotifyDevices(activeToken, fetchFn);
       const devices = fetchedDevices.map((d) =>
         targetDeviceId ? { ...d, isActive: d.id === targetDeviceId } : d
       );

@@ -80,11 +80,12 @@ export function FlutterCard({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, delay: Math.min(delay, 0.08), ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.2, delay: Math.min(delay, 0.08), ease: [0.22, 1, 0.36, 1] }}
+      whileHover={isTappable ? { y: -2, scale: 1.01 } : { y: -1 }}
       whileTap={isTappable ? { scale: 0.985 } : undefined}
       onClick={onClick}
-      className={`flutter-card relative overflow-hidden ${
-        onClick ? 'cursor-pointer' : ''
+      className={`flutter-card relative overflow-hidden transition-shadow ${
+        onClick ? 'cursor-pointer hover:border-[#ff5a1f]/45 hover:shadow-[0_12px_28px_rgba(255,90,31,0.12)]' : ''
       } ${className}`}
       {...props}
     >
@@ -312,7 +313,7 @@ export function FlutterBottomSheet({ isOpen, onClose, children, maxWidth = 'max-
           onClick={(e) => {
             if (e.target === e.currentTarget && onClose) onClose();
           }}
-          className="fixed inset-0 z-[80] bg-[#16151a]/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          className="fixed inset-0 z-[90] bg-[#16151a]/65 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
         >
           <motion.div
             initial={{ y: 44, opacity: 0 }}

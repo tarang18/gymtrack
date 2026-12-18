@@ -144,8 +144,8 @@ export default function AnalyticsView({
         </div>
 
         {/* Heatmap Grid Container */}
-        <div className="overflow-x-auto pb-2">
-          <div className="inline-grid grid-rows-7 grid-flow-col gap-1 min-w-[700px]">
+        <div className="overflow-x-auto no-scrollbar pb-2">
+          <div className="inline-grid grid-rows-7 grid-flow-col gap-1 min-w-[660px]">
             {heatmapData.map((item, idx) => {
               let bg = 'bg-white border border-[#efe8dc]/50';
               if (item.intensity === 1) bg = 'bg-[#ff5a1f]/25 border border-[#ff5a1f]/30';

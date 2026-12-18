@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Play, 
   X, 
@@ -24,16 +25,25 @@ export default function ExerciseTutorialModal({
     setImgError(false);
   }, [exercise?.id]);
 
+  useEffect(() => {
+    if (!exercise) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [exercise, onClose]);
+
   if (!exercise) return null;
 
-  return (
-    <div 
+  const modal = (
+    <div
       onClick={onClose}
-      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
     >
-      <div 
+      <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-scale-up"
+        className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[85dvh] flex flex-col animate-scale-up"
       >
         
         {/* ========================================================================= */}
@@ -88,7 +98,9 @@ export default function ExerciseTutorialModal({
 
           {/* Close Modal Button */}
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close exercise tutorial"
             className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#16151a] border border-[#efe8dc] flex items-center justify-center shadow-sm transition-colors"
           >
             <X className="w-4 h-4" />
@@ -206,4 +218,6 @@ export default function ExerciseTutorialModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

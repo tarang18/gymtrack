@@ -148,6 +148,31 @@ export async function executeSpotifyPlaybackAction({
       };
     }
 
+    if (
+      res?.status === 502 ||
+      res?.status === 503 ||
+      res?.data?.code === 'SPOTIFY_UPSTREAM_RETRY' ||
+      /bad gateway|service unavailable/i.test(res?.data?.error || res?.error || '')
+    ) {
+      if (hasNativeBridge && ['toggle', 'next', 'previous'].includes(action)) {
+        const ok = window.TribeSpotifyBridge.sendMediaAction(action);
+        if (ok) {
+          setTimeout(() => window.TribeSpotifyBridge?.refreshPlaybackAsync?.(), 450);
+          return { ok: true, viaNative: true };
+        }
+      }
+      if (res?.data?.devices && setSpotifyState) {
+        setSpotifyState((prev) => ({ ...(prev || {}), devices: res.data.devices }));
+      }
+      return {
+        ok: false,
+        status: res?.status || 503,
+        code: 'SPOTIFY_UPSTREAM_RETRY',
+        devices: res?.data?.devices || spotifyState?.devices || [],
+        error: 'Spotify Connect is asleep or busy right now — tap Wake Spotify or pick a device below.'
+      };
+    }
+
     if (res?.status === 403 && hasNativeBridge && ['toggle', 'next', 'previous'].includes(action)) {
       const ok = window.TribeSpotifyBridge.sendMediaAction(action);
       if (ok) {
@@ -257,7 +282,7 @@ export async function refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState 
     }));
     return [];
   }
-  if (res?.ok && Array.isArray(res.data?.devices)) {
+  if (res?.ok && Array.isArray(res.data?.devices) && !res.data?.upstreamTransientError) {
     setSpotifyState?.((prev) => ({
       ...(prev || {}),
       devices: res.data.devices
@@ -275,7 +300,7 @@ export async function refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState 
     }));
     return [];
   }
-  if (live?.ok && live.data) {
+  if (live?.ok && live.data && !live.data.upstreamTransientError) {
     setSpotifyState?.((prev) => ({ ...(prev || {}), ...live.data }));
     return live.data.devices || [];
   }

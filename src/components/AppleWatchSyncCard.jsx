@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
+import { FLUTTER_SPRING } from './MotionPrimitives';
 import {
   Watch,
   HeartPulse,
@@ -308,6 +310,15 @@ export default function AppleWatchSyncCard({
 
   const w = appleWatchData || {};
   const isRealSynced = Boolean(w.connected && w.syncedAt && w.source && w.source !== 'default' && w.source !== 'unconnected');
+
+  useEffect(() => {
+    if (!showExtractModal) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowExtractModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showExtractModal]);
 
   const [manualForm, setManualForm] = useState({
     steps: isRealSynced && w.steps !== null ? w.steps : '',
@@ -686,7 +697,12 @@ export default function AppleWatchSyncCard({
   const shortcutQueryTemplate = `${backendOrigin}/api/integrations/apple-watch?sync=1${authQuery ? `&${authQuery}` : ''}&steps=8500&activeCalories=420&avgHeartRate=72&exerciseMinutes=35&sleepHours=7.5`;
 
   return (
-    <div className={`rounded-3xl bg-white border border-[#efe8dc] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={FLUTTER_SPRING}
+      className={`rounded-3xl bg-white border border-[#efe8dc] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
@@ -760,45 +776,41 @@ export default function AppleWatchSyncCard({
 
       {/* Vitals Grid — shows real fetched data or '--' when unconnected */}
       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
-          <HeartPulse className="w-3.5 h-3.5 text-rose-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
-            {isRealSynced && w.avgHeartRate !== null ? w.avgHeartRate : '--'}
-          </div>
-          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Avg BPM</div>
-        </div>
-        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
-          <Flame className="w-3.5 h-3.5 text-orange-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
-            {isRealSynced && w.activeCalories !== null ? w.activeCalories : '--'}
-          </div>
-          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Active Cal</div>
-        </div>
-        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
-          <Clock className="w-3.5 h-3.5 text-[#ff5a1f] mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
-            {isRealSynced && w.exerciseMinutes !== null ? `${w.exerciseMinutes}m` : '--'}
-          </div>
-          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Exercise</div>
-        </div>
-        <div className="p-2 rounded-xl bg-white border border-[#efe8dc]">
-          <Moon className="w-3.5 h-3.5 text-indigo-400 mx-auto mb-1" />
-          <div className="text-sm font-condensed font-black text-[#16151a] leading-none">
-            {isRealSynced && w.sleepHours !== null ? `${w.sleepHours}h` : '--'}
-          </div>
-          <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">Sleep</div>
-        </div>
+        {[
+          { label: 'Avg BPM', val: isRealSynced && w.avgHeartRate !== null ? w.avgHeartRate : '--', icon: HeartPulse, iconColor: 'text-rose-400' },
+          { label: 'Active Cal', val: isRealSynced && w.activeCalories !== null ? w.activeCalories : '--', icon: Flame, iconColor: 'text-orange-400' },
+          { label: 'Exercise', val: isRealSynced && w.exerciseMinutes !== null ? `${w.exerciseMinutes}m` : '--', icon: Clock, iconColor: 'text-[#ff5a1f]' },
+          { label: 'Sleep', val: isRealSynced && w.sleepHours !== null ? `${w.sleepHours}h` : '--', icon: Moon, iconColor: 'text-indigo-400' }
+        ].map((metric) => {
+          const MetricIcon = metric.icon;
+          return (
+            <motion.button
+              key={metric.label}
+              type="button"
+              whileHover={{ y: -2, scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => setShowExtractModal(true)}
+              className="p-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#0e9f8f]/45 transition-colors"
+            >
+              <MetricIcon className={`w-3.5 h-3.5 ${metric.iconColor} mx-auto mb-1`} />
+              <div className="text-sm font-condensed font-black text-[#16151a] leading-none tabular-nums">
+                {metric.val}
+              </div>
+              <div className="text-[9px] font-mono text-[#8a8578] uppercase mt-0.5">{metric.label}</div>
+            </motion.button>
+          );
+        })}
       </div>
 
       {/* Extract / Wi-Fi Bridge Modal */}
       {showExtractModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowExtractModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto no-scrollbar"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <div className="flex items-center gap-2">
@@ -1017,6 +1029,6 @@ export default function AppleWatchSyncCard({
         </div>,
         document.body
       ) : null)}
-    </div>
+    </motion.div>
   );
 }

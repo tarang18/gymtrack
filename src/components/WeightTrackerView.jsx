@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Scale, 
   TrendingDown, 
@@ -369,9 +370,9 @@ export default function WeightTrackerView({
         </div>
 
         {/* SVG Canvas Area */}
-        <div className="mt-4 relative overflow-x-auto">
+        <div className="mt-4 relative overflow-x-auto no-scrollbar">
           {chartData ? (
-            <div className="min-w-[650px] relative">
+            <div className="w-full min-w-[340px] sm:min-w-[540px] relative">
               <svg 
                 viewBox={`0 0 ${chartData.width} ${chartData.height}`} 
                 className="w-full h-auto drop-shadow-md select-none"
@@ -531,17 +532,17 @@ export default function WeightTrackerView({
           <span className="text-xs text-[#8a8578] font-mono font-bold">{sortedLogs.length} Entries Recorded</span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto no-scrollbar">
           <table className="w-full text-left text-sm text-[#4a463d]">
             <thead className="bg-white text-xs font-mono font-bold text-[#8a8578] uppercase tracking-wider border-b border-[#efe8dc]">
               <tr>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4">Weight ({unitLabel})</th>
-                <th className="py-3 px-4">7D Smoothed</th>
-                <th className="py-3 px-4">Body Fat %</th>
-                <th className="py-3 px-4">Energy</th>
-                <th className="py-3 px-4">Notes</th>
-                <th className="py-3 px-4 text-right">Action</th>
+                <th className="py-3 px-3 sm:px-4">Date</th>
+                <th className="py-3 px-3 sm:px-4">Weight ({unitLabel})</th>
+                <th className="py-3 px-4 hidden sm:table-cell">7D Smoothed</th>
+                <th className="py-3 px-3 sm:px-4">Body Fat %</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Energy</th>
+                <th className="py-3 px-4 hidden md:table-cell">Notes</th>
+                <th className="py-3 px-3 sm:px-4 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#efe8dc]">
@@ -550,15 +551,15 @@ export default function WeightTrackerView({
                 const displayAvg = entry.movingAvgKg ? (isMetric ? entry.movingAvgKg : kgToLbs(entry.movingAvgKg)) : displayW;
                 return (
                   <tr key={entry.id} className="hover:bg-[#faf5ee] transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs font-bold text-[#16151a]">{entry.date}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-[#ff5a1f]">{displayW}</td>
-                    <td className="py-3 px-4 font-mono text-xs text-[#16151a]">{displayAvg}</td>
-                    <td className="py-3 px-4 text-xs font-mono">{entry.bodyFatPercent ? `${entry.bodyFatPercent}%` : '-'}</td>
-                    <td className="py-3 px-4 text-xs">
+                    <td className="py-3 px-3 sm:px-4 font-mono text-xs font-bold text-[#16151a] whitespace-nowrap">{entry.date}</td>
+                    <td className="py-3 px-3 sm:px-4 font-mono font-bold text-[#ff5a1f]">{displayW}</td>
+                    <td className="py-3 px-4 font-mono text-xs text-[#16151a] hidden sm:table-cell">{displayAvg}</td>
+                    <td className="py-3 px-3 sm:px-4 text-xs font-mono">{entry.bodyFatPercent ? `${entry.bodyFatPercent}%` : '-'}</td>
+                    <td className="py-3 px-4 text-xs hidden sm:table-cell">
                       {entry.energyLevel ? '⭐'.repeat(entry.energyLevel) : '-'}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#8a8578] max-w-xs truncate">{entry.notes || '-'}</td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-xs text-[#8a8578] max-w-xs truncate hidden md:table-cell">{entry.notes || '-'}</td>
+                    <td className="py-3 px-3 sm:px-4 text-right">
                       <button
                         onClick={() => handleDelete(entry.id)}
                         className="text-[#8a8578] hover:text-rose-400 p-1.5 rounded-lg hover:bg-white transition-colors"
@@ -576,9 +577,9 @@ export default function WeightTrackerView({
       </div>
 
       {/* Log Weigh-In Modal */}
-      {showLogModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative">
+      {showLogModal && (typeof document !== 'undefined' ? createPortal(
+        <div onClick={() => setShowLogModal(false)} className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative max-h-[85dvh] overflow-y-auto no-scrollbar">
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
               <Scale className="w-5 h-5 text-[#ff5a1f]" /> Log Daily Weigh-In
             </h2>
@@ -677,14 +678,17 @@ export default function WeightTrackerView({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Modal: Edit Athlete Height */}
-      {showHeightModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white border border-[#efe8dc] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative">
+      {showHeightModal && (typeof document !== 'undefined' ? createPortal(
+        <div onClick={() => setShowHeightModal(false)} className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white border border-[#efe8dc] rounded-3xl p-6 max-w-sm w-full shadow-2xl relative max-h-[85dvh] overflow-y-auto no-scrollbar">
             <button
+              type="button"
+              aria-label="Close height modal"
               onClick={() => setShowHeightModal(false)}
               className="absolute top-4 right-4 text-[#8a8578] hover:text-[#16151a]"
             >
@@ -744,8 +748,9 @@ export default function WeightTrackerView({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteId)}

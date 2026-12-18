@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Database, Download, Upload, RotateCcw, Sparkles, X, User, Check, AlertTriangle } from 'lucide-react';
 import { 
   INITIAL_USER_PROFILE, 
@@ -23,6 +24,15 @@ export default function DataBackupModal({
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmAction, setConfirmAction] = useState(null); // 'demo' | 'reset' | null
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -88,9 +98,9 @@ export default function DataBackupModal({
     setTimeout(() => setSuccessMsg(''), 3500);
   };
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+  const modal = (
+    <div onClick={onClose} className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl relative max-h-[85dvh] overflow-y-auto no-scrollbar">
         
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[#e8e0d2]">
@@ -310,4 +320,6 @@ export default function DataBackupModal({
       />
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

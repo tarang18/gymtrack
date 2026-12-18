@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
+import { FLUTTER_SPRING } from './MotionPrimitives';
 import {
   Music,
   Play,
@@ -183,6 +185,7 @@ export default function SpotifyMonitorCard({
   const [pinPlaylist, setPinPlaylist] = useState(spotifyState?.currentTrack?.playlist || 'Gym PR Mode');
   const [pinBpm, setPinBpm] = useState(spotifyState?.currentTrack?.bpm || '138');
   const [pinArtUrl, setPinArtUrl] = useState('');
+  const [artBroken, setArtBroken] = useState(false);
 
   const lastLoggedTrackIdRef = useRef('');
   const lastNativePushRef = useRef({ key: '', ts: 0 });
@@ -209,6 +212,22 @@ export default function SpotifyMonitorCard({
   useEffect(() => {
     setLiveProgressMs(spotifyState?.currentTrack?.progressMs || 0);
   }, [spotifyState?.currentTrack?.id, spotifyState?.currentTrack?.progressMs]);
+
+  useEffect(() => {
+    setArtBroken(false);
+  }, [spotifyState?.currentTrack?.albumArt]);
+
+  useEffect(() => {
+    if (!showSetupModal && !showInlineDevices) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setShowSetupModal(false);
+        setShowInlineDevices(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showSetupModal, showInlineDevices]);
 
   // Smooth 1-second progress ticker while track is actively playing (pauses when tab hidden)
   useEffect(() => {
@@ -916,6 +935,7 @@ export default function SpotifyMonitorCard({
       if (spotifyState?.mode === 'server-oauth' && spotifyState?.connected) {
         const fresh = await refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState });
         if (Array.isArray(fresh)) setDevices(fresh);
+        else if (fresh === null) setErrorMsg('Could not refresh Spotify devices yet. Tap Wake Spotify or Retry.');
       } else if (authData?.accessToken) {
         await fetchSpotifyPlayback();
       }
@@ -1035,8 +1055,11 @@ export default function SpotifyMonitorCard({
       const isPremiumRequired = result?.code === 'PREMIUM_REQUIRED' || /premium/i.test(result?.error || '');
       const isNoDevice =
         result?.code === 'NO_ACTIVE_DEVICE' ||
+        result?.code === 'SPOTIFY_UPSTREAM_RETRY' ||
         result?.status === 404 ||
-        /active device|asleep|NO_ACTIVE_DEVICE/i.test(result?.error || '');
+        result?.status === 502 ||
+        result?.status === 503 ||
+        /active device|asleep|NO_ACTIVE_DEVICE|bad gateway|service unavailable/i.test(result?.error || '');
 
       if (isNoDevice || isPremiumRequired) {
         if (hasNativeBridge && (action === 'play_context' || action === 'play_track')) {
@@ -1178,18 +1201,27 @@ export default function SpotifyMonitorCard({
   const shownRecents = recentTracks.length > 0 ? recentTracks : (spotifyState?.recentTracks || []);
 
   return (
-    <div
+    <motion.div
       id={compact ? undefined : 'tribe-spotify-card'}
-      className={`rounded-3xl bg-white border border-[#efe8dc] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={FLUTTER_SPRING}
+      className={`rounded-3xl bg-white border shadow-xl transition-shadow ${
+        track?.isPlaying ? 'border-[#1DB954]/45 shadow-[0_14px_34px_rgba(29,185,84,0.14)]' : 'border-[#efe8dc]'
+      } ${compact ? 'p-4' : 'p-5 space-y-3'}`}
     >
       {/* Header Row */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-[#1DB954] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(29,185,84,0.28)]">
-            <SpotifyMark className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <motion.div
+              animate={track?.isPlaying ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+              transition={track?.isPlaying ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : undefined}
+              className="w-9 h-9 rounded-2xl bg-[#1DB954] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(29,185,84,0.28)]"
+            >
+              <SpotifyMark className="w-5 h-5" />
+            </motion.div>
+            <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
               <h3 className="text-sm font-black uppercase tracking-tight text-[#16151a]">
                 Spotify Live
               </h3>
@@ -1220,96 +1252,97 @@ export default function SpotifyMonitorCard({
                 </span>
               </span>
             </div>
-            <p className="text-[10px] font-mono text-[#8a8578] truncate">
-              {isServerOAuth
-                ? `${spotifyState?.spotifyProfile?.displayName || 'Spotify Account'}${spotifyState?.spotifyProfile?.product ? ` (${spotifyState.spotifyProfile.product})` : ''}${track?.deviceName ? ` • ${track.deviceName}` : ''}`
-                : isDirectMobile
-                ? 'Reading Spotify directly from your phone — no login keys needed'
-                : isLocalOAuth
-                ? `Auto-syncing every 4s${track?.deviceName ? ` • ${track.deviceName}` : ''}`
-                : isCloudLive
-                ? `Mirrored live${track?.deviceName ? ` from ${track.deviceName}` : ''}`
-                : serverSpotifyEnabled
-                ? '1-tap workout soundtrack & BPM telemetry'
-                : hasNativeBridge
-                ? 'Tap Allow Phone Access once for automatic Spotify tracking'
-                : 'Live playback, BPM match & gym playlists'}
-            </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 relative">
-          {(isServerOAuth || isLocalOAuth) && (
+          <div className="flex items-center gap-1.5 shrink-0 relative">
+            {(isServerOAuth || isLocalOAuth) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowInlineDevices((v) => !v);
+                  if (!showInlineDevices) handleRefreshDevices();
+                }}
+                className={`px-2 py-1.5 rounded-xl border text-[10px] font-bold flex items-center gap-1 transition-colors ${
+                  showInlineDevices || activeDevice
+                    ? 'bg-[#1DB954]/12 border-[#1DB954]/40 text-[#148a3c]'
+                    : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:text-[#1DB954]'
+                }`}
+                title={activeDeviceLabel ? `Playing on ${activeDeviceLabel}` : 'Choose Spotify device'}
+              >
+                {getSpotifyDeviceCategory(activeDevice) === 'smartphone' ? (
+                  <Smartphone className="w-3.5 h-3.5 text-[#1DB954]" />
+                ) : getSpotifyDeviceCategory(activeDevice) === 'computer' ? (
+                  <Laptop className="w-3.5 h-3.5 text-[#1DB954]" />
+                ) : getSpotifyDeviceCategory(activeDevice) === 'tv' ? (
+                  <Tv className="w-3.5 h-3.5 text-[#1DB954]" />
+                ) : (
+                  <Speaker className="w-3.5 h-3.5 text-[#1DB954]" />
+                )}
+                <span className="max-w-[76px] truncate hidden sm:inline">
+                  {activeDeviceLabel || 'Devices'}
+                </span>
+                <ChevronDown className="w-3 h-3 opacity-60" />
+              </button>
+            )}
+            {(isServerOAuth || isLocalOAuth || isDirectMobile) && (
+              <button
+                type="button"
+                onClick={() =>
+                  isServerOAuth
+                    ? fetchServerSpotifyLive({ silent: false })
+                    : isDirectMobile
+                    ? window.TribeSpotifyBridge?.refreshPlaybackAsync?.()
+                    : fetchSpotifyPlayback()
+                }
+                className="p-2 rounded-xl bg-white border border-[#efe8dc] text-[#4a463d] hover:text-[#1DB954] transition-colors"
+                title="Refresh Spotify playback"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#1DB954]' : ''}`} />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
-                setShowInlineDevices((v) => !v);
-                if (!showInlineDevices) handleRefreshDevices();
+                setSetupTab(serverSpotifyEnabled ? 'oauth' : hasNativeBridge ? 'mobile' : 'oauth');
+                setShowSetupModal(true);
               }}
-              className={`px-2 py-1.5 rounded-xl border text-[10px] font-bold flex items-center gap-1 transition-colors ${
-                showInlineDevices || activeDevice
-                  ? 'bg-[#1DB954]/12 border-[#1DB954]/40 text-[#148a3c]'
-                  : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:text-[#1DB954]'
-              }`}
-              title={activeDeviceLabel ? `Playing on ${activeDeviceLabel}` : 'Choose Spotify device'}
+              className="px-2.5 py-1.5 rounded-xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#4a463d] hover:text-[#16151a] flex items-center gap-1 transition-colors"
             >
-              {getSpotifyDeviceCategory(activeDevice) === 'smartphone' ? (
-                <Smartphone className="w-3.5 h-3.5 text-[#1DB954]" />
-              ) : getSpotifyDeviceCategory(activeDevice) === 'computer' ? (
-                <Laptop className="w-3.5 h-3.5 text-[#1DB954]" />
-              ) : getSpotifyDeviceCategory(activeDevice) === 'tv' ? (
-                <Tv className="w-3.5 h-3.5 text-[#1DB954]" />
-              ) : (
-                <Speaker className="w-3.5 h-3.5 text-[#1DB954]" />
-              )}
-              <span className="max-w-[76px] truncate hidden sm:inline">
-                {activeDeviceLabel || 'Devices'}
-              </span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <Sliders className="w-3 h-3 text-[#1DB954]" />
+              <span>{isServerOAuth || isDirectMobile || isLocalOAuth ? 'Manage' : 'Options'}</span>
             </button>
-          )}
-          {(isServerOAuth || isLocalOAuth || isDirectMobile) && (
-            <button
-              type="button"
-              onClick={() =>
-                isServerOAuth
-                  ? fetchServerSpotifyLive({ silent: false })
-                  : isDirectMobile
-                  ? window.TribeSpotifyBridge?.refreshPlaybackAsync?.()
-                  : fetchSpotifyPlayback()
-              }
-              className="p-2 rounded-xl bg-white border border-[#efe8dc] text-[#4a463d] hover:text-[#1DB954] transition-colors"
-              title="Refresh Spotify playback"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#1DB954]' : ''}`} />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setSetupTab(serverSpotifyEnabled ? 'oauth' : hasNativeBridge ? 'mobile' : 'oauth');
-              setShowSetupModal(true);
-            }}
-            className="px-2.5 py-1.5 rounded-xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#4a463d] hover:text-[#16151a] flex items-center gap-1 transition-colors"
-          >
-            <Sliders className="w-3 h-3 text-[#1DB954]" />
-            <span>{isServerOAuth || isDirectMobile || isLocalOAuth ? 'Manage' : 'Options'}</span>
-          </button>
 
-          {showInlineDevices && (
-            <SpotifyDevicePicker
-              devices={availableDevices}
-              spotifyState={spotifyState}
-              busyDeviceId={busyDeviceId}
-              isRefreshing={isRefreshingDevices}
-              placement="bottom"
-              align="right"
-              onRefreshDevices={handleRefreshDevices}
-              onSelectDevice={(dev) => handlePlaybackCommand('transfer_device', dev.id, dev.id)}
-              onClose={() => setShowInlineDevices(false)}
-            />
-          )}
+            {showInlineDevices && (
+              <SpotifyDevicePicker
+                devices={availableDevices}
+                spotifyState={spotifyState}
+                busyDeviceId={busyDeviceId}
+                isRefreshing={isRefreshingDevices}
+                placement="bottom"
+                align="right"
+                onRefreshDevices={handleRefreshDevices}
+                onSelectDevice={(dev) => handlePlaybackCommand('transfer_device', dev.id, dev.id)}
+                onClose={() => setShowInlineDevices(false)}
+              />
+            )}
+          </div>
         </div>
+
+        <p className="text-[11px] font-mono text-[#8a8578] leading-snug truncate pl-[46px]">
+          {isServerOAuth
+            ? `${spotifyState?.spotifyProfile?.displayName || 'Spotify Account'}${spotifyState?.spotifyProfile?.product ? ` (${spotifyState.spotifyProfile.product})` : ''}${track?.deviceName ? ` • ${track.deviceName}` : ''}`
+            : isDirectMobile
+            ? 'Reading Spotify directly from phone — no login keys needed'
+            : isLocalOAuth
+            ? `Auto-syncing every 4s${track?.deviceName ? ` • ${track.deviceName}` : ''}`
+            : isCloudLive
+            ? `Mirrored live${track?.deviceName ? ` from ${track.deviceName}` : ''}`
+            : serverSpotifyEnabled
+            ? '1-tap soundtrack & BPM telemetry'
+            : hasNativeBridge
+            ? 'Tap Allow Phone Access once for auto Spotify tracking'
+            : 'Live playback, BPM match & playlists'}
+        </p>
       </div>
 
       {statusMsg && (
@@ -1381,13 +1414,14 @@ export default function SpotifyMonitorCard({
         <div className="mt-3 p-3 rounded-2xl bg-gradient-to-br from-[#effaf3] to-[#faf5ee] border border-[#1DB954]/30 space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              {track.albumArt ? (
+              {!artBroken && track.albumArt ? (
                 <div className="relative shrink-0">
                   <img
                     src={track.albumArt}
                     alt={track.title}
                     loading="lazy"
                     decoding="async"
+                    onError={() => setArtBroken(true)}
                     className="w-12 h-12 rounded-xl object-cover border border-[#efe8dc]"
                   />
                   {track.isPlaying && (
@@ -1427,30 +1461,34 @@ export default function SpotifyMonitorCard({
             <div className="flex items-center gap-1 shrink-0">
               {canControlPlayback ? (
                 <>
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.9 }}
                     onClick={() => handlePlaybackCommand('previous')}
                     className="p-1.5 rounded-lg bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a]"
                     title="Previous track"
                   >
                     <SkipBack className="w-3.5 h-3.5" />
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.05 }}
                     onClick={() => handlePlaybackCommand('toggle')}
                     className="p-2 rounded-xl bg-[#1DB954] text-white hover:bg-[#17a449] transition-colors shadow-sm"
                     title={track.isPlaying ? 'Pause' : 'Play'}
                   >
                     {track.isPlaying ? <Pause className="w-3.5 h-3.5 fill-white" /> : <Play className="w-3.5 h-3.5 fill-white" />}
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.9 }}
                     onClick={() => handlePlaybackCommand('next')}
                     className="p-1.5 rounded-lg bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a]"
                     title="Next track"
                   >
                     <SkipForward className="w-3.5 h-3.5" />
-                  </button>
+                  </motion.button>
                 </>
               ) : (
                 <a
@@ -1571,11 +1609,13 @@ export default function SpotifyMonitorCard({
           <div className="relative mt-3.5 flex flex-wrap items-center gap-2">
             {serverSpotifyEnabled ? (
               <>
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.97 }}
+                  whileHover={{ y: -1 }}
                   disabled={spotifyBusy}
                   onClick={() => handleOneTapSpotifyConnect({ switchAccount: false })}
-                  className="flex-1 min-w-[175px] py-2.5 px-4 rounded-full bg-[#1DB954] hover:bg-[#1ed760] active:scale-[0.98] disabled:opacity-75 text-[#07130c] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(29,185,84,0.38)] transition-all"
+                  className="flex-1 min-w-[205px] whitespace-nowrap py-2.5 px-4 rounded-full bg-[#1DB954] hover:bg-[#1ed760] disabled:opacity-75 text-[#07130c] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(29,185,84,0.38)] transition-all"
                 >
                   {spotifyBusy ? (
                     <>
@@ -1584,11 +1624,11 @@ export default function SpotifyMonitorCard({
                     </>
                   ) : (
                     <>
-                      <SpotifyMark className="w-4 h-4" />
+                      <SpotifyMark className="w-4 h-4 shrink-0" />
                       <span>Continue with Spotify</span>
                     </>
                   )}
-                </button>
+                </motion.button>
                 {spotifyBusy && (
                   <button
                     type="button"
@@ -1619,9 +1659,9 @@ export default function SpotifyMonitorCard({
                   setSetupTab(hasNativeBridge ? 'mobile' : 'oauth');
                   setShowSetupModal(true);
                 }}
-                className="flex-1 py-2.5 px-4 rounded-full bg-[#1DB954] hover:bg-[#1ed760] active:scale-[0.98] text-[#07130c] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(29,185,84,0.38)] transition-all"
+                className="flex-1 min-w-[205px] whitespace-nowrap py-2.5 px-4 rounded-full bg-[#1DB954] hover:bg-[#1ed760] active:scale-[0.98] text-[#07130c] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(29,185,84,0.38)] transition-all"
               >
-                <SpotifyMark className="w-4 h-4" />
+                <SpotifyMark className="w-4 h-4 shrink-0" />
                 <span>Continue with Spotify</span>
               </button>
             )}
@@ -1647,11 +1687,12 @@ export default function SpotifyMonitorCard({
           <div className="text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-2">
             Your Spotify Playlists {isServerOAuth || isLocalOAuth ? '(Tap Play)' : ''}
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {spotifyState.playlists.map((pl) => (
-              <div
+              <motion.div
                 key={pl.id}
-                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] flex items-center gap-2 shrink-0"
+                whileTap={{ scale: 0.97 }}
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/45 flex items-center gap-2 shrink-0 transition-colors"
               >
                 {(isServerOAuth || isLocalOAuth) && (
                   <button
@@ -1671,7 +1712,7 @@ export default function SpotifyMonitorCard({
                 >
                   {pl.name} <span className="text-[10px] text-[#8a8578]">({pl.tracks})</span>
                 </a>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -1682,26 +1723,34 @@ export default function SpotifyMonitorCard({
           <div className="text-[10px] font-mono font-bold uppercase text-[#8a8578]">
             Top Workout Tracks
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {spotifyState.topTracks.slice(0, 6).map((t) => (
-              <button
+              <motion.button
                 key={t.id}
                 type="button"
+                whileTap={{ scale: 0.97 }}
                 onClick={() =>
                   isServerOAuth && t.uri
                     ? handlePlaybackCommand('play_track', t.uri)
                     : window.open(t.spotifyUrl || 'https://open.spotify.com', '_blank', 'noreferrer')
                 }
-                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 text-left flex items-center gap-2 shrink-0 max-w-[180px]"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 text-left flex items-center gap-2 shrink-0 max-w-[180px] transition-colors"
               >
                 {t.albumArt ? (
-                  <img src={t.albumArt} alt={t.title} loading="lazy" decoding="async" className="w-7 h-7 rounded-lg object-cover shrink-0" />
+                  <img
+                    src={t.albumArt}
+                    alt={t.title}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    className="w-7 h-7 rounded-lg object-cover shrink-0"
+                  />
                 ) : null}
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-[#16151a] truncate">{t.title}</div>
                   <div className="text-[10px] text-[#8a8578] truncate">{t.artist}</div>
                 </div>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -1746,11 +1795,11 @@ export default function SpotifyMonitorCard({
       {showSetupModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowSetupModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/65 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <div className="flex items-center gap-2">
@@ -1810,7 +1859,7 @@ export default function SpotifyMonitorCard({
                     <button
                       type="button"
                       onClick={() => window.TribeSpotifyBridge?.openNotificationAccessSettings?.()}
-                      className="w-full py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-xs uppercase tracking-wider"
+                      className="w-full py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-[#07130c] font-black text-xs uppercase tracking-wider transition-colors"
                     >
                       {nativeAccess ? 'Manage Android Notification Access' : 'Enable Direct Spotify Access Now'}
                     </button>
@@ -1983,7 +2032,7 @@ export default function SpotifyMonitorCard({
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="submit"
-                          className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#efe8dc] text-black font-black text-xs uppercase tracking-wider"
+                          className="flex-1 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-[#07130c] font-black text-xs uppercase tracking-wider transition-colors"
                         >
                           {isLocalOAuth ? 'Re-authorize Spotify' : 'Authorize via Spotify'}
                         </button>
@@ -2074,6 +2123,6 @@ export default function SpotifyMonitorCard({
         </div>,
         document.body
       ) : null)}
-    </div>
+    </motion.div>
   );
 }

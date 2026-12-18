@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Mail,
@@ -343,14 +344,14 @@ export default function AccountSyncModal({
     setStatusMsg(`Exported ${Object.keys(combined).length} day(s) to CSV.`);
   };
 
-  return (
+  const modal = (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto no-scrollbar"
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
@@ -667,33 +668,33 @@ export default function AccountSyncModal({
                 type="button"
                 disabled={!quickLinks.gmailComposeUrl || isBusy}
                 onClick={() => handleDispatchAndSave('gmail', quickLinks.gmailComposeUrl)}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-40 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-65 disabled:bg-[#f4eee4] disabled:text-[#8a8578] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 leading-tight"
                 title={quickLinks.gmailComposeUrl ? 'Save & open Gmail pre-filled' : 'Enter a Gmail address first'}
               >
-                <Mail className="w-3.5 h-3.5 text-rose-400" />
+                <Mail className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 <span>Send to Gmail</span>
-                {!capabilities.serverEmailConfigured && <ExternalLink className="w-3 h-3 text-[#8a8578]" />}
+                {!capabilities.serverEmailConfigured && <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0" />}
               </button>
 
               <button
                 type="button"
                 disabled={!quickLinks.whatsappUrl || isBusy}
                 onClick={() => handleDispatchAndSave('mobile', quickLinks.whatsappUrl)}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-40 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-65 disabled:bg-[#f4eee4] disabled:text-[#8a8578] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 leading-tight"
                 title={quickLinks.whatsappUrl ? 'Save & open WhatsApp pre-filled' : 'Enter a mobile number first'}
               >
-                <MessageCircle className="w-3.5 h-3.5 text-[#0e9f8f]" />
-                <span>WhatsApp Mobile</span>
-                <ExternalLink className="w-3 h-3 text-[#8a8578]" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#0e9f8f] shrink-0" />
+                <span>WhatsApp</span>
+                <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0" />
               </button>
 
               <button
                 type="button"
                 disabled={!quickLinks.smsUrl || isBusy}
                 onClick={() => handleDispatchAndSave('mobile', quickLinks.smsUrl)}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-40 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-65 disabled:bg-[#f4eee4] disabled:text-[#8a8578] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 leading-tight"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-[#0e9f8f]" />
+                <MessageSquare className="w-3.5 h-3.5 text-[#0e9f8f] shrink-0" />
                 <span>SMS Mobile</span>
               </button>
 
@@ -733,8 +734,8 @@ export default function AccountSyncModal({
                 </div>
                 <div className="text-[10px] font-mono text-[#8a8578] truncate">
                   {capabilities.serverEmailConfigured
-                    ? `Active via server (${capabilities.emailProvider || 'smtp'}) -> ${gmailInput || activeAccount?.gmail || 'your Gmail'}`
-                    : 'Needs GMAIL_SMTP_USER + GMAIL_APP_PASSWORD (or RESEND_API_KEY) on Vercel for silent inbox delivery'}
+                    ? `Active via cloud server (${capabilities.emailProvider || 'smtp'}) -> ${gmailInput || activeAccount?.gmail || 'your Gmail'}`
+                    : 'Needs GMAIL_SMTP_USER + GMAIL_APP_PASSWORD (or RESEND_API_KEY) on cloud server env'}
                 </div>
               </div>
               <span
@@ -750,7 +751,7 @@ export default function AccountSyncModal({
 
             {!capabilities.serverEmailConfigured && !capabilities.serverSmsConfigured && (
               <p className="text-[10px] font-mono text-[#8a8578] leading-relaxed pt-1 border-t border-[#efe8dc]">
-                Note: Add <code className="text-[#4a463d]">GMAIL_SMTP_USER</code> + <code className="text-[#4a463d]">GMAIL_APP_PASSWORD</code> (or <code className="text-[#4a463d]">RESEND_API_KEY</code>) and <code className="text-[#4a463d]">CRON_SECRET</code> on Vercel once so nightly server reports land in your Gmail without any prompt.
+                Note: Add <code className="text-[#4a463d]">GMAIL_SMTP_USER</code> + <code className="text-[#4a463d]">GMAIL_APP_PASSWORD</code> (or <code className="text-[#4a463d]">RESEND_API_KEY</code>) and <code className="text-[#4a463d]">CRON_SECRET</code> in your cloud server env so nightly reports land in your Gmail automatically.
               </p>
             )}
             {lastDelivery?.webhookSent && (
@@ -835,4 +836,6 @@ export default function AccountSyncModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

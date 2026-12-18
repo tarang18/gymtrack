@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Apple, 
   Droplets, 
@@ -566,12 +567,14 @@ export default function NutritionTrackerView({
               value={naturalInput}
               onChange={(e) => setNaturalInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeSentence()}
-              placeholder="e.g. 'I ate 3 boiled eggs, 2 slices whole wheat toast with 1 tbsp peanut butter and a banana'"
+              placeholder="Describe meal (e.g. 3 eggs, 2 toast, banana)"
               className="w-full pl-4 pr-12 py-3.5 rounded-2xl bg-white border border-[#efe8dc] text-[#16151a] placeholder-slate-500 text-sm font-medium focus:border-[#ff5a1f] focus:outline-none shadow-inner"
             />
             
             {/* Voice Dictation Button */}
             <button
+              type="button"
+              aria-label={isListening ? 'Stop voice dictation' : 'Speak your meal'}
               onClick={toggleSpeechRecognition}
               className={`absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-xl transition-all ${
                 isListening 
@@ -953,9 +956,9 @@ export default function NutritionTrackerView({
       {/* ========================================================================= */}
       {/* METABOLIC TARGET ADVISOR MODAL */}
       {/* ========================================================================= */}
-      {showAdvisor && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl relative">
+      {showAdvisor && (typeof document !== 'undefined' ? createPortal(
+        <div onClick={() => setShowAdvisor(false)} className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl relative max-h-[85dvh] overflow-y-auto no-scrollbar">
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-2 flex items-center gap-2">
               <Calculator className="w-5 h-5 text-[#ff5a1f]" />
               Smart Metabolic Target Advisor
@@ -1023,15 +1026,16 @@ export default function NutritionTrackerView({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* ========================================================================= */}
       {/* MANUAL ADD MEAL MODAL */}
       {/* ========================================================================= */}
-      {showAddMealModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl">
+      {showAddMealModal && (typeof document !== 'undefined' ? createPortal(
+        <div onClick={() => setShowAddMealModal(false)} className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl max-h-[85dvh] overflow-y-auto no-scrollbar">
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
               {editingMealId ? <Edit2 className="w-5 h-5 text-[#ff5a1f]" /> : <Plus className="w-5 h-5 text-[#ff5a1f]" />}
               {editingMealId ? 'Edit Meal Entry' : 'Manual Meal Entry'}
@@ -1129,20 +1133,21 @@ export default function NutritionTrackerView({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* ========================================================================= */}
       {/* HISTORICAL DAYS NUTRITION LOGBOOK MODAL */}
       {/* ========================================================================= */}
-      {showHistoryModal && (
-        <div 
+      {showHistoryModal && (typeof document !== 'undefined' ? createPortal(
+        <div
           onClick={() => setShowHistoryModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col animate-scale-up"
+            className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[85dvh] flex flex-col animate-scale-up"
           >
             {/* Modal Header */}
             <div className="p-4 bg-white border-b border-[#efe8dc] flex items-center justify-between">
@@ -1154,7 +1159,9 @@ export default function NutritionTrackerView({
                   Daily Nutrition History
                 </h3>
               </div>
-              <button 
+              <button
+                type="button"
+                aria-label="Close nutrition history"
                 onClick={() => setShowHistoryModal(false)}
                 className="w-8 h-8 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#4a463d] hover:text-[#16151a] flex items-center justify-center transition-colors"
               >
@@ -1244,6 +1251,7 @@ export default function NutritionTrackerView({
                 {nutritionLogs?.length || 0} Daily Records Saved
               </span>
               <button
+                type="button"
                 onClick={() => setShowHistoryModal(false)}
                 className="px-4 py-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] text-xs font-bold transition-colors"
               >
@@ -1251,8 +1259,9 @@ export default function NutritionTrackerView({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
     </div>
   );

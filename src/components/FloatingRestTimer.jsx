@@ -2,9 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Timer, Play, Pause, RotateCcw, Plus, Minus, X, ChevronDown, ChevronUp, Bell } from 'lucide-react';
 import { playBeepSound } from '../utils/helpers';
 
-export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPlayer = false }) {
+export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPlayer = false, currentTab = 'workouts' }) {
   const [isMinimized, setIsMinimized] = useState(false);
   const { isRunning, timeLeft, totalTime } = timerState;
+
+  useEffect(() => {
+    if (currentTab !== 'workouts') {
+      setIsMinimized(true);
+    }
+  }, [currentTab]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -65,7 +71,7 @@ export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPl
     : 'bottom-[calc(82px+env(safe-area-inset-bottom,0px))]';
 
   return (
-    <div className={`fixed ${bottomClass} left-3 right-3 sm:left-auto sm:right-6 z-50 transition-all select-none pointer-events-none`}>
+    <div className={`fixed ${bottomClass} left-3 right-3 sm:left-auto sm:right-6 z-[45] transition-all select-none pointer-events-none`}>
       {isMinimized ? (
         <div
           onClick={() => setIsMinimized(false)}

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   X, 
   Activity, 
@@ -28,6 +29,15 @@ export default function ActivityFeedModal({
   onNavigateTab
 }) {
   const [filterType, setFilterType] = useState('all');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -89,14 +99,14 @@ export default function ActivityFeedModal({
     return formatRelativeTimestamp(isoString);
   };
 
-  return (
-    <div 
+  const modal = (
+    <div
       onClick={onClose}
-      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
     >
-      <div 
+      <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+        className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[85dvh] flex flex-col animate-scale-up"
       >
         {/* Header */}
         <div className="p-4 bg-white border-b border-[#efe8dc] flex items-center justify-between">
@@ -118,9 +128,11 @@ export default function ActivityFeedModal({
             </div>
           </div>
 
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#faf5ee] hover:bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a] flex items-center justify-center transition-colors"
+            aria-label="Close activity feed"
+            className="w-8 h-8 rounded-full bg-[#faf5ee] hover:bg-[#efe8dc] text-[#4a463d] hover:text-[#16151a] flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -130,7 +142,7 @@ export default function ActivityFeedModal({
         <div className="px-4 py-2.5 bg-white border-b border-[#efe8dc] flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-[#4a463d] min-w-0">
             <Database className="w-3.5 h-3.5 text-[#ff5a1f] shrink-0" />
-            <span className="truncate">Disk Persistence: <strong className="text-[#16151a] font-mono">data/database.json</strong></span>
+            <span className="truncate">Sync Storage: <strong className="text-[#16151a] font-mono">TRIBE Cloud Vault</strong></span>
           </div>
           <span className="text-[10px] font-bold text-[#ff5a1f] bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
             Auto-Sync 100%
@@ -138,7 +150,7 @@ export default function ActivityFeedModal({
         </div>
 
         {/* Filter Pills */}
-        <div className="p-3 bg-[#faf5ee] border-b border-[#efe8dc] flex items-center gap-1.5 overflow-x-auto">
+        <div className="p-3 bg-[#faf5ee] border-b border-[#efe8dc] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {[
             { id: 'all', label: 'All Events', count: activityLogs.length },
             { id: 'nutrition', label: 'Food & Water', count: activityLogs.filter(a => a.type === 'nutrition' || a.type === 'water').length },
@@ -238,4 +250,6 @@ export default function ActivityFeedModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

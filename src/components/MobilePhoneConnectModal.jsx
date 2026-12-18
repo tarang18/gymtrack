@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   Smartphone,
@@ -52,6 +53,15 @@ export default function MobilePhoneConnectModal({
       .catch((err) => console.error('Failed to generate QR code', err));
   }, [isOpen, activeUrl]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleCopyLink = () => {
@@ -60,19 +70,21 @@ export default function MobilePhoneConnectModal({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  return (
+  const modal = (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in select-none"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative text-center max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative text-center max-h-[85dvh] overflow-y-auto no-scrollbar"
       >
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center transition-colors"
+          aria-label="Close mobile connect modal"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -150,7 +162,7 @@ export default function MobilePhoneConnectModal({
               className="w-full py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-[0.98] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 flex items-center justify-center gap-2 transition-all"
             >
               <Download className="w-4 h-4 stroke-[3]" />
-              <span>Download Final APK (v1.4.3)</span>
+              <span>Download Final APK (v1.5.0)</span>
             </a>
           )}
 
@@ -190,4 +202,6 @@ export default function MobilePhoneConnectModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

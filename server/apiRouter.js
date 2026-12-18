@@ -166,9 +166,21 @@ export async function handleApiRoute({
       return { status: 400, body: { error: 'URL must start with https://open.spotify.com/' } };
     }
     try {
-      const oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+      let oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+      if (!oembedRes.ok && oembedRes.status >= 500) {
+        await new Promise((r) => setTimeout(r, 180));
+        oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+      }
       if (!oembedRes.ok) {
-        return { status: oembedRes.status, body: { error: 'Track metadata not found on Spotify.' } };
+        return {
+          status: oembedRes.status >= 500 ? 503 : oembedRes.status,
+          body: {
+            error:
+              oembedRes.status >= 500
+                ? 'Spotify link preview is temporarily busy. Please try again.'
+                : 'Track metadata not found on Spotify.'
+          }
+        };
       }
       const meta = await oembedRes.json();
       return {
@@ -181,7 +193,7 @@ export async function handleApiRoute({
         }
       };
     } catch {
-      return { status: 502, body: { error: 'Failed to reach Spotify oEmbed.' } };
+      return { status: 503, body: { error: 'Spotify link preview is temporarily unreachable.' } };
     }
   }
 

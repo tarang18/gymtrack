@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Camera, 
   Sparkles, 
@@ -490,12 +491,12 @@ export default function BodyImageView({
       )}
 
       {/* Lightbox Zoom Modal */}
-      {selectedPhotoForZoom && (
-        <div 
+      {selectedPhotoForZoom && (typeof document !== 'undefined' ? createPortal(
+        <div
           onClick={() => setSelectedPhotoForZoom(null)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/75 backdrop-blur-sm animate-fade-in"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             className="relative max-w-2xl w-full bg-white border border-[#efe8dc] rounded-3xl overflow-hidden shadow-2xl"
           >
@@ -506,7 +507,9 @@ export default function BodyImageView({
                   {selectedPhotoForZoom.date} • {isMetric ? selectedPhotoForZoom.weightKg : kgToLbs(selectedPhotoForZoom.weightKg)} {unitLabel}
                 </p>
               </div>
-              <button 
+              <button
+                type="button"
+                aria-label="Close photo preview"
                 onClick={() => setSelectedPhotoForZoom(null)}
                 className="p-1.5 rounded-xl bg-white border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a]"
               >
@@ -514,9 +517,9 @@ export default function BodyImageView({
               </button>
             </div>
             <div className="max-h-[70vh] flex items-center justify-center p-2 bg-black">
-              <img 
-                src={selectedPhotoForZoom.imageUrl} 
-                alt="Enlarged" 
+              <img
+                src={selectedPhotoForZoom.imageUrl}
+                alt="Enlarged"
                 className="max-h-[68vh] object-contain rounded-2xl"
               />
             </div>
@@ -526,13 +529,20 @@ export default function BodyImageView({
               </div>
             )}
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Upload Modal */}
-      {showUploadModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      {showUploadModal && (typeof document !== 'undefined' ? createPortal(
+        <div
+          onClick={() => setShowUploadModal(false)}
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl relative max-h-[85dvh] overflow-y-auto no-scrollbar"
+          >
             <h2 className="text-xl font-condensed font-black text-[#16151a] uppercase tracking-wider mb-4 flex items-center gap-2">
               <Camera className="w-5 h-5 text-[#ff5a1f]" /> Log Progress Photo
             </h2>
@@ -645,8 +655,9 @@ export default function BodyImageView({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteId)}

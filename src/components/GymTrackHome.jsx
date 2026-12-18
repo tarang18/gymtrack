@@ -134,6 +134,20 @@ export default function GymTrackHome({
   });
   const [tempSplit, setTempSplit] = useState(weeklySplit || []);
 
+  useEffect(() => {
+    if (!showRoutinePreview && !showSplitEditor && !showHeightWeightModal && !showMacroModal) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setShowRoutinePreview(false);
+        setShowSplitEditor(false);
+        setShowHeightWeightModal(false);
+        setShowMacroModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showRoutinePreview, showSplitEditor, showHeightWeightModal, showMacroModal]);
+
   // Check date rollover only once per minute or when app returns to foreground (avoids 1Hz full-Home re-renders!)
   const [realTodayKey, setRealTodayKey] = useState(() => getTodayDayKey(new Date()));
 
@@ -396,7 +410,7 @@ export default function GymTrackHome({
       </div>
 
       {/* STREAK FLAME CARD */}
-      <FlutterCard interactive={false} className="p-4 sm:p-5">
+      <FlutterCard interactive onClick={() => onNavigateTab?.('progress')} className="p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="streak-flame text-4xl leading-none" role="img" aria-label="streak">🔥</span>
           <div>
@@ -404,7 +418,7 @@ export default function GymTrackHome({
               <AnimatedCounter value={streakNum} />
             </div>
             <div className="font-mono text-[10px] tracking-[0.12em] text-[#8a8578] uppercase font-bold mt-1">
-              Day Streak · Keep momentum rolling
+              Day Streak · Tap to view consistency
             </div>
           </div>
           <span className="sunrise-badge ml-auto shrink-0">ON FIRE</span>
@@ -419,6 +433,14 @@ export default function GymTrackHome({
             <AnimatedCounter value={workoutLogs.length} />
           </div>
           <div className="font-mono text-[8.5px] sm:text-[9px] text-[#0e9f8f] font-bold uppercase mt-0.5 truncate">{displayFocus} Day</div>
+          <div className="w-full h-1 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(100, Math.max(15, workoutLogs.length * 14))}%` }}
+              transition={FLUTTER_SPRING}
+              className="h-full rounded-full bg-[#0e9f8f]"
+            />
+          </div>
         </FlutterCard>
 
         <FlutterCard delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-2.5 sm:p-3.5 min-w-0">
@@ -429,6 +451,14 @@ export default function GymTrackHome({
           <div className="font-mono text-[8.5px] sm:text-[9px] text-[#8a8578] font-bold uppercase mt-0.5 truncate">
             Goal {(stepGoalNum / 1000).toFixed(stepGoalNum % 1000 === 0 ? 0 : 1)}k
           </div>
+          <div className="w-full h-1 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(100, Math.round((currentStepsNum / Math.max(1, stepGoalNum)) * 100))}%` }}
+              transition={FLUTTER_SPRING}
+              className="h-full rounded-full bg-[#ff5a1f]"
+            />
+          </div>
         </FlutterCard>
 
         <FlutterCard delay={0.15} onClick={() => onNavigateTab?.('nutrition')} className="p-2.5 sm:p-3.5 min-w-0">
@@ -438,6 +468,14 @@ export default function GymTrackHome({
           </div>
           <div className="font-mono text-[8.5px] sm:text-[9px] text-[#ff5a1f] font-bold uppercase mt-0.5 truncate">
             Of {calGoal.toLocaleString()}
+          </div>
+          <div className="w-full h-1 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(100, Math.round((totalCals / Math.max(1, calGoal)) * 100))}%` }}
+              transition={FLUTTER_SPRING}
+              className="h-full rounded-full bg-[#ffd23f]"
+            />
           </div>
         </FlutterCard>
       </div>
@@ -654,13 +692,15 @@ export default function GymTrackHome({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="grid grid-cols-5 sm:flex sm:flex-wrap items-center gap-2 justify-items-center">
             {Array.from({ length: glassTargetCount }, (_, idx) => {
               const isFull = idx < waterGlasses;
               return (
-                <button
+                <motion.button
                   key={idx}
                   type="button"
+                  whileTap={{ scale: 0.85 }}
+                  whileHover={{ scale: 1.08 }}
                   onClick={() => {
                     const delta = (idx + 1) - waterGlasses;
                     if (delta !== 0) {
@@ -672,7 +712,7 @@ export default function GymTrackHome({
                   className={`sunrise-cup ${isFull ? 'full' : ''}`}
                 >
                   <div className="fill" />
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -851,11 +891,11 @@ export default function GymTrackHome({
       {showRoutinePreview && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowRoutinePreview(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-scale-up"
+            className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl shadow-2xl overflow-hidden max-h-[85dvh] flex flex-col animate-scale-up"
           >
             <div className="p-4 bg-white border-b border-[#efe8dc] flex items-center justify-between">
               <div>
@@ -954,7 +994,7 @@ export default function GymTrackHome({
       {showSplitEditor && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowSplitEditor(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1034,7 +1074,7 @@ export default function GymTrackHome({
       {showHeightWeightModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowHeightWeightModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1104,7 +1144,7 @@ export default function GymTrackHome({
                         Formula: kg / m²
                       </span>
                       <span className="text-[11px] font-mono font-bold text-[#ff5a1f]">
-                        {tempWeight} kg / {((tempHeight || 175) / 100).toFixed(2)} m
+                        {tempWeight} kg / ({((tempHeight || 175) / 100).toFixed(2)} m)²
                       </span>
                     </div>
                   </div>
@@ -1157,7 +1197,7 @@ export default function GymTrackHome({
       {showMacroModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowMacroModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}

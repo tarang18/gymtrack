@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Ruler, Plus, Calendar, TrendingDown, TrendingUp, Sparkles, Trash2 } from 'lucide-react';
 import { cmToInches, inchesToCm } from '../utils/helpers';
 import ConfirmDialog from './ConfirmDialog';
@@ -335,9 +336,15 @@ export default function BodyMeasurementsView({
       </div>
 
       {/* Log Measurement Modal */}
-      {showLogModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      {showLogModal && (typeof document !== 'undefined' ? createPortal(
+        <div
+          onClick={() => setShowLogModal(false)}
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl max-h-[85dvh] overflow-y-auto no-scrollbar"
+          >
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
               <Ruler className="w-5 h-5 text-[#ff5a1f] font-bold" /> Log Body Circumference ({unitLabel})
             </h2>
@@ -397,8 +404,9 @@ export default function BodyMeasurementsView({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
 
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteId)}

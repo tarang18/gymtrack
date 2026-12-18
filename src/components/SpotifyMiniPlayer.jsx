@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
   Pause,
@@ -11,7 +12,8 @@ import {
   ChevronUp,
   ChevronDown,
   Music,
-  RefreshCw
+  RefreshCw,
+  ExternalLink
 } from 'lucide-react';
 import SpotifyDevicePicker from './SpotifyDevicePicker';
 import {
@@ -20,8 +22,10 @@ import {
   getActiveSpotifyDevice,
   getSpotifyDeviceCategory,
   getSpotifyDeviceLabel,
-  refreshSpotifyDevicesOnly
+  refreshSpotifyDevicesOnly,
+  wakeNativeSpotifyDevice
 } from '../utils/spotifyControls';
+import { FLUTTER_SPRING } from './MotionPrimitives';
 
 function MiniDeviceIcon({ device, className = 'w-3.5 h-3.5' }) {
   const cat = getSpotifyDeviceCategory(device);
@@ -43,10 +47,27 @@ export default function SpotifyMiniPlayer({
   const [busyDeviceId, setBusyDeviceId] = useState(null);
   const [isRefreshingDevices, setIsRefreshingDevices] = useState(false);
   const [errorNote, setErrorNote] = useState('');
+  const [errorCode, setErrorCode] = useState('');
+  const [lastFailedAction, setLastFailedAction] = useState(null);
+  const [artBroken, setArtBroken] = useState(false);
   const [liveProgressMs, setLiveProgressMs] = useState(spotifyState?.currentTrack?.progressMs || 0);
 
   const track = spotifyState?.currentTrack;
-  const hasVisibleMusic = Boolean(spotifyState?.connected || track);
+  const reconnectRequired = Boolean(spotifyState?.reconnectRequired || spotifyState?.mode === 'needs-reconnect');
+  const hasVisibleMusic = Boolean(spotifyState?.connected || track || reconnectRequired);
+
+  useEffect(() => {
+    setArtBroken(false);
+  }, [track?.albumArt]);
+
+  useEffect(() => {
+    if (!showDevices) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowDevices(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showDevices]);
 
   useEffect(() => {
     setLiveProgressMs(track?.progressMs || 0);
@@ -82,6 +103,7 @@ export default function SpotifyMiniPlayer({
 
   const runAction = async (action, payload = null, targetDeviceId = null) => {
     setErrorNote('');
+    setErrorCode('');
     setBusyAction(action);
     if (action === 'transfer_device') setBusyDeviceId(targetDeviceId || payload);
     try {
@@ -95,12 +117,16 @@ export default function SpotifyMiniPlayer({
         getPkceAccessToken: getPkceToken
       });
       if (!result?.ok) {
-        if (result?.code === 'NO_ACTIVE_DEVICE') {
+        setErrorCode(result?.code || '');
+        setLastFailedAction({ action, payload, deviceId: targetDeviceId });
+        if (result?.code === 'NO_ACTIVE_DEVICE' || result?.code === 'SPOTIFY_UPSTREAM_RETRY') {
           setShowDevices(true);
         }
         if (result?.error) {
           setErrorNote(result.error);
         }
+      } else {
+        setLastFailedAction(null);
       }
       return result;
     } finally {
@@ -112,7 +138,11 @@ export default function SpotifyMiniPlayer({
   const handleRefreshDevices = async () => {
     setIsRefreshingDevices(true);
     try {
-      await refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState });
+      const fresh = await refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState });
+      if (fresh === null) {
+        setErrorCode('SPOTIFY_UPSTREAM_RETRY');
+        setErrorNote('Could not reach Spotify devices yet. Tap Wake Spotify once.');
+      }
     } finally {
       setIsRefreshingDevices(false);
     }
@@ -121,26 +151,54 @@ export default function SpotifyMiniPlayer({
   if (isCollapsed) {
     return (
       <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom,0px))] left-3 z-40 pointer-events-none">
-        <button
-          type="button"
-          onClick={() => setIsCollapsed(false)}
-          className="pointer-events-auto flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-[#16151a] text-white border border-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.35)] hover:border-[#1DB954]/60 transition-all"
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={FLUTTER_SPRING}
+          className="pointer-events-auto flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-[#16151a]/95 backdrop-blur-md text-white border border-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.35)] hover:border-[#1DB954]/60 transition-colors"
         >
-          <span className="w-6 h-6 rounded-full bg-[#1DB954] flex items-center justify-center text-[#071f10]">
-            <Music className="w-3.5 h-3.5" />
-          </span>
-          <span className="text-[11px] font-bold max-w-[130px] truncate">
-            {track?.title || 'Spotify Ready'}
-          </span>
-          <ChevronUp className="w-3.5 h-3.5 text-white/60" />
-        </button>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.9 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (reconnectRequired) onOpenFullPlayer?.();
+              else runAction('toggle');
+            }}
+            aria-label={track?.isPlaying ? 'Pause Spotify' : 'Play Spotify'}
+            className="w-7 h-7 rounded-full bg-[#1DB954] flex items-center justify-center text-[#071f10] shrink-0"
+          >
+            {busyAction === 'toggle' ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            ) : track?.isPlaying ? (
+              <Pause className="w-3.5 h-3.5 fill-current" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+            )}
+          </motion.button>
+          <button
+            type="button"
+            onClick={() => setIsCollapsed(false)}
+            className="flex items-center gap-1.5 py-1 pr-0.5 text-left"
+          >
+            <span className="text-[11px] font-bold max-w-[125px] truncate">
+              {reconnectRequired && !track ? 'Reconnect Spotify' : track?.title || 'Spotify Ready'}
+            </span>
+            <ChevronUp className="w-3.5 h-3.5 text-white/60" />
+          </button>
+        </motion.div>
       </div>
     );
   }
 
   return (
     <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-40 px-2.5 sm:px-3 pointer-events-none">
-      <div className="max-w-md mx-auto pointer-events-auto relative">
+      <motion.div
+        initial={{ opacity: 0, y: 14, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={FLUTTER_SPRING}
+        className="max-w-md mx-auto pointer-events-auto relative"
+      >
         <div className="rounded-2xl bg-[#16151a]/95 backdrop-blur-md text-white border border-white/12 shadow-[0_14px_34px_rgba(0,0,0,0.34)] overflow-visible">
           {track?.durationMs > 0 && (
             <div className="h-[2.5px] w-full bg-white/10 rounded-t-2xl overflow-hidden">
@@ -158,26 +216,29 @@ export default function SpotifyMiniPlayer({
               onClick={() => onOpenFullPlayer?.()}
               className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
             >
-              {track?.albumArt ? (
+              {!artBroken && track?.albumArt ? (
                 <img
                   src={track.albumArt}
                   alt={track.title || 'Spotify track'}
+                  onError={() => setArtBroken(true)}
                   className="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/10"
                 />
               ) : (
                 <div className="w-10 h-10 rounded-xl bg-[#1DB954]/20 border border-[#1DB954]/30 flex items-center justify-center shrink-0 text-[#1DB954]">
-                  <Music className="w-4 h-4" />
+                  <Music className={`w-4 h-4 ${track?.isPlaying ? 'animate-pulse' : ''}`} />
                 </div>
               )}
 
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-white truncate leading-tight">
-                  {track?.title || 'Spotify Connected'}
+                  {reconnectRequired && !track ? 'Spotify Session Paused' : track?.title || 'Spotify Connected'}
                 </p>
                 <p className="text-[10.5px] text-white/65 truncate leading-tight mt-0.5">
-                  {track?.artist || spotifyState?.spotifyProfile?.displayName || 'Tap Speaker to pick device'}
+                  {reconnectRequired
+                    ? 'Tap Reconnect for 1-tap live playback'
+                    : track?.artist || spotifyState?.spotifyProfile?.displayName || 'Tap Speaker to pick device'}
                 </p>
-                {deviceLabel && (
+                {deviceLabel && !reconnectRequired && (
                   <p className="text-[9.5px] font-mono text-[#1DB954] truncate mt-0.5 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#1DB954] inline-block" />
                     <span>{deviceLabel}</span>
@@ -271,20 +332,69 @@ export default function SpotifyMiniPlayer({
             </div>
           </div>
 
-          {errorNote && (
-            <div className="px-3 pb-2 text-[10.5px] text-amber-300 flex items-center justify-between gap-2">
-              <span className="truncate">{errorNote}</span>
-              <button
-                type="button"
-                onClick={() => setErrorNote('')}
-                className="text-white/60 hover:text-white font-bold shrink-0"
+          <AnimatePresence>
+            {(errorNote || reconnectRequired) && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="px-3 pb-2 text-[10.5px] text-amber-300 flex flex-wrap items-center justify-between gap-2"
               >
-                Dismiss
-              </button>
-            </div>
-          )}
+                <span className="min-w-0 flex-1 leading-snug">
+                  {errorNote || 'Spotify session expired. Tap Reconnect in full player.'}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {(reconnectRequired || errorCode === 'SPOTIFY_RECONNECT_REQUIRED') ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenFullPlayer?.()}
+                      className="px-2.5 py-1 rounded-lg bg-[#1DB954] text-[#07130c] font-black text-[10px] uppercase"
+                    >
+                      Reconnect
+                    </button>
+                  ) : (
+                    <>
+                      {(errorCode === 'NO_ACTIVE_DEVICE' || errorCode === 'SPOTIFY_UPSTREAM_RETRY') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            wakeNativeSpotifyDevice(spotifyState);
+                            setTimeout(() => handleRefreshDevices(), 1600);
+                          }}
+                          className="px-2 py-1 rounded-lg bg-[#1DB954] text-[#07130c] font-black text-[10px] flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-2.5 h-2.5" /> Wake
+                        </button>
+                      )}
+                      {lastFailedAction && (
+                        <button
+                          type="button"
+                          onClick={() => runAction(lastFailedAction.action, lastFailedAction.payload, lastFailedAction.deviceId)}
+                          className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]"
+                        >
+                          Retry
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {errorNote && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setErrorNote('');
+                        setErrorCode('');
+                      }}
+                      className="text-white/60 hover:text-white font-bold"
+                    >
+                      Dismiss
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

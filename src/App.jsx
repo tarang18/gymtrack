@@ -49,6 +49,7 @@ import {
 import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
 import { getLocalDateString } from './utils/dateUtils';
+import { showSunriseToast } from './utils/celebrate';
 import { useAppTheme } from './utils/theme';
 import {
   registerOnlineServiceWorker,
@@ -621,6 +622,8 @@ export default function App() {
       if (result.status === 'applying') {
         setIsApplyingUpdate(true);
         setTimeout(() => applySyncedOnlineUpdate(result.buildId), 900);
+      } else if (manual && result.status === 'up_to_date') {
+        showSunriseToast(result.message || `Up to date (#${result.buildId || 'live'})`);
       }
       return result;
     } finally {
@@ -1221,6 +1224,20 @@ export default function App() {
     };
   }, []);
 
+  const isMiniPlayerVisible = Boolean(
+    accountSession?.token &&
+    (spotifyState?.connected || spotifyState?.currentTrack) &&
+    !(activeWorkout?.exercises?.length > 0 && currentTab === 'workouts')
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    document.body.classList.toggle('tribe-has-miniplayer', isMiniPlayerVisible);
+    return () => {
+      document.body.classList.remove('tribe-has-miniplayer');
+    };
+  }, [isMiniPlayerVisible]);
+
   // Strict Authentication Gate: Require connected Gmail session before showing any profile dashboard
   if (!accountSession?.token || !accountSession?.account?.id) {
     return (
@@ -1320,7 +1337,14 @@ export default function App() {
       )}
       
       {/* Adaptive Android/Tablet/Desktop Centered Container */}
-      <main key={activeProfileId} className="relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
+      <main
+        key={activeProfileId}
+        className={`relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(14px,env(safe-area-inset-top))] ${
+          isMiniPlayerVisible
+            ? 'pb-[calc(154px+env(safe-area-inset-bottom,0px))]'
+            : 'pb-[calc(108px+env(safe-area-inset-bottom,0px))]'
+        }`}
+      >
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (
           <FlutterScreen key="tab-home" screenKey="tab-home">
@@ -1572,11 +1596,8 @@ export default function App() {
 
       {/* Persistent Floating Spotify Mini-Player across tabs */}
       {(() => {
-        const showMiniPlayer = Boolean(
-          accountSession?.token &&
-          (spotifyState?.connected || spotifyState?.currentTrack) &&
-          !(activeWorkout && currentTab === 'workouts')
-        );
+        const showMiniPlayer = isMiniPlayerVisible;
+        const hideDock = Boolean(activeWorkout?.exercises?.length > 0 && currentTab === 'workouts');
         return (
           <>
             {showMiniPlayer && (
@@ -1594,7 +1615,7 @@ export default function App() {
             )}
 
             {/* Mobile-Native Flutter Dock Navigation Bar */}
-            {(!activeWorkout || currentTab !== 'workouts') && (
+            {!hideDock && (
               <GymTrackBottomNav
                 currentTab={currentTab}
                 setCurrentTab={setCurrentTab}
@@ -1607,6 +1628,7 @@ export default function App() {
               timerState={timerState}
               setTimerState={setTimerState}
               hasMiniPlayer={showMiniPlayer}
+              currentTab={currentTab}
             />
           </>
         );

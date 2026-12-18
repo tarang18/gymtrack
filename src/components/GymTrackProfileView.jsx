@@ -254,7 +254,7 @@ export default function GymTrackProfileView({
 
         <div className="grid grid-cols-3 gap-2">
           {[
-            { id: 'system', label: 'Auto (Phone)', icon: Laptop },
+            { id: 'system', label: 'Auto', sub: 'Phone', icon: Laptop },
             { id: 'light', label: 'Light', icon: Sun },
             { id: 'dark', label: 'Dark', icon: Moon }
           ].map((opt) => {
@@ -265,14 +265,14 @@ export default function GymTrackProfileView({
                 key={opt.id}
                 type="button"
                 onClick={() => setThemeMode(opt.id)}
-                className={`py-2.5 px-2.5 rounded-2xl border font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
+                className={`py-2.5 px-2 rounded-2xl border font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
                   active
                     ? 'bg-[#ff5a1f] border-[#ff5a1f] text-white shadow-md shadow-[#ff5a1f]/20'
                     : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:text-[#16151a]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{opt.label}</span>
+                <span className="whitespace-nowrap">{opt.label}</span>
               </button>
             );
           })}
@@ -280,7 +280,7 @@ export default function GymTrackProfileView({
         <p className="text-[11px] text-[#8a8578] leading-relaxed">
           {themeMode === 'system'
             ? `Auto-synced with your phone's system theme (${systemIsDark ? 'Dark Mode' : 'Light Mode'}). Switches instantly when your phone changes.`
-            : 'Using manual theme override. Select Auto (Phone) anytime to follow your phone automatically.'}
+            : 'Using manual theme override. Select Auto anytime to follow your phone automatically.'}
         </p>
       </FlutterCard>
 
@@ -360,7 +360,7 @@ export default function GymTrackProfileView({
           Signed in as <strong className="text-[#16151a]">{accountSession?.account?.gmail || 'your Gmail'}</strong>. Changes save only to your account.
         </p>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {profiles.map((prof) => {
             const isActive = prof.id === activeProfileId;
             const pName = prof.data?.userProfile?.name || prof.name || 'Athlete';
@@ -410,7 +410,10 @@ export default function GymTrackProfileView({
               </h3>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f] text-xs font-medium">
-              {Object.keys(dailyArchives || {}).length || 1} days saved
+              {(() => {
+                const savedCount = Object.keys(dailyArchives || {}).length || 1;
+                return `${savedCount} ${savedCount === 1 ? 'day' : 'days'} saved`;
+              })()}
             </span>
           </div>
 
@@ -442,7 +445,7 @@ export default function GymTrackProfileView({
             <button
               type="button"
               onClick={() => onOpenAccountModal('account')}
-              className="py-2.5 px-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1"
+              className="py-2.5 px-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-95 text-white font-condensed font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{accountSession?.account ? 'Account' : 'Login / Link'}</span>
@@ -450,7 +453,7 @@ export default function GymTrackProfileView({
             <button
               type="button"
               onClick={() => onOpenAccountModal('send')}
-              className="py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] font-bold text-[11px] flex items-center justify-center gap-1"
+              className="py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#16151a] font-bold text-[11px] flex items-center justify-center gap-1 transition-all"
             >
               <Send className="w-3.5 h-3.5 text-[#0e9f8f]" />
               <span>Send Daily</span>
@@ -458,7 +461,7 @@ export default function GymTrackProfileView({
             <button
               type="button"
               onClick={() => onOpenAccountModal('vault')}
-              className="py-2.5 px-2 rounded-xl bg-[#faf5ee] hover:bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] font-semibold text-xs flex items-center justify-center gap-1"
+              className="py-2.5 px-2 rounded-xl bg-[#faf5ee] hover:bg-[#efe8dc] active:scale-95 border border-[#efe8dc] text-[#16151a] font-semibold text-xs flex items-center justify-center gap-1 transition-all"
             >
               <Archive className="w-3.5 h-3.5 text-[#ff5a1f]" />
               <span>Saved Days</span>
@@ -495,7 +498,7 @@ export default function GymTrackProfileView({
               {backendLive === null
                 ? 'Connecting to Cloud Vault...'
                 : backendLive
-                ? (effectiveCloudUrl ? 'Vercel Cloud Blob DB' : 'Node / Vercel Cloud DB')
+                ? (effectiveCloudUrl ? 'TRIBE Cloud Vault' : 'TRIBE Cloud DB')
                 : isAndroidNative
                 ? 'On-Device + Health Connect'
                 : isStaticCloud
@@ -506,7 +509,7 @@ export default function GymTrackProfileView({
           <div className="flex justify-between gap-2">
             <span className="text-[#8a8578]">Data Scope:</span>
             <span className="text-[#ff5a1f] truncate max-w-[200px]">
-              {effectiveCloudUrl ? effectiveCloudUrl : backendLive ? 'data/database.json' : isAndroidNative ? 'Android App Sandbox' : 'This Device / Browser'}
+              {effectiveCloudUrl ? effectiveCloudUrl : backendLive ? 'Cloud Account Vault' : isAndroidNative ? 'Android App Sandbox' : 'This Device / Browser'}
             </span>
           </div>
           <div className="flex justify-between gap-2">
@@ -563,7 +566,7 @@ export default function GymTrackProfileView({
           <button
             type="button"
             onClick={handleExportJSON}
-            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#ff5a1f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
             title="Download full JSON file of all workouts, meals & weights"
           >
             <Download className="w-4 h-4 text-[#ff5a1f]" />
@@ -573,7 +576,7 @@ export default function GymTrackProfileView({
           <button
             type="button"
             onClick={onOpenActivityFeed}
-            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#4a463d] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#4a463d] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
           >
             <Activity className="w-4 h-4 text-[#8a8578]" />
             <span>Audit Trail ({allState?.activityLogs?.length || 0})</span>
@@ -704,7 +707,7 @@ export default function GymTrackProfileView({
                     Formula: kg / m²
                   </div>
                   <div className="text-[11px] font-mono font-bold text-[#ff5a1f] mt-0.5 whitespace-nowrap">
-                    {profileForm.currentWeightKg || 0} kg / {((profileForm.heightCm || 175) / 100).toFixed(2)} m
+                    {profileForm.currentWeightKg || 0} kg / ({((profileForm.heightCm || 175) / 100).toFixed(2)} m)²
                   </div>
                 </div>
               </div>

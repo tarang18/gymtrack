@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import {
   Footprints,
   Flame,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 import { apiSyncSteps } from '../utils/apiClient';
 import { getLocalDateString } from '../utils/dateUtils';
-import { AnimatedCounter } from './MotionPrimitives';
+import { AnimatedCounter, FLUTTER_SPRING } from './MotionPrimitives';
 import { launchSunriseConfetti, showSunriseToast } from '../utils/celebrate';
 
 function buildStepSnapshot(prev, steps, goal, strideM, source, overrides = {}) {
@@ -59,6 +60,31 @@ export default function StepTrackerCard({
   const [copiedShortcutUrl, setCopiedShortcutUrl] = useState(false);
   const [liveSessionSteps, setLiveSessionSteps] = useState(0);
   const [nativeBridgeState, setNativeBridgeState] = useState(null);
+
+  useEffect(() => {
+    if (!showGoalModal && !showHistoryModal && !showHealthSyncModal) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setShowGoalModal(false);
+        setShowHistoryModal(false);
+        setShowHealthSyncModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showGoalModal, showHistoryModal, showHealthSyncModal]);
+
+  const sensorBadgeLabel = isSensorActive
+    ? 'Active'
+    : sensorStatus === 'needs_tap'
+    ? 'Tap to Enable'
+    : sensorStatus === 'denied'
+    ? 'Blocked'
+    : sensorStatus === 'unsupported'
+    ? 'Manual / Phone'
+    : sensorStatus === 'active'
+    ? 'Active'
+    : 'Standby';
 
   // Stride length formula: height in meters * 0.415
   const heightM = (userProfile?.heightCm || 175) / 100;
@@ -478,7 +504,12 @@ export default function StepTrackerCard({
   };
 
   return (
-    <div className="rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-xl relative overflow-hidden transition-all">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={FLUTTER_SPRING}
+      className="rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-xl relative overflow-hidden transition-all"
+    >
 
       {/* Background ambient neon glow */}
       <div className="absolute top-0 right-0 w-36 h-36 bg-[#ff5a1f]/5 rounded-full blur-3xl pointer-events-none" />
@@ -664,9 +695,11 @@ export default function StepTrackerCard({
                 fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               />
-              <path
-                className="text-[#ff5a1f] transition-all duration-700 ease-out"
-                strokeDasharray={`${progressPct}, 100`}
+              <motion.path
+                className="text-[#ff5a1f]"
+                initial={{ strokeDasharray: '0, 100' }}
+                animate={{ strokeDasharray: `${progressPct}, 100` }}
+                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 stroke="currentColor"
@@ -759,13 +792,15 @@ export default function StepTrackerCard({
                     {stepsVal >= 1000 ? `${(stepsVal / 1000).toFixed(1)}k` : stepsVal}
                   </span>
                   <div className="w-full flex-1 flex items-end">
-                    <div
-                      className={`w-full rounded-t-[10px] rounded-b-[4px] transition-all duration-700 ${
+                    <motion.div
+                      initial={{ height: '6%' }}
+                      animate={{ height: `${pctH}%` }}
+                      transition={{ ...FLUTTER_SPRING, delay: i * 0.04 }}
+                      className={`w-full rounded-t-[10px] rounded-b-[4px] ${
                         isTodayBar
                           ? 'bg-[#0e9f8f]'
                           : 'bg-gradient-to-b from-[#ff5a1f] to-[#ffd23f]'
                       }`}
-                      style={{ height: `${pctH}%` }}
                     />
                   </div>
                   <span className={`font-mono text-[9px] font-bold ${isTodayBar ? 'text-[#0e9f8f]' : 'text-[#8a8578]'}`}>
@@ -782,44 +817,54 @@ export default function StepTrackerCard({
       {/* Bottom Action Strip: Quick Add, History, Health Import & Mobile Phone Link */}
       <div className="pt-3 border-t border-[#efe8dc] flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5">
-          <button
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
             onClick={() => handleAddManualSteps(500)}
             className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#16151a] text-[11px] font-mono font-bold transition-colors"
           >
             +500
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
             onClick={() => handleAddManualSteps(1000)}
             className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#16151a] text-[11px] font-mono font-bold transition-colors"
           >
             +1,000
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
             onClick={() => setShowHistoryModal(true)}
             className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#16151a] text-[11px] font-mono font-bold flex items-center gap-1 transition-colors"
           >
             <BarChart3 className="w-3 h-3 text-[#ff5a1f]" />
             <span>7-Day Log</span>
-          </button>
+          </motion.button>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
             onClick={() => setShowHealthSyncModal(true)}
             className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[#4a463d] hover:text-[#ff5a1f] text-[11px] font-mono font-bold flex items-center gap-1 transition-colors"
           >
             <Radio className="w-3 h-3 text-[#ff5a1f]" />
             <span>Phone Health</span>
-          </button>
+          </motion.button>
 
           {onOpenMobileModal && (
-            <button
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={onOpenMobileModal}
               className="px-3 py-1 rounded-xl bg-[#ff5a1f]/15 hover:bg-[#ff5a1f]/25 border border-[#ff5a1f]/40 text-[#ff5a1f] text-[11px] font-condensed font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
             >
               <Smartphone className="w-3.5 h-3.5" />
               <span>Sync to Phone</span>
-            </button>
+            </motion.button>
           )}
         </div>
       </div>
@@ -828,11 +873,11 @@ export default function StepTrackerCard({
       {showHealthSyncModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowHealthSyncModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto no-scrollbar"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
               <div>
@@ -897,7 +942,7 @@ export default function StepTrackerCard({
                       : 'bg-[#faf5ee] text-[#8a8578]'
                   }`}
                 >
-                  {isSensorActive ? 'Active' : sensorStatus}
+                  {sensorBadgeLabel}
                 </span>
               </div>
               <p className="text-[11px] text-[#8a8578]">
@@ -961,7 +1006,7 @@ export default function StepTrackerCard({
       {showGoalModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowGoalModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1054,7 +1099,7 @@ export default function StepTrackerCard({
       {showHistoryModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowHistoryModal(false)}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1130,6 +1175,6 @@ export default function StepTrackerCard({
         document.body
       ) : null)}
 
-    </div>
+    </motion.div>
   );
 }

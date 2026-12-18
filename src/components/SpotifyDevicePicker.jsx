@@ -52,8 +52,8 @@ export default function SpotifyDevicePicker({
 
   return (
     <div
-      className={`absolute ${positionClass} ${alignClass} z-50 w-72 max-w-[88vw] rounded-2xl border border-[#2a2832] bg-[#16151a] text-white shadow-[0_18px_45px_rgba(0,0,0,0.45)] p-3`}
       onClick={(e) => e.stopPropagation()}
+      className={`absolute ${positionClass} ${alignClass} z-[60] w-72 max-w-[88vw] rounded-2xl border border-[#2a2832] bg-[#16151a] text-white shadow-[0_18px_45px_rgba(0,0,0,0.45)] p-3`}
     >
       <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
         <div>
@@ -79,6 +79,7 @@ export default function SpotifyDevicePicker({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close device picker"
               className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
               title="Close"
             >
@@ -95,7 +96,7 @@ export default function SpotifyDevicePicker({
       )}
 
       {list.length > 0 ? (
-        <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5 max-h-52 overflow-y-auto no-scrollbar pr-0.5">
           {list.map((d) => {
             const active = isSpotifyDeviceActive(d);
             const isBusy = busyDeviceId === d.id;

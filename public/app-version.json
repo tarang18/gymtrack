@@ -2,8 +2,8 @@
   "versionCode": 9,
   "minNativeVersionCode": 8,
   "versionName": "1.5.0",
-  "webVersion": "1.5.0",
+  "webVersion": "1.5.1",
   "otaChannel": "incremental-online",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "Auto phone Dark/Light theme sync and seamless online background updates without redownloading the app."
+  "notes": "Spotify 502 Connect fix, upgraded mini-player & interactive animated cards, and UI dark/light mode polish."
 }

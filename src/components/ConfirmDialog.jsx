@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, X } from 'lucide-react';
 
 export default function ConfirmDialog({
@@ -11,14 +12,23 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel
 }) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onCancel?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onCancel]);
+
   if (!isOpen) return null;
 
   const isDanger = variant === 'danger';
 
-  return (
+  const modal = (
     <div
       onClick={onCancel}
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#16151a]/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -42,7 +52,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-[#faf5ee] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center transition-colors"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -74,4 +84,6 @@ export default function ConfirmDialog({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }
