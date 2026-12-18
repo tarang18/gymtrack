@@ -238,6 +238,22 @@ export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } 
   if (meRes.status === 401 || playerRes.status === 401) {
     return { unauthorized: true };
   }
+  if (meRes.status === 403) {
+    const rawErr = await meRes.text().catch(() => '');
+    let parsedErr = '';
+    try {
+      parsedErr = JSON.parse(rawErr)?.error?.message || '';
+    } catch {
+      parsedErr = rawErr;
+    }
+    const devBlocked = /not.*registered|allowlist|developer/i.test(parsedErr || rawErr);
+    return {
+      forbidden: true,
+      error: devBlocked
+        ? 'Spotify access denied: add this Spotify email in Spotify Developer Dashboard -> Users and Access (Development Mode).'
+        : parsedErr || 'Spotify denied account access (HTTP 403). Please check Spotify permissions and reconnect.'
+    };
+  }
 
   let spotifyProfile = null;
   if (meRes.ok) {
@@ -528,6 +544,13 @@ export async function handleSpotifyOAuthRoutes({
       await saveScope(encryptSecretJson(secretRecord), secretScopeKey(parsed.accountId));
 
       const completeData = await fetchCompleteSpotifyData(tokens.access_token, { fetchFn });
+      if (completeData?.forbidden) {
+        await saveHandoffOutcome({ spotifyError: completeData.error });
+        return respondSpotifyReturn(
+          { spotifyError: completeData.error },
+          { error: completeData.error }
+        );
+      }
       const acctScope = `acct_${parsed.accountId}`;
       const db = (await loadScope(acctScope)) || createFreshProfileSnapshot({ name: 'Athlete' });
       db.spotifyState = {
@@ -610,10 +633,31 @@ export async function handleSpotifyOAuthRoutes({
     });
     if (!tokenCtx?.token) {
       const db = (await loadScope(resolved.scopeKey)) || {};
+      const existing = db.spotifyState || DEFAULT_DATABASE.spotifyState;
+      const staleServer = Boolean(existing?.connected && existing?.mode === 'server-oauth');
+      const nextSpotify = staleServer
+        ? {
+            ...existing,
+            connected: false,
+            mode: 'needs-reconnect',
+            reconnectRequired: true
+          }
+        : existing;
+      if (staleServer && db && typeof db === 'object') {
+        db.spotifyState = nextSpotify;
+        if (Array.isArray(db.profiles) && db.activeProfileId) {
+          db.profiles = db.profiles.map((p) =>
+            p.id === db.activeProfileId && p.data
+              ? { ...p, data: { ...p.data, spotifyState: nextSpotify } }
+              : p
+          );
+        }
+        await saveScope(db, resolved.scopeKey);
+      }
       return {
         status: 200,
         body: {
-          ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
+          ...nextSpotify,
           hasServerToken: false
         }
       };
@@ -633,9 +677,40 @@ export async function handleSpotifyOAuthRoutes({
     }
 
     if (fetched?.unauthorized) {
+      const db = (await loadScope(resolved.scopeKey)) || null;
+      if (db && typeof db === 'object') {
+        db.spotifyState = {
+          ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
+          connected: false,
+          mode: 'needs-reconnect',
+          reconnectRequired: true
+        };
+        if (Array.isArray(db.profiles) && db.activeProfileId) {
+          db.profiles = db.profiles.map((p) =>
+            p.id === db.activeProfileId && p.data
+              ? { ...p, data: { ...p.data, spotifyState: db.spotifyState } }
+              : p
+          );
+        }
+        await saveScope(db, resolved.scopeKey);
+      }
       return {
         status: 401,
-        body: { error: 'Spotify session expired. Please reconnect Spotify in 1 tap.' }
+        body: {
+          code: 'SPOTIFY_RECONNECT_REQUIRED',
+          reconnectRequired: true,
+          hasServerToken: false,
+          error: 'Spotify session expired. Please reconnect Spotify in 1 tap.'
+        }
+      };
+    }
+    if (fetched?.forbidden) {
+      return {
+        status: 403,
+        body: {
+          code: 'SPOTIFY_FORBIDDEN',
+          error: fetched.error || 'Spotify denied access to this account.'
+        }
       };
     }
 
@@ -698,7 +773,31 @@ export async function handleSpotifyOAuthRoutes({
       }
     }
     if (devRes.status === 401) {
-      return { status: 401, body: { error: 'Spotify session expired. Please reconnect Spotify in 1 tap.' } };
+      return {
+        status: 401,
+        body: {
+          code: 'SPOTIFY_RECONNECT_REQUIRED',
+          reconnectRequired: true,
+          hasServerToken: false,
+          error: 'Spotify session expired. Please reconnect Spotify in 1 tap.'
+        }
+      };
+    }
+    if (devRes.status === 403) {
+      const rawErr = await devRes.text().catch(() => '');
+      let msg = '';
+      try {
+        msg = JSON.parse(rawErr)?.error?.message || '';
+      } catch {
+        msg = rawErr;
+      }
+      return {
+        status: 403,
+        body: {
+          code: 'SPOTIFY_FORBIDDEN',
+          error: msg || 'Spotify denied device listing (HTTP 403).'
+        }
+      };
     }
     const devJson = devRes.ok ? await devRes.json().catch(() => ({})) : {};
     const devices = normalizeSpotifyDevices(devJson.devices);
@@ -721,7 +820,15 @@ export async function handleSpotifyOAuthRoutes({
       fetchFn
     });
     if (!tokenCtx?.token) {
-      return { status: 401, body: { error: 'Connect Spotify first to control playback.' } };
+      return {
+        status: 401,
+        body: {
+          code: 'SPOTIFY_RECONNECT_REQUIRED',
+          reconnectRequired: true,
+          hasServerToken: false,
+          error: 'Spotify session needs 1-tap reconnect before controlling playback.'
+        }
+      };
     }
 
     const body = await getBody();
@@ -731,11 +838,12 @@ export async function handleSpotifyOAuthRoutes({
       return { status: 400, body: { error: 'Unsupported Spotify playback action.' } };
     }
 
-    const sendSpotifyReq = (targetReq) =>
+    let activeToken = tokenCtx.token;
+    const sendSpotifyReq = (targetReq, tok = activeToken) =>
       fetchFn(targetReq.url, {
         method: targetReq.spMethod,
         headers: {
-          Authorization: `Bearer ${tokenCtx.token}`,
+          Authorization: `Bearer ${tok}`,
           ...(targetReq.spBody ? { 'Content-Type': 'application/json' } : {})
         },
         body: targetReq.spBody
@@ -743,9 +851,34 @@ export async function handleSpotifyOAuthRoutes({
 
     let res = await sendSpotifyReq(req);
 
+    if (res.status === 401 && tokenCtx.stored?.refreshToken) {
+      const refreshed = await refreshServerSpotifyToken({
+        refreshToken: tokenCtx.stored.refreshToken,
+        settings: tokenCtx.settings,
+        fetchFn
+      });
+      if (refreshed?.accessToken) {
+        await saveScope(encryptSecretJson(refreshed), secretScopeKey(resolved.account.id));
+        activeToken = refreshed.accessToken;
+        res = await sendSpotifyReq(req, activeToken);
+      }
+    }
+
+    if (res.status === 401) {
+      return {
+        status: 401,
+        body: {
+          code: 'SPOTIFY_RECONNECT_REQUIRED',
+          reconnectRequired: true,
+          hasServerToken: false,
+          error: 'Spotify session expired. Please reconnect Spotify in 1 tap.'
+        }
+      };
+    }
+
     // Auto-discover & wake an idle Spotify device if Connect has no active session yet
     if (res.status === 404) {
-      const devices = await fetchAvailableSpotifyDevices(tokenCtx.token, fetchFn);
+      const devices = await fetchAvailableSpotifyDevices(activeToken, fetchFn);
       const targetDevice = pickPreferredSpotifyDevice(devices, deviceId);
 
       if (targetDevice?.id && action !== 'transfer_device') {
@@ -753,7 +886,7 @@ export async function handleSpotifyOAuthRoutes({
         await fetchFn('https://api.spotify.com/v1/me/player', {
           method: 'PUT',
           headers: {
-            Authorization: `Bearer ${tokenCtx.token}`,
+            Authorization: `Bearer ${activeToken}`,
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({ device_ids: [targetDevice.id], play: wakePlay })
@@ -821,10 +954,50 @@ export async function handleSpotifyOAuthRoutes({
     }
 
     if (res.status === 403) {
-      return { status: 403, body: { error: 'Playback control requires Spotify Premium (Live listening still syncs!).' } };
+      const rawErr = await res.text().catch(() => '');
+      let errObj = null;
+      try {
+        errObj = JSON.parse(rawErr)?.error || null;
+      } catch {
+        errObj = null;
+      }
+      const reason = String(errObj?.reason || '').toUpperCase();
+      const msg = String(errObj?.message || rawErr || '').trim();
+      if (reason === 'PREMIUM_REQUIRED' || /premium/i.test(msg)) {
+        return {
+          status: 403,
+          body: {
+            code: 'PREMIUM_REQUIRED',
+            error: 'Playback control requires Spotify Premium (Live listening still syncs!).'
+          }
+        };
+      }
+      if (action === 'toggle' && /restriction violated/i.test(msg)) {
+        return {
+          status: 200,
+          body: { success: true, note: 'Playback state is already up to date.' }
+        };
+      }
+      return {
+        status: 403,
+        body: {
+          code: reason || 'SPOTIFY_FORBIDDEN',
+          error: msg || 'Spotify rejected playback control for this track or device.'
+        }
+      };
     }
     if (!res.ok) {
-      return { status: res.status, body: { error: `Spotify playback returned HTTP ${res.status}` } };
+      const rawErr = await res.text().catch(() => '');
+      let msg = '';
+      try {
+        msg = JSON.parse(rawErr)?.error?.message || '';
+      } catch {
+        msg = '';
+      }
+      return {
+        status: res.status,
+        body: { error: msg || `Spotify playback returned HTTP ${res.status}` }
+      };
     }
     if (action === 'transfer_device') {
       const targetDeviceId = payload || deviceId;

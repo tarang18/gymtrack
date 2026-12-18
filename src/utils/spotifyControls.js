@@ -117,6 +117,25 @@ export async function executeSpotifyPlaybackAction({
       return { ok: true, data: res.data };
     }
 
+    if (res?.status === 401 || res?.data?.code === 'SPOTIFY_RECONNECT_REQUIRED') {
+      if (setSpotifyState) {
+        setSpotifyState((prev) => ({
+          ...(prev || {}),
+          connected: false,
+          mode: 'needs-reconnect',
+          reconnectRequired: true,
+          hasServerToken: false
+        }));
+      }
+      return {
+        ok: false,
+        status: 401,
+        code: 'SPOTIFY_RECONNECT_REQUIRED',
+        reconnectRequired: true,
+        error: res?.data?.error || 'Spotify session expired. Please tap Reconnect Spotify.'
+      };
+    }
+
     if (res?.data?.code === 'NO_ACTIVE_DEVICE' || res?.status === 404) {
       if (res?.data?.devices && setSpotifyState) {
         setSpotifyState((prev) => ({ ...(prev || {}), devices: res.data.devices }));
@@ -140,6 +159,7 @@ export async function executeSpotifyPlaybackAction({
     return {
       ok: false,
       status: res?.status || 400,
+      code: res?.data?.code,
       error: res?.data?.error || res?.error || 'Unable to control Spotify playback.'
     };
   }
@@ -223,6 +243,20 @@ export async function refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState 
     return null;
   }
   const res = await apiFetchSpotifyDevices();
+  if (
+    res?.status === 401 ||
+    res?.data?.code === 'SPOTIFY_RECONNECT_REQUIRED' ||
+    (res?.ok && res?.data?.hasServerToken === false)
+  ) {
+    setSpotifyState?.((prev) => ({
+      ...(prev || {}),
+      connected: false,
+      mode: 'needs-reconnect',
+      reconnectRequired: true,
+      hasServerToken: false
+    }));
+    return [];
+  }
   if (res?.ok && Array.isArray(res.data?.devices)) {
     setSpotifyState?.((prev) => ({
       ...(prev || {}),
@@ -231,6 +265,16 @@ export async function refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState 
     return res.data.devices;
   }
   const live = await apiFetchSpotifyLive();
+  if (live?.status === 401 || live?.data?.code === 'SPOTIFY_RECONNECT_REQUIRED') {
+    setSpotifyState?.((prev) => ({
+      ...(prev || {}),
+      connected: false,
+      mode: 'needs-reconnect',
+      reconnectRequired: true,
+      hasServerToken: false
+    }));
+    return [];
+  }
   if (live?.ok && live.data) {
     setSpotifyState?.((prev) => ({ ...(prev || {}), ...live.data }));
     return live.data.devices || [];

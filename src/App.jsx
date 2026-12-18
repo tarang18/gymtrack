@@ -749,6 +749,16 @@ export default function App() {
   const refreshSpotifyLiveGlobal = useCallback(async () => {
     try {
       const res = await apiFetchSpotifyLive();
+      if (res?.status === 401 || res?.data?.code === 'SPOTIFY_RECONNECT_REQUIRED') {
+        setSpotifyState((prev) => ({
+          ...(prev || {}),
+          connected: false,
+          mode: 'needs-reconnect',
+          reconnectRequired: true,
+          hasServerToken: false
+        }));
+        return;
+      }
       if (res?.ok && res.data && !res.data.unauthorized) {
         setSpotifyState((prev) => ({ ...(prev || {}), ...res.data }));
       }

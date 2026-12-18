@@ -366,15 +366,42 @@ export default function SpotifyMonitorCard({
     };
   }, [hasNativeBridge, onRecordActivity, persistSpotify]);
 
+  const clearStaleLocalPkce = useCallback(() => {
+    try {
+      localStorage.removeItem(SPOTIFY_AUTH_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setAuthData(null);
+  }, []);
+
   const fetchServerSpotifyLive = useCallback(async ({ silent = true } = {}) => {
     if (!silent) setIsRefreshing(true);
     try {
       const res = await apiFetchSpotifyLive();
       if (!res?.ok || !res?.data) {
-        if (!silent && res?.error) setErrorMsg(res.error);
+        if (res?.status === 401 || res?.data?.code === 'SPOTIFY_RECONNECT_REQUIRED') {
+          if (setSpotifyState) {
+            setSpotifyState((prev) => ({
+              ...(prev || {}),
+              connected: false,
+              mode: 'needs-reconnect',
+              reconnectRequired: true,
+              hasServerToken: false
+            }));
+          }
+          if (!silent) setErrorMsg(res?.data?.error || res?.error || 'Spotify session expired. Tap Reconnect Spotify.');
+          return false;
+        }
+        if (!silent && (res?.data?.error || res?.error)) {
+          setErrorMsg(res?.data?.error || res?.error);
+        }
         return false;
       }
       const next = res.data;
+      if (next.mode === 'server-oauth' && next.connected) {
+        clearStaleLocalPkce();
+      }
       if (setSpotifyState) setSpotifyState(next);
       if (Array.isArray(next.devices)) setDevices(next.devices);
       if (Array.isArray(next.recentTracks)) setRecentTracks(next.recentTracks);
@@ -398,7 +425,7 @@ export default function SpotifyMonitorCard({
     } finally {
       if (!silent) setIsRefreshing(false);
     }
-  }, [onRecordActivity, setSpotifyState]);
+  }, [clearStaleLocalPkce, onRecordActivity, setSpotifyState]);
 
   // Discover server-side 1-tap Spotify OAuth readiness + handle web/Android callbacks
   useEffect(() => {
@@ -416,6 +443,7 @@ export default function SpotifyMonitorCard({
     const spErr = params.get('spotifyError');
     if (spErr) setErrorMsg(spErr);
     if (spStatus === 'connected') {
+      clearStaleLocalPkce();
       setStatusMsg('Spotify connected! Syncing full profile, playlists, top tracks & live listening...');
       setTimeout(() => setStatusMsg(''), 4000);
       fetchServerSpotifyLive({ silent: false });
@@ -453,6 +481,7 @@ export default function SpotifyMonitorCard({
         if (res.data.status === 'ready') {
           stopSpotifyHandoffPolling();
           setSpotifyBusy(false);
+          clearStaleLocalPkce();
           setStatusMsg('Spotify connected! Syncing full library & playback...');
           setTimeout(() => setStatusMsg(''), 4000);
           fetchServerSpotifyLive({ silent: false });
@@ -678,11 +707,17 @@ export default function SpotifyMonitorCard({
     return authData.accessToken;
   }, [authData, clientId, refreshAccessToken]);
 
-  const fetchSpotifyPlayback = useCallback(async () => {
+  const fetchSpotifyPlayback = useCallback(async ({ silent = false } = {}) => {
+    if (spotifyState?.mode === 'server-oauth' && spotifyState?.connected) {
+      clearStaleLocalPkce();
+      return;
+    }
     const token = await getValidToken();
     if (!token) return;
-    setIsRefreshing(true);
-    setErrorMsg('');
+    if (!silent) {
+      setIsRefreshing(true);
+      setErrorMsg('');
+    }
 
     try {
       const headers = { Authorization: `Bearer ${token}` };
@@ -712,7 +747,8 @@ export default function SpotifyMonitorCard({
       if (playerRes.status === 401) {
         const refreshed = await refreshAccessToken(authData?.refreshToken, clientId);
         if (!refreshed?.accessToken) {
-          setErrorMsg('Spotify session expired — please reconnect.');
+          clearStaleLocalPkce();
+          setErrorMsg('Spotify session expired — tap Continue with Spotify to reconnect.');
           return;
         }
       }
@@ -784,17 +820,17 @@ export default function SpotifyMonitorCard({
         lastSyncedAt: new Date().toISOString()
       });
     } catch {
-      setErrorMsg('Unable to reach Spotify Web API right now.');
+      if (!silent) setErrorMsg('Unable to reach Spotify Web API right now.');
     } finally {
-      setIsRefreshing(false);
+      if (!silent) setIsRefreshing(false);
     }
-  }, [authData?.refreshToken, clientId, getValidToken, onRecordActivity, persistSpotify, refreshAccessToken, spotifyState]);
+  }, [authData?.refreshToken, clearStaleLocalPkce, clientId, getValidToken, onRecordActivity, persistSpotify, refreshAccessToken, spotifyState]);
 
   useEffect(() => {
-    if (!authData?.accessToken) return;
-    fetchSpotifyPlayback();
+    if (!authData?.accessToken || (spotifyState?.mode === 'server-oauth' && spotifyState?.connected)) return;
+    fetchSpotifyPlayback({ silent: true });
     const poll = () => {
-      if (document.visibilityState === 'visible') fetchSpotifyPlayback();
+      if (document.visibilityState === 'visible') fetchSpotifyPlayback({ silent: true });
     };
     const interval = setInterval(poll, 4000);
     document.addEventListener('visibilitychange', poll);
@@ -802,11 +838,21 @@ export default function SpotifyMonitorCard({
       clearInterval(interval);
       document.removeEventListener('visibilitychange', poll);
     };
-  }, [authData?.accessToken]);
+  }, [authData?.accessToken, fetchSpotifyPlayback, spotifyState?.connected, spotifyState?.mode]);
 
-  const handleOneTapSpotifyConnect = ({ switchAccount = false } = {}) => {
+  const handleOneTapSpotifyConnect = async ({ switchAccount = false } = {}) => {
     setErrorMsg('');
-    if (!serverSpotifyEnabled) {
+    let isReady = serverSpotifyEnabled;
+    if (!isReady) {
+      try {
+        const cfg = await apiGetAuthConfig();
+        isReady = Boolean(cfg?.ok && cfg?.data?.spotifyEnabled);
+        if (isReady) setServerSpotifyEnabled(true);
+      } catch {
+        // Keep false
+      }
+    }
+    if (!isReady) {
       setSetupTab('oauth');
       setShowSetupModal(true);
       setErrorMsg('Spotify 1-tap OAuth requires SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET on the server.');
@@ -986,7 +1032,7 @@ export default function SpotifyMonitorCard({
         return result;
       }
 
-      const isPremiumRequired = result?.status === 403 || /premium/i.test(result?.error || '');
+      const isPremiumRequired = result?.code === 'PREMIUM_REQUIRED' || /premium/i.test(result?.error || '');
       const isNoDevice =
         result?.code === 'NO_ACTIVE_DEVICE' ||
         result?.status === 404 ||
@@ -1511,10 +1557,12 @@ export default function SpotifyMonitorCard({
                   </span>
                 </div>
                 <div className="text-sm font-black tracking-tight text-white truncate mt-0.5">
-                  1-Tap Spotify Sign-In
+                  {spotifyState?.reconnectRequired ? 'Reconnect Spotify in 1 Tap' : '1-Tap Spotify Sign-In'}
                 </div>
                 <div className="text-[11px] text-white/70 truncate">
-                  Control playback, switch devices &amp; mini-player
+                  {spotifyState?.reconnectRequired
+                    ? 'Your Spotify token expired — tap once to refresh playback & devices'
+                    : 'Control playback, switch devices & mini-player'}
                 </div>
               </div>
             </div>
