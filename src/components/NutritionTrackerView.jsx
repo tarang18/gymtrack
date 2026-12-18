@@ -108,6 +108,19 @@ export default function NutritionTrackerView({
   const [showAdvisor, setShowAdvisor] = useState(false);
   const [advisorGoal, setAdvisorGoal] = useState('cut'); // 'cut', 'bulk', 'maintain'
 
+  useEffect(() => {
+    if (!showAdvisor && !showAddMealModal && !showHistoryModal) return;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowAdvisor(false);
+        setShowAddMealModal(false);
+        setShowHistoryModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showAdvisor, showAddMealModal, showHistoryModal]);
+
   // Macro Totals for the active day
   const mealsList = activeDayLog.meals || [];
   const totalCals = mealsList.reduce((sum, m) => sum + (m.calories || 0), 0);
@@ -567,7 +580,7 @@ export default function NutritionTrackerView({
               value={naturalInput}
               onChange={(e) => setNaturalInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeSentence()}
-              placeholder="Describe meal (e.g. 3 eggs, 2 toast, banana)"
+              placeholder="e.g. 3 eggs, 2 toast"
               className="w-full pl-4 pr-12 py-3.5 rounded-2xl bg-white border border-[#efe8dc] text-[#16151a] placeholder-slate-500 text-sm font-medium focus:border-[#ff5a1f] focus:outline-none shadow-inner"
             />
             

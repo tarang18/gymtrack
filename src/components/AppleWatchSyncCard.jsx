@@ -703,13 +703,13 @@ export default function AppleWatchSyncCard({
       transition={FLUTTER_SPRING}
       className={`rounded-3xl bg-white border border-[#efe8dc] shadow-xl ${compact ? 'p-4' : 'p-5 space-y-3'}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
-            <Watch className="w-4 h-4 text-[#0e9f8f]" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <Watch className="w-4 h-4 text-[#0e9f8f]" />
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
               <h3 className="text-sm font-black uppercase tracking-tight text-[#16151a]">
                 {isNativeAndroid ? 'Phone Health & Watch' : 'Apple Watch'}
               </h3>
@@ -724,48 +724,48 @@ export default function AppleWatchSyncCard({
                 <span>{isRealSynced ? w.source : 'Standby'}</span>
               </span>
             </div>
-            <p className="text-[10px] font-mono text-[#8a8578] truncate">
-              {isRealSynced
-                ? `${w.deviceName || 'Health Sync'} • ${w.date || 'Today'}`
-                : isNativeAndroid
-                ? nativeHealthState?.allHealthPermissionsGranted === false
-                  ? 'Grant Health Connect permissions to auto-sync vitals'
-                  : 'Waiting for Health Connect vitals — tap Sync'
-                : 'No Watch data fetched yet — setup Wi-Fi Shortcut or import file'}
-            </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {isNativeAndroid && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isNativeAndroid && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (nativeHealthState?.allHealthPermissionsGranted === false) {
+                    window.TribeAndroidBridge?.requestStepPermissions?.();
+                  } else if (window.TribeAndroidBridge?.refreshHealthNow) {
+                    window.TribeAndroidBridge.refreshHealthNow();
+                    setNotice('Syncing Health Connect vitals...');
+                    setTimeout(() => setNotice(''), 2500);
+                  } else {
+                    window.TribeAndroidBridge?.refreshStepsNow?.();
+                  }
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-[#ff5a1f]/15 hover:bg-[#ff5a1f]/25 border border-[#ff5a1f]/40 text-[10px] font-bold uppercase tracking-wider text-[#ff5a1f] flex items-center gap-1 transition-colors"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>{nativeHealthState?.allHealthPermissionsGranted === false ? 'Grant' : 'Sync'}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                if (nativeHealthState?.allHealthPermissionsGranted === false) {
-                  window.TribeAndroidBridge?.requestStepPermissions?.();
-                } else if (window.TribeAndroidBridge?.refreshHealthNow) {
-                  window.TribeAndroidBridge.refreshHealthNow();
-                  setNotice('Syncing Health Connect vitals...');
-                  setTimeout(() => setNotice(''), 2500);
-                } else {
-                  window.TribeAndroidBridge?.refreshStepsNow?.();
-                }
-              }}
-              className="px-2.5 py-1.5 rounded-xl bg-[#ff5a1f]/15 hover:bg-[#ff5a1f]/25 border border-[#ff5a1f]/40 text-[10px] font-bold uppercase tracking-wider text-[#ff5a1f] flex items-center gap-1 transition-colors"
+              onClick={() => setShowExtractModal(true)}
+              className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#0e9f8f] hover:text-[#16151a] flex items-center gap-1 shrink-0 transition-colors"
             >
-              <RefreshCw className="w-3 h-3" />
-              <span>{nativeHealthState?.allHealthPermissionsGranted === false ? 'Grant' : 'Sync'}</span>
+              <Wifi className="w-3 h-3" />
+              <span>{isRealSynced ? 'Manage' : 'Connect'}</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowExtractModal(true)}
-            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[10px] font-bold uppercase tracking-wider text-[#0e9f8f] hover:text-[#16151a] flex items-center gap-1 shrink-0 transition-colors"
-          >
-            <Wifi className="w-3 h-3" />
-            <span>{isRealSynced ? 'Manage' : 'Connect'}</span>
-          </button>
+          </div>
         </div>
+        <p className="text-[11px] font-mono text-[#8a8578] mt-1.5 leading-snug">
+          {isRealSynced
+            ? `${w.deviceName || 'Health Sync'} • ${w.date || 'Today'}`
+            : isNativeAndroid
+            ? nativeHealthState?.allHealthPermissionsGranted === false
+              ? 'Grant Health Connect permissions to auto-sync vitals'
+              : 'Waiting for Health Connect vitals — tap Sync'
+            : 'Ready to sync via Wi-Fi Shortcut or XML import'}
+        </p>
       </div>
 
       {notice && (
