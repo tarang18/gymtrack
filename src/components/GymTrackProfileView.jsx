@@ -24,6 +24,8 @@ import {
   Laptop
 } from 'lucide-react';
 import { useAppTheme } from '../utils/theme';
+import { getAutoOtaEnabled, getInstalledNativeShellInfo, setAutoOtaEnabled } from '../utils/otaUpdater';
+import { showSunriseToast } from '../utils/celebrate';
 import {
   syncBackendData,
   getConfiguredBackendUrl,
@@ -67,6 +69,8 @@ export default function GymTrackProfileView({
   const [backendUrlInput, setBackendUrlInput] = useState(() => getConfiguredBackendUrl());
   const [backendLive, setBackendLive] = useState(null); // null = checking, true = online, false = offline/static
   const [showCloudConfig, setShowCloudConfig] = useState(false);
+  const [autoOtaOn, setAutoOtaOn] = useState(() => getAutoOtaEnabled());
+  const nativeShell = getInstalledNativeShellInfo();
 
   useEffect(() => {
     let active = true;
@@ -293,15 +297,20 @@ export default function GymTrackProfileView({
               Online Auto-Updates
             </h3>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#0e9f8f]/15 text-[#0e9f8f] font-mono text-[10px] font-bold uppercase">
-            {otaStatus?.status === 'ready_deferred' || otaStatus?.status === 'applying'
-              ? 'Update Ready'
-              : 'Auto · Live'}
+          <span className="px-2.5 py-0.5 rounded-full bg-[#0e9f8f]/15 text-[#0e9f8f] font-mono text-[10px] font-bold uppercase flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#0e9f8f] animate-pulse" />
+            <span>
+              {otaStatus?.status === 'ready_deferred' || otaStatus?.status === 'applying'
+                ? 'Update Ready'
+                : autoOtaOn
+                ? 'Auto · Live'
+                : 'Manual'}
+            </span>
           </span>
         </div>
 
         <p className="text-[11px] text-[#8a8578] leading-relaxed">
-          TRIBE syncs only updated UI &amp; feature chunks quietly online—never forcing a full APK redownload for normal updates.
+          TRIBE downloads only changed web chunks quietly over the air—never forcing an APK redownload or uninstall for normal UI updates.
         </p>
 
         <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-mono text-[#4a463d]">
@@ -311,6 +320,52 @@ export default function GymTrackProfileView({
           <span className="shrink-0 font-bold text-[#16151a]">
             #{otaStatus?.buildId || 'live'}
           </span>
+        </div>
+
+        {nativeShell && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[10.5px] font-mono text-[#4a463d]">
+            <span>
+              Android Shell v{nativeShell.versionName} (#{nativeShell.versionCode})
+            </span>
+            <span
+              className={`font-bold ${
+                nativeShell.signingScheme === 'release-persistent' ? 'text-[#0e9f8f]' : 'text-[#ff5a1f]'
+              }`}
+            >
+              {nativeShell.signingScheme === 'release-persistent'
+                ? 'In-Place Signing Ready'
+                : 'Legacy Debug Key'}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3 py-1">
+          <div>
+            <div className="text-xs font-bold text-[#16151a]">Auto-apply web updates</div>
+            <div className="text-[10.5px] text-[#8a8578]">
+              Syncs latest UI automatically when not mid-workout
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoOtaOn}
+            onClick={() => {
+              const next = !autoOtaOn;
+              setAutoOtaOn(next);
+              setAutoOtaEnabled(next);
+              showSunriseToast(next ? 'Auto-updates enabled' : 'Manual update mode enabled');
+            }}
+            className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${
+              autoOtaOn ? 'bg-[#0e9f8f]' : 'bg-[#e8e0d2]'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                autoOtaOn ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
         </div>
 
         <div className="flex items-center gap-2">

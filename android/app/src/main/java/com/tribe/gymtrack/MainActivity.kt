@@ -165,6 +165,9 @@ class MainActivity : AppCompatActivity() {
                 val host = uri.host ?: ""
                 val inAppHosts = setOf(
                     "tarang18.github.io",
+                    "gymtrack-tribe.vercel.app",
+                    "gymtrack.tribe-gymtrack.workers.dev",
+                    "vite-react-shadcn-ts.tribe-gymtrack.workers.dev",
                     "appassets.androidplatform.net"
                 )
                 if (inAppHosts.contains(host)) {
@@ -291,7 +294,8 @@ class MainActivity : AppCompatActivity() {
         val allowedPrefixes = listOf(
             "https://tarang18.github.io/gymtrack/",
             "https://gymtrack-tribe.vercel.app/",
-            "https://gymtrack.tribe-gymtrack.workers.dev/"
+            "https://gymtrack.tribe-gymtrack.workers.dev/",
+            "https://vite-react-shadcn-ts.tribe-gymtrack.workers.dev/"
         )
         val safeUrl = if (allowedPrefixes.any { candidate.startsWith(it) }) candidate else liveAppUrl
         runOnUiThread {

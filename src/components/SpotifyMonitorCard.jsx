@@ -1205,9 +1205,12 @@ export default function SpotifyMonitorCard({
       id={compact ? undefined : 'tribe-spotify-card'}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -2 }}
       transition={FLUTTER_SPRING}
-      className={`rounded-3xl bg-white border shadow-xl transition-shadow ${
-        track?.isPlaying ? 'border-[#1DB954]/45 shadow-[0_14px_34px_rgba(29,185,84,0.14)]' : 'border-[#efe8dc]'
+      className={`flutter-card rounded-3xl bg-white border shadow-xl transition-all ${
+        track?.isPlaying
+          ? 'border-[#1DB954]/50 shadow-[0_14px_34px_rgba(29,185,84,0.16)]'
+          : 'border-[#efe8dc] hover:border-[#1DB954]/35'
       } ${compact ? 'p-4' : 'p-5 space-y-3'}`}
     >
       {/* Header Row */}
@@ -1411,7 +1414,7 @@ export default function SpotifyMonitorCard({
 
       {/* Active Track Display */}
       {track ? (
-        <div className="mt-3 p-3 rounded-2xl bg-gradient-to-br from-[#effaf3] to-[#faf5ee] border border-[#1DB954]/30 space-y-2.5">
+        <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-[#effaf3] to-[#faf5ee] border border-[#1DB954]/30 space-y-2.5 shadow-inner relative overflow-hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               {!artBroken && track.albumArt ? (
@@ -1422,7 +1425,11 @@ export default function SpotifyMonitorCard({
                     loading="lazy"
                     decoding="async"
                     onError={() => setArtBroken(true)}
-                    className="w-12 h-12 rounded-xl object-cover border border-[#efe8dc]"
+                    className={`w-12 h-12 rounded-xl object-cover border ${
+                      track.isPlaying
+                        ? 'border-[#1DB954]/60 shadow-[0_4px_14px_rgba(29,185,84,0.28)]'
+                        : 'border-[#efe8dc]'
+                    }`}
                   />
                   {track.isPlaying && (
                     <span className="absolute -bottom-1 -right-1 px-1 py-0.5 rounded bg-[#1DB954] text-white text-[8px] font-black shadow-sm">

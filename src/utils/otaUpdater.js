@@ -1,4 +1,46 @@
 const OTA_CACHE_NAME = 'tribe-ota-cache-v1';
+const AUTO_OTA_PREF_KEY = 'tribe_auto_ota_enabled';
+
+export function getAutoOtaEnabled() {
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(AUTO_OTA_PREF_KEY);
+    return raw === null ? true : raw !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoOtaEnabled(enabled) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AUTO_OTA_PREF_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getInstalledNativeShellInfo() {
+  if (typeof window === 'undefined' || !window.TribeAndroidBridge) return null;
+  let info = {
+    versionCode: window.TribeAndroidBridge.getHealthSummaryJson ? 6 : 5,
+    versionName: '1.5.0',
+    signingScheme: 'legacy-debug'
+  };
+  try {
+    if (window.TribeAndroidBridge.getAppVersionJson) {
+      const parsed = JSON.parse(window.TribeAndroidBridge.getAppVersionJson());
+      info = {
+        versionCode: Number(parsed?.versionCode || info.versionCode),
+        versionName: parsed?.versionName || info.versionName,
+        signingScheme: parsed?.signingScheme || (Number(parsed?.versionCode) >= 100 ? 'release-persistent' : 'legacy-debug')
+      };
+    }
+  } catch {
+    // Keep fallback
+  }
+  return info;
+}
 
 export function getBaseAppPath() {
   if (typeof window === 'undefined') return '/';
@@ -22,18 +64,21 @@ export function stripOtaQueryParam() {
 
 export function getRunningBundleInfo() {
   if (typeof document === 'undefined') {
-    return { entryScript: '', entryCss: '', scriptHash: '' };
+    return { entryScript: '', entryCss: '', scriptHash: '', buildId: '' };
   }
   const scriptSrc =
     document.querySelector('script[src*="assets/index-"]')?.getAttribute('src') || '';
   const cssHref =
     document.querySelector('link[href*="assets/index-"]')?.getAttribute('href') || '';
+  const metaBuildId =
+    document.querySelector('meta[name="tribe-build-id"]')?.getAttribute('content') || '';
   const scriptMatch = scriptSrc.match(/(assets\/index-([A-Za-z0-9_-]+)\.js)/);
   const cssMatch = cssHref.match(/(assets\/index-([A-Za-z0-9_-]+)\.css)/);
   return {
     entryScript: scriptMatch?.[1] || '',
     scriptHash: scriptMatch?.[2] || '',
-    entryCss: cssMatch?.[1] || ''
+    entryCss: cssMatch?.[1] || '',
+    buildId: metaBuildId || scriptMatch?.[2] || ''
   };
 }
 
@@ -142,7 +187,8 @@ export function applySyncedOnlineUpdate(buildId = '') {
 
 export async function checkAndSyncOnlineUpdate({
   activeWorkout = false,
-  isBusy = false
+  isBusy = false,
+  manual = false
 } = {}) {
   const checkedAt = new Date().toISOString();
   const running = getRunningBundleInfo();
@@ -150,8 +196,8 @@ export async function checkAndSyncOnlineUpdate({
   if (!isOnlineOtaHost() || !running.scriptHash) {
     return {
       status: 'up_to_date',
-      buildId: running.scriptHash || 'local',
-      webVersion: 'local',
+      buildId: running.buildId || 'local',
+      webVersion: '1.6.0',
       newAssetsCount: 0,
       totalAssetsCount: 0,
       checkedAt,
@@ -180,22 +226,26 @@ export async function checkAndSyncOnlineUpdate({
     const htmlText = htmlRes.ok ? await htmlRes.text() : '';
     const htmlScript = htmlText.match(/(assets\/index-([A-Za-z0-9_-]+)\.js)/)?.[1] || '';
     const htmlCss = htmlText.match(/(assets\/index-([A-Za-z0-9_-]+)\.css)/)?.[1] || '';
+    const htmlBuildId =
+      htmlText.match(/<meta\s+name=["']tribe-build-id["']\s+content=["']([^"']+)["']/i)?.[1] || '';
 
     const remoteScript = remoteManifest?.entryScript || htmlScript;
     const remoteCss = remoteManifest?.entryCss || htmlCss;
     const remoteBuildId =
       remoteManifest?.buildId ||
+      htmlBuildId ||
       remoteScript.match(/assets\/index-([A-Za-z0-9_-]+)\.js/)?.[1] ||
       '';
 
     const scriptChanged = Boolean(remoteScript && running.entryScript && remoteScript !== running.entryScript);
     const cssChanged = Boolean(remoteCss && running.entryCss && remoteCss !== running.entryCss);
+    const buildIdChanged = Boolean(remoteBuildId && running.buildId && remoteBuildId !== running.buildId);
 
-    if (!scriptChanged && !cssChanged) {
+    if (!scriptChanged && !cssChanged && !buildIdChanged) {
       return {
         status: 'up_to_date',
-        buildId: remoteBuildId || running.scriptHash,
-        webVersion: remoteManifest?.webVersion || '1.5.0',
+        buildId: remoteBuildId || running.buildId,
+        webVersion: remoteManifest?.webVersion || '1.6.0',
         newAssetsCount: 0,
         totalAssetsCount: remoteManifest?.assetCount || 0,
         checkedAt,
@@ -214,31 +264,32 @@ export async function checkAndSyncOnlineUpdate({
       htmlText
     );
 
-    if (activeWorkout || isBusy) {
+    const autoApply = getAutoOtaEnabled();
+    if (!manual && (activeWorkout || isBusy || !autoApply)) {
       return {
         status: 'ready_deferred',
         buildId: remoteBuildId,
-        webVersion: remoteManifest?.webVersion || '1.5.0',
+        webVersion: remoteManifest?.webVersion || '1.6.0',
         newAssetsCount,
         totalAssetsCount,
         checkedAt,
-        message: `Synced ${newAssetsCount || 1} changed file${newAssetsCount === 1 ? '' : 's'} in background. Will apply after workout.`
+        message: `Synced ${newAssetsCount || 1} changed file${newAssetsCount === 1 ? '' : 's'} online — tap Apply when ready.`
       };
     }
 
     return {
       status: 'applying',
       buildId: remoteBuildId,
-      webVersion: remoteManifest?.webVersion || '1.5.0',
+      webVersion: remoteManifest?.webVersion || '1.6.0',
       newAssetsCount,
       totalAssetsCount,
       checkedAt,
-      message: `Synced ${newAssetsCount || 1} updated file${newAssetsCount === 1 ? '' : 's'} online — applying now...`
+      message: `Synced ${newAssetsCount || 1} updated file${newAssetsCount === 1 ? '' : 's'} — applying seamlessly...`
     };
   } catch {
     return {
       status: 'error',
-      buildId: running.scriptHash,
+      buildId: running.buildId,
       webVersion: '',
       newAssetsCount: 0,
       totalAssetsCount: 0,
@@ -249,17 +300,9 @@ export async function checkAndSyncOnlineUpdate({
 }
 
 export async function checkNativeShellRequirement() {
-  if (typeof window === 'undefined' || !window.TribeAndroidBridge) return null;
+  const shell = getInstalledNativeShellInfo();
+  if (!shell) return null;
   const basePath = getBaseAppPath();
-  let installedCode = window.TribeAndroidBridge.getHealthSummaryJson ? 6 : 5;
-  try {
-    if (window.TribeAndroidBridge.getAppVersionJson) {
-      const parsed = JSON.parse(window.TribeAndroidBridge.getAppVersionJson());
-      if (parsed?.versionCode) installedCode = Number(parsed.versionCode);
-    }
-  } catch {
-    // Fallback to default versionCode estimate
-  }
 
   const res = await fetch(`${basePath}app-version.json?_t=${Date.now()}`, {
     cache: 'no-store'
@@ -269,14 +312,19 @@ export async function checkNativeShellRequirement() {
   if (!remote) return null;
 
   // Only prompt full APK reinstall when a breaking native Android change raises minNativeVersionCode
+  // above the installed versionCode (never for normal web/UI releases).
   const requiredMinNative = Number(remote.minNativeVersionCode || 0);
-  if (requiredMinNative > installedCode && remote.apkUrl) {
+  if (requiredMinNative > shell.versionCode && remote.apkUrl) {
+    const isLegacyDebugUpgrade = shell.versionCode < 100 || shell.signingScheme === 'legacy-debug';
     return {
       available: true,
       versionCode: Number(remote.versionCode || requiredMinNative),
       versionName: remote.versionName || 'latest',
       apkUrl: remote.apkUrl,
-      notes: remote.notes || 'Required Android system bridge update ready.'
+      isLegacyDebugUpgrade,
+      notes: isLegacyDebugUpgrade
+        ? 'One-time upgrade to persistent-key shell so all future updates install cleanly without uninstalling.'
+        : remote.notes || 'Required Android system bridge update ready.'
     };
   }
   return null;

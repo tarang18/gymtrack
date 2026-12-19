@@ -536,3 +536,25 @@ html.dark circle[stroke="#e8e0d2"] {
   transform-origin: bottom;
   animation: spotifyEqBar 0.85s ease-in-out infinite;
 }
+
+/* Adjust toast position cleanly above tall aesthetic mini-player */
+body.tribe-has-miniplayer .sunrise-toast {
+  bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+}
+
+.tribe-interactive-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.tribe-interactive-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+.tribe-interactive-shimmer:active::after {
+  transform: translateX(100%);
+  transition: transform 0.5s ease;
+}

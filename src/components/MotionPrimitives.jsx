@@ -71,22 +71,35 @@ export function FlutterCard({
   children,
   className = '',
   interactive = false,
+  accent = '',
   onClick,
   delay = 0,
   ...props
 }) {
   const isTappable = Boolean(onClick) || Boolean(interactive);
+  const accentRing =
+    accent === 'coral'
+      ? 'hover:border-[#ff5a1f]/50 hover:shadow-[0_14px_30px_rgba(255,90,31,0.14)]'
+      : accent === 'teal'
+      ? 'hover:border-[#0e9f8f]/50 hover:shadow-[0_14px_30px_rgba(14,159,143,0.14)]'
+      : accent === 'gold'
+      ? 'hover:border-[#ffd23f]/65 hover:shadow-[0_14px_30px_rgba(255,210,63,0.16)]'
+      : accent === 'emerald'
+      ? 'hover:border-[#1DB954]/50 hover:shadow-[0_14px_30px_rgba(29,185,84,0.16)]'
+      : onClick
+      ? 'hover:border-[#ff5a1f]/45 hover:shadow-[0_12px_28px_rgba(255,90,31,0.12)]'
+      : '';
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, delay: Math.min(delay, 0.08), ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.22, delay: Math.min(delay, 0.08), ease: [0.22, 1, 0.36, 1] }}
       whileHover={isTappable ? { y: -2, scale: 1.01 } : { y: -1 }}
-      whileTap={isTappable ? { scale: 0.985 } : undefined}
+      whileTap={isTappable ? { scale: 0.985 } : { scale: 0.996 }}
       onClick={onClick}
-      className={`flutter-card relative overflow-hidden transition-shadow ${
-        onClick ? 'cursor-pointer hover:border-[#ff5a1f]/45 hover:shadow-[0_12px_28px_rgba(255,90,31,0.12)]' : ''
-      } ${className}`}
+      className={`flutter-card relative overflow-hidden transition-all ${
+        onClick ? 'cursor-pointer' : ''
+      } ${accentRing} ${className}`}
       {...props}
     >
       {children}
@@ -210,6 +223,7 @@ export function AnimatedProgressRing({
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
+          style={clamped > 0 ? { filter: `drop-shadow(0 0 5px ${color}40)` } : undefined}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: targetOffset }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}

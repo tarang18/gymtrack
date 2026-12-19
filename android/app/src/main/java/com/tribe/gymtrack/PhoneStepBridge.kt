@@ -22,6 +22,7 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -45,6 +46,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlin.reflect.KClass
 
 class PhoneStepBridge(
     private val activity: MainActivity,
@@ -183,9 +185,42 @@ class PhoneStepBridge(
         }
     }
 
+    private suspend fun <T : Record> readAllRecords(
+        client: HealthConnectClient,
+        recordType: KClass<T>,
+        range: TimeRangeFilter
+    ): List<T> {
+        val collected = mutableListOf<T>()
+        var pageToken: String? = null
+        do {
+            val response = client.readRecords(
+                ReadRecordsRequest(
+                    recordType = recordType,
+                    timeRangeFilter = range,
+                    pageToken = pageToken
+                )
+            )
+            collected += response.records
+            pageToken = response.pageToken
+        } while (pageToken != null)
+        return collected
+    }
+
+    private fun detectWatchBridgeSource(sources: Set<String>): String? {
+        for (pkg in sources) {
+            val lower = pkg.lowercase()
+            if (lower.contains("merge")) return "merge"
+            if (lower.contains("apple_watch") || lower.contains("applewatchandroid")) {
+                return "apple_watch_connector"
+            }
+        }
+        return null
+    }
+
     private suspend fun readHealthStepsForRange(
         client: HealthConnectClient,
-        range: TimeRangeFilter
+        range: TimeRangeFilter,
+        collectedSources: MutableSet<String>? = null
     ): Long {
         val aggregated = try {
             client.aggregate(
@@ -197,20 +232,22 @@ class PhoneStepBridge(
         } catch (_: Exception) {
             null
         }
+        val records = try {
+            readAllRecords(client, StepsRecord::class, range)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (collectedSources != null) {
+            records.forEach { collectedSources += it.metadata.dataOrigin.packageName }
+        }
         if (aggregated != null && aggregated > 0L) {
             return aggregated
         }
-        val recordsRes = client.readRecords(
-            ReadRecordsRequest(
-                recordType = StepsRecord::class,
-                timeRangeFilter = range
-            )
-        )
-        if (recordsRes.records.isEmpty()) {
+        if (records.isEmpty()) {
             return aggregated ?: 0L
         }
-        // Take max per dataOrigin package so OHealth + Google Fit don't double-count
-        val byOriginMax = recordsRes.records
+        // Take max per dataOrigin package so Merge / OHealth / Google Fit don't double-count
+        val byOriginMax = records
             .groupBy { it.metadata.dataOrigin.packageName }
             .values
             .maxOfOrNull { list -> list.sumOf { it.count } } ?: 0L
@@ -234,10 +271,17 @@ class PhoneStepBridge(
         var hcTotalCalories: Int? = null
         var hcAvgHeartRate: Int? = null
         var hcMaxHeartRate: Int? = null
+        var hcLatestHeartRateBpm: Int? = null
         var hcRestingHeartRate: Int? = null
         var hcExerciseMinutes: Int? = null
         var hcSleepHours: Double? = null
+        var hcSleepDeepMinutes: Int? = null
+        var hcSleepRemMinutes: Int? = null
+        var hcSleepLightMinutes: Int? = null
+        var hcSleepAwakeMinutes: Int? = null
         var hcWeightKg: Double? = null
+        var hcWorkouts: JSONArray? = null
+        val hcDataSources = linkedSetOf<String>()
         var history7d: JSONArray? = null
         var diagnosticError: String? = null
 
@@ -250,7 +294,7 @@ class PhoneStepBridge(
                 allHcGranted = granted.containsAll(HEALTH_PERMISSIONS)
 
                 if (hcStepsGranted) {
-                    hcSteps = readHealthStepsForRange(client, todayRange)
+                    hcSteps = readHealthStepsForRange(client, todayRange, hcDataSources)
                     prefs.edit()
                         .putString("hc_date", today)
                         .putLong("last_hc_steps", hcSteps)
@@ -282,10 +326,11 @@ class PhoneStepBridge(
                         val distAgg = client.aggregate(
                             AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), todayRange)
                         )[DistanceRecord.DISTANCE_TOTAL]?.inMeters
+                        val recs = readAllRecords(client, DistanceRecord::class, todayRange)
+                        recs.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
                         val meters = if (distAgg != null && distAgg > 0.0) {
                             distAgg
                         } else {
-                            val recs = client.readRecords(ReadRecordsRequest(DistanceRecord::class, todayRange)).records
                             recs.groupBy { it.metadata.dataOrigin.packageName }
                                 .values
                                 .maxOfOrNull { list -> list.sumOf { it.distance.inMeters } } ?: 0.0
@@ -301,10 +346,11 @@ class PhoneStepBridge(
                         val calAgg = client.aggregate(
                             AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), todayRange)
                         )[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
+                        val recs = readAllRecords(client, ActiveCaloriesBurnedRecord::class, todayRange)
+                        recs.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
                         val kcal = if (calAgg != null && calAgg > 0.0) {
                             calAgg
                         } else {
-                            val recs = client.readRecords(ReadRecordsRequest(ActiveCaloriesBurnedRecord::class, todayRange)).records
                             recs.groupBy { it.metadata.dataOrigin.packageName }
                                 .values
                                 .maxOfOrNull { list -> list.sumOf { it.energy.inKilocalories } } ?: 0.0
@@ -336,16 +382,17 @@ class PhoneStepBridge(
                         )
                         val avgBpm = hrAgg[HeartRateRecord.BPM_AVG]
                         val maxBpm = hrAgg[HeartRateRecord.BPM_MAX]
+                        val recs = readAllRecords(client, HeartRateRecord::class, todayRange)
+                        recs.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
+                        val allSamples = recs.flatMap { it.samples }
+                        hcLatestHeartRateBpm = allSamples.maxByOrNull { it.time }?.beatsPerMinute?.toInt()
                         if (avgBpm != null && avgBpm > 0L) {
                             hcAvgHeartRate = avgBpm.toInt()
                             hcMaxHeartRate = maxBpm?.toInt()
-                        } else {
-                            val recs = client.readRecords(ReadRecordsRequest(HeartRateRecord::class, todayRange)).records
-                            val samples = recs.flatMap { it.samples }.map { it.beatsPerMinute }
-                            if (samples.isNotEmpty()) {
-                                hcAvgHeartRate = samples.average().roundToInt()
-                                hcMaxHeartRate = samples.maxOrNull()?.toInt()
-                            }
+                        } else if (allSamples.isNotEmpty()) {
+                            val bpms = allSamples.map { it.beatsPerMinute }
+                            hcAvgHeartRate = bpms.average().roundToInt()
+                            hcMaxHeartRate = bpms.maxOrNull()?.toInt()
                         }
                     } catch (_: Exception) {
                         // Ignore optional heart rate error
@@ -358,10 +405,11 @@ class PhoneStepBridge(
                         val rhrAgg = client.aggregate(
                             AggregateRequest(setOf(RestingHeartRateRecord.BPM_AVG), rhrRange)
                         )[RestingHeartRateRecord.BPM_AVG]
+                        val recs = readAllRecords(client, RestingHeartRateRecord::class, rhrRange)
+                        recs.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
                         if (rhrAgg != null && rhrAgg > 0L) {
                             rhrAgg.toInt()
                         } else {
-                            val recs = client.readRecords(ReadRecordsRequest(RestingHeartRateRecord::class, rhrRange)).records
                             recs.maxByOrNull { it.time }?.beatsPerMinute?.toInt()
                         }
                     } catch (_: Exception) {
@@ -371,10 +419,25 @@ class PhoneStepBridge(
 
                 if (granted.contains(PERM_EXERCISE)) {
                     hcExerciseMinutes = try {
-                        val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, todayRange)).records
-                        val mins = sessions.sumOf { rec ->
-                            Duration.between(rec.startTime, rec.endTime).toMinutes().coerceAtLeast(0L)
-                        }.toInt()
+                        val sessions = readAllRecords(client, ExerciseSessionRecord::class, todayRange)
+                        sessions.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
+                        val workoutsArr = JSONArray()
+                        var totalMins = 0L
+                        for (rec in sessions.sortedByDescending { it.startTime }) {
+                            val dur = Duration.between(rec.startTime, rec.endTime).toMinutes().coerceAtLeast(0L)
+                            totalMins += dur
+                            workoutsArr.put(JSONObject().apply {
+                                put("id", rec.metadata.id)
+                                put("exerciseType", rec.exerciseType)
+                                put("title", rec.title ?: "Workout")
+                                put("startTime", rec.startTime.toString())
+                                put("endTime", rec.endTime.toString())
+                                put("durationMinutes", dur)
+                                put("sourcePackage", rec.metadata.dataOrigin.packageName)
+                            })
+                        }
+                        if (workoutsArr.length() > 0) hcWorkouts = workoutsArr
+                        val mins = totalMins.toInt()
                         if (mins > 0 || sessions.isNotEmpty()) mins else null
                     } catch (_: Exception) {
                         null
@@ -384,13 +447,36 @@ class PhoneStepBridge(
                 if (granted.contains(PERM_SLEEP)) {
                     hcSleepHours = try {
                         val sleepStartWindow = localToday.minusDays(1).atTime(16, 0).atZone(zone).toInstant()
-                        val sessions = client.readRecords(
-                            ReadRecordsRequest(SleepSessionRecord::class, TimeRangeFilter.between(sleepStartWindow, now))
-                        ).records.filter { it.endTime.isAfter(startOfDay.minus(Duration.ofHours(2))) }
-                        val mins = sessions.sumOf { rec ->
-                            Duration.between(rec.startTime, rec.endTime).toMinutes().coerceAtLeast(0L)
+                        val sessions = readAllRecords(
+                            client,
+                            SleepSessionRecord::class,
+                            TimeRangeFilter.between(sleepStartWindow, now)
+                        ).filter { it.endTime.isAfter(startOfDay.minus(Duration.ofHours(2))) }
+                        sessions.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
+                        var totalMins = 0L
+                        var deepMins = 0L
+                        var remMins = 0L
+                        var lightMins = 0L
+                        var awakeMins = 0L
+                        for (rec in sessions) {
+                            totalMins += Duration.between(rec.startTime, rec.endTime).toMinutes().coerceAtLeast(0L)
+                            for (stage in rec.stages) {
+                                val sMins = Duration.between(stage.startTime, stage.endTime).toMinutes().coerceAtLeast(0L)
+                                when (stage.stage) {
+                                    SleepSessionRecord.STAGE_TYPE_DEEP -> deepMins += sMins
+                                    SleepSessionRecord.STAGE_TYPE_REM -> remMins += sMins
+                                    SleepSessionRecord.STAGE_TYPE_LIGHT,
+                                    SleepSessionRecord.STAGE_TYPE_SLEEPING -> lightMins += sMins
+                                    SleepSessionRecord.STAGE_TYPE_AWAKE,
+                                    SleepSessionRecord.STAGE_TYPE_OUT_OF_BED -> awakeMins += sMins
+                                }
+                            }
                         }
-                        if (mins > 0L) ((mins / 60.0) * 10.0).roundToInt() / 10.0 else null
+                        if (deepMins > 0L) hcSleepDeepMinutes = deepMins.toInt()
+                        if (remMins > 0L) hcSleepRemMinutes = remMins.toInt()
+                        if (lightMins > 0L) hcSleepLightMinutes = lightMins.toInt()
+                        if (awakeMins > 0L) hcSleepAwakeMinutes = awakeMins.toInt()
+                        if (totalMins > 0L) ((totalMins / 60.0) * 10.0).roundToInt() / 10.0 else null
                     } catch (_: Exception) {
                         null
                     }
@@ -399,7 +485,7 @@ class PhoneStepBridge(
                 if (granted.contains(PERM_WEIGHT)) {
                     hcWeightKg = try {
                         val wRange = TimeRangeFilter.between(localToday.minusDays(30).atStartOfDay(zone).toInstant(), now)
-                        val recs = client.readRecords(ReadRecordsRequest(WeightRecord::class, wRange)).records
+                        val recs = readAllRecords(client, WeightRecord::class, wRange)
                         val latest = recs.maxByOrNull { it.time }
                         latest?.let { (it.weight.inKilograms * 10.0).roundToInt() / 10.0 }
                     } catch (_: Exception) {
@@ -430,6 +516,7 @@ class PhoneStepBridge(
             source = "permission-needed"
         }
 
+        val watchBridgeSource = detectWatchBridgeSource(hcDataSources)
         val json = buildStatusJson(
             steps = finalSteps,
             source = source,
@@ -443,10 +530,18 @@ class PhoneStepBridge(
             hcTotalCalories = hcTotalCalories,
             hcAvgHeartRate = hcAvgHeartRate,
             hcMaxHeartRate = hcMaxHeartRate,
+            hcLatestHeartRateBpm = hcLatestHeartRateBpm,
             hcRestingHeartRate = hcRestingHeartRate,
             hcExerciseMinutes = hcExerciseMinutes,
             hcSleepHours = hcSleepHours,
+            hcSleepDeepMinutes = hcSleepDeepMinutes,
+            hcSleepRemMinutes = hcSleepRemMinutes,
+            hcSleepLightMinutes = hcSleepLightMinutes,
+            hcSleepAwakeMinutes = hcSleepAwakeMinutes,
             hcWeightKg = hcWeightKg,
+            hcWorkouts = hcWorkouts,
+            hcDataSources = hcDataSources.takeIf { it.isNotEmpty() }?.let { JSONArray(it.toList()) },
+            hcWatchBridgeSource = watchBridgeSource,
             history7d = history7d,
             diagnosticError = diagnosticError
         )
@@ -470,10 +565,18 @@ class PhoneStepBridge(
         hcTotalCalories: Int? = null,
         hcAvgHeartRate: Int? = null,
         hcMaxHeartRate: Int? = null,
+        hcLatestHeartRateBpm: Int? = null,
         hcRestingHeartRate: Int? = null,
         hcExerciseMinutes: Int? = null,
         hcSleepHours: Double? = null,
+        hcSleepDeepMinutes: Int? = null,
+        hcSleepRemMinutes: Int? = null,
+        hcSleepLightMinutes: Int? = null,
+        hcSleepAwakeMinutes: Int? = null,
         hcWeightKg: Double? = null,
+        hcWorkouts: JSONArray? = null,
+        hcDataSources: JSONArray? = null,
+        hcWatchBridgeSource: String? = null,
         history7d: JSONArray? = null,
         diagnosticError: String? = null
     ): JSONObject {
@@ -501,10 +604,18 @@ class PhoneStepBridge(
             hcTotalCalories?.let { put("hcTotalCalories", it) }
             hcAvgHeartRate?.let { put("hcAvgHeartRate", it) }
             hcMaxHeartRate?.let { put("hcMaxHeartRate", it) }
+            hcLatestHeartRateBpm?.let { put("hcLatestHeartRateBpm", it) }
             hcRestingHeartRate?.let { put("hcRestingHeartRate", it) }
             hcExerciseMinutes?.let { put("hcExerciseMinutes", it) }
             hcSleepHours?.let { put("hcSleepHours", it) }
+            hcSleepDeepMinutes?.let { put("hcSleepDeepMinutes", it) }
+            hcSleepRemMinutes?.let { put("hcSleepRemMinutes", it) }
+            hcSleepLightMinutes?.let { put("hcSleepLightMinutes", it) }
+            hcSleepAwakeMinutes?.let { put("hcSleepAwakeMinutes", it) }
             hcWeightKg?.let { put("hcWeightKg", it) }
+            hcWorkouts?.let { put("hcWorkouts", it) }
+            hcDataSources?.let { put("hcDataSources", it) }
+            hcWatchBridgeSource?.let { put("hcWatchBridgeSource", it) }
             history7d?.let { put("history7d", it) }
             if (!diagnosticError.isNullOrBlank()) {
                 put("diagnosticError", diagnosticError)
@@ -610,15 +721,17 @@ class PhoneStepBridge(
             val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
             JSONObject().apply {
                 put("versionCode", PackageInfoCompat.getLongVersionCode(pInfo))
-                put("versionName", pInfo.versionName ?: "1.5.0")
+                put("versionName", pInfo.versionName ?: "1.6.0")
                 put("packageName", activity.packageName)
+                put("signingScheme", "release-persistent")
                 put("supportsNativeApkUpdate", true)
                 put("supportsOnlineOtaUpdate", true)
             }.toString()
         } catch (_: Exception) {
             JSONObject().apply {
-                put("versionCode", 9L)
-                put("versionName", "1.5.0")
+                put("versionCode", 104L)
+                put("versionName", "1.6.0")
+                put("signingScheme", "release-persistent")
                 put("supportsNativeApkUpdate", true)
                 put("supportsOnlineOtaUpdate", true)
             }.toString()
@@ -671,6 +784,7 @@ class PhoneStepBridge(
                 try {
                     val outDir = File(activity.cacheDir, "updates").apply { mkdirs() }
                     val outFile = File(outDir, "tribe-update.apk")
+                    if (outFile.exists()) outFile.delete()
                     var currentUrl = target
                     var conn: HttpURLConnection? = null
                     for (hop in 0 until 6) {
@@ -729,7 +843,20 @@ class PhoneStepBridge(
 
             withContext(Dispatchers.Main) {
                 try {
-                    emitApkUpdateEvent("installing", 100, "Opening Android Installer...")
+                    if (downloadedFile.length() < 100_000L) {
+                        emitApkUpdateEvent("error", 0, "Downloaded APK appears incomplete. Try again.")
+                        return@withContext
+                    }
+                    val sigMatch = checkDownloadedApkSignatureMatches(downloadedFile)
+                    if (sigMatch == false) {
+                        emitApkUpdateEvent(
+                            "installing",
+                            100,
+                            "Legacy debug signature detected — uninstall old TRIBE app once if prompted; all future updates install in-place."
+                        )
+                    } else {
+                        emitApkUpdateEvent("installing", 100, "Installing update in-place (keeps all data)...")
+                    }
                     val uri = FileProvider.getUriForFile(
                         activity,
                         "${activity.packageName}.fileprovider",
@@ -744,6 +871,34 @@ class PhoneStepBridge(
                     emitApkUpdateEvent("error", 0, e.message?.take(100) ?: "Could not launch installer.")
                 }
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun checkDownloadedApkSignatureMatches(apkFile: File): Boolean? {
+        return try {
+            val pm = activity.packageManager
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                PackageManager.GET_SIGNATURES
+            }
+            val installedInfo = pm.getPackageInfo(activity.packageName, flags)
+            val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags) ?: return null
+            val installedSigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                installedInfo.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
+            } else {
+                installedInfo.signatures?.map { it.toCharsString() }?.toSet()
+            }
+            val archiveSigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                archiveInfo.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
+            } else {
+                archiveInfo.signatures?.map { it.toCharsString() }?.toSet()
+            }
+            if (installedSigs.isNullOrEmpty() || archiveSigs.isNullOrEmpty()) return null
+            installedSigs == archiveSigs
+        } catch (_: Exception) {
+            null
         }
     }
 }

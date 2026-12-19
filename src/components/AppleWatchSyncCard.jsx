@@ -387,23 +387,34 @@ export default function AppleWatchSyncCard({
       const hasVitals =
         detail.hcActiveCalories != null ||
         detail.hcAvgHeartRate != null ||
+        detail.hcLatestHeartRateBpm != null ||
         detail.hcRestingHeartRate != null ||
         detail.hcExerciseMinutes != null ||
         detail.hcSleepHours != null ||
+        (Array.isArray(detail.hcWorkouts) && detail.hcWorkouts.length > 0) ||
         (detail.healthConnectGranted && Number(detail.hcSteps || 0) > 0);
       if (!hasVitals) return;
 
       const today = detail.date || new Date().toISOString().split('T')[0];
       const nextSteps = detail.hcSteps >= 0 ? detail.hcSteps : detail.steps >= 0 ? detail.steps : null;
+      const workoutsList = Array.isArray(detail.hcWorkouts) ? detail.hcWorkouts : [];
+      const dataSources = Array.isArray(detail.hcDataSources) ? detail.hcDataSources : [];
+      const bridgeSource = detail.hcWatchBridgeSource || null;
       const sig = [
         today,
         nextSteps ?? '',
         detail.hcActiveCalories ?? '',
         detail.hcAvgHeartRate ?? '',
         detail.hcMaxHeartRate ?? '',
+        detail.hcLatestHeartRateBpm ?? '',
         detail.hcRestingHeartRate ?? '',
         detail.hcExerciseMinutes ?? '',
         detail.hcSleepHours ?? '',
+        detail.hcSleepDeepMinutes ?? '',
+        detail.hcSleepRemMinutes ?? '',
+        detail.hcSleepLightMinutes ?? '',
+        workoutsList.length,
+        dataSources.join(','),
         detail.hcWeightKg ?? ''
       ].join('|');
 
@@ -420,17 +431,39 @@ export default function AppleWatchSyncCard({
         cur.source !== 'unconnected';
       if (keepManualWatch) return;
 
+      const resolvedDeviceName =
+        bridgeSource === 'merge'
+          ? 'Apple Watch via Merge (Health Connect)'
+          : bridgeSource === 'apple_watch_connector'
+          ? 'Apple Watch Bridge (Health Connect)'
+          : `${detail.deviceModel || 'Android'} (Health Connect)`;
+
       const nextWatch = {
         connected: true,
-        deviceName: `${detail.deviceModel || 'Android'} (Health Connect)`,
+        deviceName: resolvedDeviceName,
         date: today,
         steps: nextSteps,
         activeCalories: detail.hcActiveCalories ?? null,
-        avgHeartRate: detail.hcAvgHeartRate ?? null,
+        avgHeartRate: detail.hcAvgHeartRate ?? detail.hcLatestHeartRateBpm ?? null,
+        latestHeartRate: detail.hcLatestHeartRateBpm ?? null,
         maxHeartRate: detail.hcMaxHeartRate ?? detail.hcAvgHeartRate ?? null,
         restingHeartRate: detail.hcRestingHeartRate ?? null,
         exerciseMinutes: detail.hcExerciseMinutes ?? null,
         sleepHours: detail.hcSleepHours ?? null,
+        sleepStages:
+          detail.hcSleepDeepMinutes != null ||
+          detail.hcSleepRemMinutes != null ||
+          detail.hcSleepLightMinutes != null
+            ? {
+                deepMinutes: detail.hcSleepDeepMinutes ?? 0,
+                remMinutes: detail.hcSleepRemMinutes ?? 0,
+                lightMinutes: detail.hcSleepLightMinutes ?? 0,
+                awakeMinutes: detail.hcSleepAwakeMinutes ?? 0
+              }
+            : null,
+        workouts: workoutsList,
+        healthConnectSources: dataSources,
+        watchBridgeSource: bridgeSource,
         syncedAt: new Date().toISOString(),
         source: 'health-connect'
       };
@@ -802,6 +835,26 @@ export default function AppleWatchSyncCard({
         })}
       </div>
 
+      {isRealSynced && (w.latestHeartRate || (Array.isArray(w.workouts) && w.workouts.length > 0) || w.sleepStages) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-[#8a8578]">
+          {w.latestHeartRate ? (
+            <span className="px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc]">
+              Latest HR: {w.latestHeartRate} bpm
+            </span>
+          ) : null}
+          {Array.isArray(w.workouts) && w.workouts.length > 0 ? (
+            <span className="px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc]">
+              {w.workouts.length} workout{w.workouts.length > 1 ? 's' : ''}: {w.workouts[0].title || 'Workout'} ({w.workouts[0].durationMinutes}m)
+            </span>
+          ) : null}
+          {w.sleepStages ? (
+            <span className="px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc]">
+              Sleep Deep {w.sleepStages.deepMinutes}m · REM {w.sleepStages.remMinutes}m
+            </span>
+          ) : null}
+        </div>
+      )}
+
       {/* Extract / Wi-Fi Bridge Modal */}
       {showExtractModal && (typeof document !== 'undefined' ? createPortal(
         <div
@@ -852,6 +905,31 @@ export default function AppleWatchSyncCard({
               <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {isNativeAndroid && (
+              <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black uppercase text-[11px] text-[#0e9f8f]">
+                    Merge / Health Connect Bridge
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => window.TribeAndroidBridge?.openHealthConnectSettings?.()}
+                    className="px-2.5 py-1 rounded-lg bg-[#0e9f8f] text-white text-[10px] font-bold uppercase"
+                  >
+                    Open Health Connect
+                  </button>
+                </div>
+                <p className="text-[11px] text-[#4a463d] leading-relaxed">
+                  Allow <strong>Merge</strong> to write steps, heart rate, sleep, and workouts to Health Connect, and grant <strong>TRIBE</strong> read access—data syncs automatically on tap of <strong>Sync</strong>.
+                </p>
+                {Array.isArray(w.healthConnectSources) && w.healthConnectSources.length > 0 && (
+                  <div className="text-[10px] font-mono text-[#8a8578] break-all">
+                    Detected sources: {w.healthConnectSources.join(', ')}
+                  </div>
+                )}
               </div>
             )}
 

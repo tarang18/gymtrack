@@ -33,8 +33,9 @@ function tribeOtaManifestPlugin() {
       let entryScript = assets.find((a) => /^assets\/index-[A-Za-z0-9_-]+\.js$/.test(a)) || '';
       let entryCss = assets.find((a) => /^assets\/index-[A-Za-z0-9_-]+\.css$/.test(a)) || '';
       const indexHtmlPath = path.join(outDir, 'index.html');
+      let html = '';
       if (fs.existsSync(indexHtmlPath)) {
-        const html = fs.readFileSync(indexHtmlPath, 'utf8');
+        html = fs.readFileSync(indexHtmlPath, 'utf8');
         const jsMatch = html.match(/(assets\/index-[A-Za-z0-9_-]+\.js)/);
         const cssMatch = html.match(/(assets\/index-[A-Za-z0-9_-]+\.css)/);
         if (jsMatch?.[1]) entryScript = jsMatch[1];
@@ -46,7 +47,7 @@ function tribeOtaManifestPlugin() {
         .digest('hex')
         .slice(0, 12);
 
-      let webVersion = '1.5.0';
+      let webVersion = '1.6.0';
       const appVersionPath = path.join(outDir, 'app-version.json');
       if (fs.existsSync(appVersionPath)) {
         try {
@@ -57,6 +58,14 @@ function tribeOtaManifestPlugin() {
         } catch {
           // Keep default webVersion
         }
+      }
+
+      if (html) {
+        const metaTag = `<meta name="tribe-build-id" content="${buildId}" />`;
+        const updatedHtml = html.includes('name="tribe-build-id"')
+          ? html.replace(/<meta\s+name="tribe-build-id"\s+content="[^"]*"\s*\/?>/i, metaTag)
+          : html.replace('</head>', `    ${metaTag}\n  </head>`);
+        fs.writeFileSync(indexHtmlPath, updatedHtml, 'utf8');
       }
 
       const manifest = {

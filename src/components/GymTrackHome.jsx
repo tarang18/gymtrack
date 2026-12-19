@@ -119,6 +119,7 @@ export default function GymTrackHome({
   onRecordActivity
 }) {
   const [selectedTutorial, setSelectedTutorial] = useState(null);
+  const [selectedMacro, setSelectedMacro] = useState(null);
   const [showSplitEditor, setShowSplitEditor] = useState(false);
   const [showRoutinePreview, setShowRoutinePreview] = useState(false);
   const [showHeightWeightModal, setShowHeightWeightModal] = useState(false);
@@ -410,9 +411,22 @@ export default function GymTrackHome({
       </div>
 
       {/* STREAK FLAME CARD */}
-      <FlutterCard interactive onClick={() => onNavigateTab?.('progress')} className="p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <span className="streak-flame text-4xl leading-none" role="img" aria-label="streak">🔥</span>
+      <FlutterCard interactive accent="coral" onClick={() => onNavigateTab?.('progress')} className="p-4 sm:p-5">
+        <div
+          className="absolute -right-8 -top-8 w-32 h-32 rounded-full pointer-events-none blur-2xl opacity-45"
+          style={{ background: 'radial-gradient(circle, rgba(255,90,31,0.22) 0%, transparent 72%)' }}
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex items-center gap-3">
+          <motion.span
+            animate={{ scale: [1, 1.08, 1], rotate: [-2, 2, -2] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="streak-flame text-4xl leading-none"
+            role="img"
+            aria-label="streak"
+          >
+            🔥
+          </motion.span>
           <div>
             <div className="font-black text-4xl tracking-[-0.03em] leading-none text-[#16151a]">
               <AnimatedCounter value={streakNum} />
@@ -427,66 +441,93 @@ export default function GymTrackHome({
 
       {/* 3-UP LIVE STAT COUNTERS */}
       <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-        <FlutterCard delay={0.05} onClick={() => onNavigateTab?.('workouts')} className="p-2.5 sm:p-3.5 min-w-0">
-          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Sessions</div>
+        <FlutterCard interactive accent="teal" delay={0.05} onClick={() => onNavigateTab?.('workouts')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Sessions</span>
+            <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#0e9f8f]/12 text-[#0e9f8f] font-bold shrink-0">
+              {Math.min(100, Math.max(15, workoutLogs.length * 14))}%
+            </span>
+          </div>
           <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={workoutLogs.length} />
           </div>
           <div className="font-mono text-[8.5px] sm:text-[9px] text-[#0e9f8f] font-bold uppercase mt-0.5 truncate">{displayFocus} Day</div>
-          <div className="w-full h-1 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.min(100, Math.max(15, workoutLogs.length * 14))}%` }}
               transition={FLUTTER_SPRING}
-              className="h-full rounded-full bg-[#0e9f8f]"
+              className="h-full rounded-full bg-gradient-to-r from-[#0e9f8f] to-[#34d399]"
             />
           </div>
         </FlutterCard>
 
-        <FlutterCard delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-2.5 sm:p-3.5 min-w-0">
-          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Steps</div>
+        <FlutterCard interactive accent="coral" delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Steps</span>
+            <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f] font-bold shrink-0">
+              {Math.min(100, Math.round((currentStepsNum / Math.max(1, stepGoalNum)) * 100))}%
+            </span>
+          </div>
           <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={currentStepsNum} />
           </div>
           <div className="font-mono text-[8.5px] sm:text-[9px] text-[#8a8578] font-bold uppercase mt-0.5 truncate">
             Goal {(stepGoalNum / 1000).toFixed(stepGoalNum % 1000 === 0 ? 0 : 1)}k
           </div>
-          <div className="w-full h-1 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.min(100, Math.round((currentStepsNum / Math.max(1, stepGoalNum)) * 100))}%` }}
               transition={FLUTTER_SPRING}
-              className="h-full rounded-full bg-[#ff5a1f]"
+              className="h-full rounded-full bg-gradient-to-r from-[#ff5a1f] to-[#fb923c]"
             />
           </div>
         </FlutterCard>
 
-        <FlutterCard delay={0.15} onClick={() => onNavigateTab?.('nutrition')} className="p-2.5 sm:p-3.5 min-w-0">
-          <div className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Kcal</div>
+        <FlutterCard interactive accent="gold" delay={0.15} onClick={() => onNavigateTab?.('nutrition')} className="p-2.5 sm:p-3.5 min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Kcal</span>
+            <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#ffd23f]/25 text-[#9a6b00] font-bold shrink-0">
+              {Math.min(100, Math.round((totalCals / Math.max(1, calGoal)) * 100))}%
+            </span>
+          </div>
           <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
             <AnimatedCounter value={totalCals} />
           </div>
           <div className="font-mono text-[8.5px] sm:text-[9px] text-[#ff5a1f] font-bold uppercase mt-0.5 truncate">
             Of {calGoal.toLocaleString()}
           </div>
-          <div className="w-full h-1 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.min(100, Math.round((totalCals / Math.max(1, calGoal)) * 100))}%` }}
               transition={FLUTTER_SPRING}
-              className="h-full rounded-full bg-[#ffd23f]"
+              className="h-full rounded-full bg-gradient-to-r from-[#ffd23f] to-[#f59e0b]"
             />
           </div>
         </FlutterCard>
       </div>
 
       {/* TODAY'S SESSION HERO CARD */}
-      <FlutterCard interactive={false} delay={0.18} className="p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+      <FlutterCard interactive={false} accent="coral" delay={0.18} className="p-5 space-y-4">
+        <div
+          className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full pointer-events-none blur-2xl opacity-45"
+          style={{
+            background: activeWorkout
+              ? 'radial-gradient(circle, rgba(14,159,143,0.28) 0%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(255,90,31,0.22) 0%, transparent 72%)'
+          }}
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f]">
                 {isViewingToday ? 'Today' : selectedDay} · {displayFocus}
+              </span>
+              <span className="font-mono text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578]">
+                {activeWorkout ? 'LIVE SESSION' : `${Math.max(4, (selectedSplitItem?.exercises?.length || 6))} EXERCISES`}
               </span>
               {activeWorkout && (
                 <span className="w-2 h-2 rounded-full bg-[#0e9f8f] animate-ping" />
@@ -506,7 +547,7 @@ export default function GymTrackHome({
           whileTap={{ scale: 0.98 }}
           transition={FLUTTER_BOUNCE}
           onClick={() => onStartWorkout(activeDaySplit)}
-          className="sunrise-btn w-full py-3.5 px-5 text-sm flex items-center justify-center gap-2 group"
+          className="sunrise-btn tribe-interactive-shimmer relative z-10 w-full py-3.5 px-5 text-sm flex items-center justify-center gap-2 group"
         >
           <span>{activeWorkout ? 'Resume Workout ▸' : 'Start Workout ▸'}</span>
         </motion.button>
@@ -621,16 +662,26 @@ export default function GymTrackHome({
             </button>
           </div>
 
-          {/* Right: Macro Bars */}
-          <div className="col-span-6 space-y-2.5 pl-1">
+          {/* Right: Interactive Macro Bars */}
+          <div className="col-span-6 space-y-2 pl-1">
             {[
               { label: 'Protein', val: totalProtein, goal: proteinGoal, color: '#ff5a1f' },
               { label: 'Carbs', val: totalCarbs, goal: carbsGoal, color: '#0e9f8f' },
               { label: 'Fats', val: totalFat, goal: fatGoal, color: '#ffd23f' }
             ].map((macro) => {
               const pct = Math.min(100, Math.round((macro.val / Math.max(1, macro.goal)) * 100));
+              const isPicked = selectedMacro === macro.label;
+              const remaining = Math.max(0, macro.goal - macro.val);
               return (
-                <div key={macro.label}>
+                <motion.button
+                  key={macro.label}
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setSelectedMacro((prev) => (prev === macro.label ? null : macro.label))}
+                  className={`w-full text-left rounded-xl px-1.5 py-1 transition-colors ${
+                    isPicked ? 'bg-[#faf5ee] ring-1 ring-[#ff5a1f]/35' : 'hover:bg-[#faf5ee]/60'
+                  }`}
+                >
                   <div className="flex items-center justify-between text-[11px] font-bold mb-1">
                     <span className="font-mono text-[#16151a] tabular-nums">
                       {macro.val}/{macro.goal}g
@@ -646,7 +697,13 @@ export default function GymTrackHome({
                       style={{ backgroundColor: macro.color }}
                     />
                   </div>
-                </div>
+                  {isPicked && (
+                    <div className="font-mono text-[9.5px] font-bold mt-1 flex items-center justify-between" style={{ color: macro.color }}>
+                      <span>{remaining === 0 ? 'Target hit!' : `${remaining}g left`}</span>
+                      <span>{pct}%</span>
+                    </div>
+                  )}
+                </motion.button>
               );
             })}
           </div>
@@ -682,8 +739,14 @@ export default function GymTrackHome({
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => {
+                  const nextWater = totalWaterMl + 250;
                   handleQuickWater(1);
-                  showSunriseToast(`${(totalWaterMl + 250)}ml — hydration banked 💧`);
+                  if (totalWaterMl < waterGoalMl && nextWater >= waterGoalMl) {
+                    launchSunriseConfetti(14);
+                    showSunriseToast('Hydration goal smashed! 💧');
+                  } else {
+                    showSunriseToast(`${nextWater}ml — hydration banked 💧`);
+                  }
                 }}
                 className="sunrise-btn-te px-3 py-1.5 text-xs flex items-center gap-1"
               >

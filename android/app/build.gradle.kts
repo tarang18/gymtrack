@@ -1,7 +1,21 @@
+import java.io.File
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val ciVersionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 104
+val ciVersionName = (project.findProperty("versionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.6.0"
+
+val releaseKeystorePath = System.getenv("TRIBE_KEYSTORE_PATH")
+    ?.takeIf { it.isNotBlank() }
+    ?: "${System.getProperty("user.home")}/.android/tribe-release.keystore"
+val releaseKeystoreFile = File(releaseKeystorePath)
+val releaseStorePassword = System.getenv("TRIBE_KEYSTORE_PASSWORD") ?: ""
+val releaseKeyAlias = System.getenv("TRIBE_KEY_ALIAS") ?: "tribe-release"
+val releaseKeyPassword = System.getenv("TRIBE_KEY_PASSWORD") ?: releaseStorePassword
+val hasReleaseSigning = releaseKeystoreFile.exists() && releaseStorePassword.isNotBlank()
 
 android {
     namespace = "com.tribe.gymtrack"
@@ -11,8 +25,23 @@ android {
         applicationId = "com.tribe.gymtrack"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.5.0"
+        versionCode = ciVersionCode
+        versionName = ciVersionName
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                storeType = "PKCS12"
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -22,6 +51,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

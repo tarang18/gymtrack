@@ -118,8 +118,8 @@ export default function App() {
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
-    buildId: getRunningBundleInfo().scriptHash || 'live',
-    webVersion: '1.5.0',
+    buildId: getRunningBundleInfo().buildId || 'live',
+    webVersion: '1.6.0',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -616,7 +616,8 @@ export default function App() {
     try {
       const result = await checkAndSyncOnlineUpdate({
         activeWorkout: Boolean(activeWorkoutRef.current),
-        isBusy: Boolean(syncTimerRef.current)
+        isBusy: Boolean(syncTimerRef.current),
+        manual
       });
       setOtaStatus(result);
       if (result.status === 'applying') {
@@ -1294,10 +1295,15 @@ export default function App() {
         <div className="relative z-[95] w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(10px,env(safe-area-inset-top))]">
           <div className="rounded-2xl bg-[#16151a] text-white border border-[#ff5a1f]/40 px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2.5">
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-condensed font-black uppercase tracking-wider text-[#ff5a1f]">
-                TRIBE APK Update v{apkUpdate.versionName}
+              <div className="text-[11px] font-condensed font-black uppercase tracking-wider text-[#ff5a1f] flex items-center gap-1.5">
+                <span>TRIBE APK Update v{apkUpdate.versionName}</span>
+                {apkUpdate.isLegacyDebugUpgrade && (
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-amber-300 font-mono">
+                    ONE-TIME KEY MIGRATION
+                  </span>
+                )}
               </div>
-              <p className="text-[10px] font-mono text-white/80 truncate">
+              <p className="text-[10px] font-mono text-white/80 leading-snug mt-0.5">
                 {apkUpdate.statusMsg || apkUpdate.notes}
               </p>
               {apkUpdate.status === 'downloading' && (
