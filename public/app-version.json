@@ -1,10 +1,10 @@
 {
   "versionCode": 104,
-  "minNativeVersionCode": 104,
+  "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.0",
+  "webVersion": "1.6.1",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "Persistent release signing (in-place updates without uninstalling), silent live OTA updates, aesthetic Spotify mini-player & upgraded interactive UI."
+  "notes": "Live OTA update for Merge / Health Connect watch sync without requiring APK reinstall."
 }
