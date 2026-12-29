@@ -1,0 +1,15 @@
+{
+    "versionCode":  135,
+    "minNativeVersionCode":  1,
+    "versionName":  "2.1.0",
+    "webVersion":  "2.1.0",
+    "otaChannel":  "ota-v2-delta",
+    "signingScheme":  "release-persistent",
+    "requireApkRedownload":  false,
+    "apkUrl":  "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
+    "aabUrl":  "https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-play.aab",
+    "downloadUrl":  "https://tarang18.github.io/tribe/download.html",
+    "privacyUrl":  "https://tarang18.github.io/tribe/privacy.html",
+    "deleteAccountUrl":  "https://tarang18.github.io/tribe/delete-account.html",
+    "notes":  "TRIBE moved permanently to https://tarang18.github.io/tribe/ — TRIBE v2.1.0: Original camera Barcode Food Scanner with offline pantry \u0026 portion scaling, instant English / Hindi language switcher, serialized account storage under concurrent load, and fault-isolated batched nightly email reports."
+}
